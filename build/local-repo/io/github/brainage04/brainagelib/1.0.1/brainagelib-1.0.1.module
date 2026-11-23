@@ -1,0 +1,96 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.brainage04",
+    "module": "brainagelib",
+    "version": "1.0.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "brainagelib-1.0.1.jar",
+          "url": "brainagelib-1.0.1.jar",
+          "size": 23042,
+          "sha512": "d0aa0c633768e4335108f29561b6855c10569743d362e2a3c87554e943eed9f2a9094474813e2e2e5bb1170bcbdbf44e11f4631e42436117c1155fbb07bbc440",
+          "sha256": "3ae6779c1a01a3d3e8b0dff58b6f792b258a7fc613c6556aa232c308790e1152",
+          "sha1": "3e52224b85974f58cc25005a3a311137a2f7ee1d",
+          "md5": "745ffd6cf2651f7e7e750c1d88d077af"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "net.fabricmc",
+          "module": "fabric-loader",
+          "version": {
+            "requires": "0.19.3"
+          }
+        },
+        {
+          "group": "net.fabricmc.fabric-api",
+          "module": "fabric-api",
+          "version": {
+            "requires": "0.155.0+26.2"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "brainagelib-1.0.1.jar",
+          "url": "brainagelib-1.0.1.jar",
+          "size": 23042,
+          "sha512": "d0aa0c633768e4335108f29561b6855c10569743d362e2a3c87554e943eed9f2a9094474813e2e2e5bb1170bcbdbf44e11f4631e42436117c1155fbb07bbc440",
+          "sha256": "3ae6779c1a01a3d3e8b0dff58b6f792b258a7fc613c6556aa232c308790e1152",
+          "sha1": "3e52224b85974f58cc25005a3a311137a2f7ee1d",
+          "md5": "745ffd6cf2651f7e7e750c1d88d077af"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "brainagelib-1.0.1-sources.jar",
+          "url": "brainagelib-1.0.1-sources.jar",
+          "size": 11696,
+          "sha512": "4b1d2f81bad4d76651c7455f6bc177ec0b3b9d6ad1b473d7c998211ba5238c5c464ec431b504c36ae26afda42b1f74e21ac1808f428527d7e0c8e63ef56b35a4",
+          "sha256": "fa857cf7e348fa22caffdd76fcd0b933a43c25b37d0051d910577c6c11f736cd",
+          "sha1": "00682cff6e07af056221811f8f2b5699e429cd73",
+          "md5": "6a167ca16ff5ce987593605535bb371c"
+        }
+      ]
+    }
+  ]
+}

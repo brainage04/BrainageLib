@@ -1,0 +1,80 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.brainage04",
+    "module": "brainagelib-neoforge",
+    "version": "1.0.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "brainagelib-neoforge-1.0.1.jar",
+          "url": "brainagelib-neoforge-1.0.1.jar",
+          "size": 19341,
+          "sha512": "e00cbbb139ad1f9b92ef4e9bd70a41c6586b9d6014cc7d0f8da50ce8f0141e41bf7ba2cb7d0dca0640b9237b36115a2232473697edce922da085f328d576d534",
+          "sha256": "b3b5e0c4b8f785bf5a140119acb0ac1cd887278f3b34a15baf909c0135c1ff25",
+          "sha1": "8eb98679c4cd5ad5d144c7c9d68fe3c8c5ca5fe3",
+          "md5": "db7b319e8ead3fdc6a96e156cc9435ac"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "brainagelib-neoforge-1.0.1.jar",
+          "url": "brainagelib-neoforge-1.0.1.jar",
+          "size": 19341,
+          "sha512": "e00cbbb139ad1f9b92ef4e9bd70a41c6586b9d6014cc7d0f8da50ce8f0141e41bf7ba2cb7d0dca0640b9237b36115a2232473697edce922da085f328d576d534",
+          "sha256": "b3b5e0c4b8f785bf5a140119acb0ac1cd887278f3b34a15baf909c0135c1ff25",
+          "sha1": "8eb98679c4cd5ad5d144c7c9d68fe3c8c5ca5fe3",
+          "md5": "db7b319e8ead3fdc6a96e156cc9435ac"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "brainagelib-neoforge-1.0.1-sources.jar",
+          "url": "brainagelib-neoforge-1.0.1-sources.jar",
+          "size": 8130,
+          "sha512": "323bd8b19f1191cda67bacad9cd9fb357a6b6741bcdf79f12f8be6bf60807902ac3353d845903882f42f726646edafffa24525963e598d45047eda6035a054f6",
+          "sha256": "f96b1ae2dc2c2c9035338f09e9b578093369a17b35916743153e88d8620bc984",
+          "sha1": "5caa281f99c9d79b4bc6b5ceadc9d7db7acce8f2",
+          "md5": "79448da7571dfd789d017771db0a27fd"
+        }
+      ]
+    }
+  ]
+}
