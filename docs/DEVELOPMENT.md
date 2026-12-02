@@ -233,7 +233,7 @@ Call it only from code that runs for the server: the server thread or the backgr
 
 ## Confirmation windows
 
-`ConfirmationWindow<K>` implements "run the command again to confirm" in server ticks. Use one instance per action, call `requestOrConfirm(key, server.getTickCount())` and act on `CONFIRMED`; send the warning on `REQUESTED`. `EnumBoundary.INCLUSIVE` still confirms exactly `windowTicks` after the request, `EnumBoundary.EXCLUSIVE` does not. `cancel(key)` drops one request, `clear()` all of them (call it when the server stops), and `expire(tick, key -> ...)` drops closed requests so the mod can tell players.
+`ConfirmationWindow<K>` implements "run the command again to confirm" in server ticks. Use one instance per action, call `requestOrConfirm(key, server.getTickCount())` and act on `CONFIRMED`. Send the warning on `REQUESTED`. `EnumBoundary.INCLUSIVE` confirms exactly `windowTicks` after the request, and `EnumBoundary.EXCLUSIVE` does not. `cancel(key)` drops one request, `clear()` drops all of them (call it when the server stops), and `expire(tick, key -> ...)` drops closed requests so the mod can tell players.
 
 ## Game rules
 
@@ -390,4 +390,4 @@ heavy -- ./gradlew --no-daemon build runAllGameTests
 
 The root build produces Fabric and NeoForge JARs in `build/libs` and `common/build/libs/brainagelib-gametest-<version>.jar`; CI invokes `runAllGameTests` to run the Fabric production GameTests and the NeoForge GameTests on a NeoForge server against the release JAR. BrainageLib's own GameTests compile the GameTest support sources directly.
 
-Builds use MinecraftModConventions 3.7.0.
+Builds use MinecraftModConventions 3.7.1.

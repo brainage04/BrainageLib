@@ -22,7 +22,7 @@ BrainageLib 3.0.0 renames public types to follow the project's Java conventions.
 
 ### Build
 
-- Builds require MinecraftModConventions 3.7.0 and enforce style findings as errors.
+- Builds require MinecraftModConventions 3.7.1 and enforce style findings as errors.
 - Consumers use `">=3.0.0 <4.0.0"` on Fabric or `versionRange="[3.0.0,4.0.0)"` on NeoForge.
 
 ## 2.2.0
