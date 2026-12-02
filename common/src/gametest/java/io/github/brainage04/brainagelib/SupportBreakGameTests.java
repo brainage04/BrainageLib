@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagelib;
 
 import io.github.brainage04.brainagelib.drops.DropPolicies;
-import io.github.brainage04.brainagelib.drops.DropPolicy;
+import io.github.brainage04.brainagelib.drops.IDropPolicy;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import java.util.Set;
 import java.util.UUID;
@@ -21,10 +21,10 @@ import net.minecraft.world.level.block.ScaffoldingBlock;
 /// The blocks that break a tick after their support goes: a player's break of the bottom block pays
 /// them for the whole column, and a support break no player caused leaves every drop in the world.
 ///
-/// <p>Sugar cane, cactus, bamboo, kelp, twisting and weeping vines, chorus plants, big dripleaf stems
-/// and scaffolding do not break with their support. Their `updateShape` schedules a tick and their
-/// `tick` then calls `level.destroyBlock(pos, true)` with no breaker, so the drops are outside every
-/// capture scope: `SugarCaneBlock.java:37-38,74-75`, `CactusBlock.java:41-42,98-99`,
+/// <p>Sugar cane, cactus, bamboo, kelp, twisting and weeping vines, chorus plants, big dripleaf
+/// stems and scaffolding do not break with their support. Their `updateShape` schedules a tick and
+/// their `tick` then calls `level.destroyBlock(pos, true)` with no breaker, so the drops are
+/// outside every capture scope: `SugarCaneBlock.java:37-38,74-75`, `CactusBlock.java:41-42,98-99`,
 /// `BambooStalkBlock.java:100-101,138-139`, `GrowingPlantBodyBlock.java:42-43` with
 /// `GrowingPlantBlock.java:55-56`, `ChorusPlantBlock.java:64-65,77-78`,
 /// `BigDripleafStemBlock.java:79-80,92-93`, `ScaffoldingBlock.java:103,115-117`.
@@ -39,9 +39,9 @@ public final class SupportBreakGameTests {
 
     private SupportBreakGameTests() {}
 
-    public static void sugarCaneColumnPaysTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos sand = helper.absolutePos(COLUMN);
+    public static void sugarCaneColumnPaysTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos sand = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(sand, Blocks.SAND.defaultBlockState());
         level.setBlockAndUpdate(sand.west(), Blocks.WATER.defaultBlockState());
         for (int height = 1; height <= 3; height++) {
@@ -56,9 +56,9 @@ public final class SupportBreakGameTests {
                 (context, player) -> paysAll(context, player, Items.SUGAR_CANE, 3));
     }
 
-    public static void cactusColumnPaysTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos sand = helper.absolutePos(COLUMN);
+    public static void cactusColumnPaysTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos sand = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(sand, Blocks.SAND.defaultBlockState());
         for (int height = 1; height <= 3; height++) {
             level.setBlockAndUpdate(sand.above(height), Blocks.CACTUS.defaultBlockState());
@@ -72,9 +72,9 @@ public final class SupportBreakGameTests {
                 (context, player) -> paysAll(context, player, Items.CACTUS, 3));
     }
 
-    public static void bambooColumnPaysTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos sand = helper.absolutePos(COLUMN);
+    public static void bambooColumnPaysTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos sand = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(sand, Blocks.SAND.defaultBlockState());
         for (int height = 1; height <= 3; height++) {
             level.setBlockAndUpdate(sand.above(height), Blocks.BAMBOO.defaultBlockState());
@@ -88,9 +88,9 @@ public final class SupportBreakGameTests {
                 (context, player) -> paysAll(context, player, Items.BAMBOO, 3));
     }
 
-    public static void kelpColumnPaysTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos stone = helper.absolutePos(COLUMN);
+    public static void kelpColumnPaysTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos stone = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(stone.above(), Blocks.KELP_PLANT.defaultBlockState());
         level.setBlockAndUpdate(stone.above(2), Blocks.KELP_PLANT.defaultBlockState());
@@ -104,13 +104,13 @@ public final class SupportBreakGameTests {
                 (context, player) -> paysAll(context, player, Items.KELP, 3));
     }
 
-    /// Twisting vines grow up and weeping vines grow down, so each column loses its support from the
-    /// other end. Both loot tables pay out on only a third of rolls with an empty hand
-    /// (`data/minecraft/loot_table/blocks/twisting_vines_plant.json`, `table_bonus` at fortune 0), so
-    /// ten blocks make an all-empty run a 1.8% chance.
-    public static void vineColumnsPayTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos twisting = helper.absolutePos(COLUMN);
+    /// Twisting vines grow up and weeping vines grow down, so each column loses its support from
+    /// the other end. Both loot tables pay out on only a third of rolls with an empty hand
+    /// (`data/minecraft/loot_table/blocks/twisting_vines_plant.json`, `table_bonus` at fortune 0),
+    /// so ten blocks make an all-empty run a 1.8% chance.
+    public static void vineColumnsPayTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos twisting = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(twisting, Blocks.STONE.defaultBlockState());
         for (int height = 1; height <= 4; height++) {
             level.setBlockAndUpdate(
@@ -118,7 +118,7 @@ public final class SupportBreakGameTests {
         }
         level.setBlockAndUpdate(twisting.above(5), Blocks.TWISTING_VINES.defaultBlockState());
 
-        BlockPos weeping = helper.absolutePos(SECOND_COLUMN);
+        final BlockPos weeping = helper.absolutePos(SECOND_COLUMN);
         level.setBlockAndUpdate(weeping.above(5), Blocks.STONE.defaultBlockState());
         for (int height = 1; height <= 4; height++) {
             level.setBlockAndUpdate(
@@ -126,9 +126,9 @@ public final class SupportBreakGameTests {
         }
         level.setBlockAndUpdate(weeping, Blocks.WEEPING_VINES.defaultBlockState());
 
-        GameTestPlayer fixture = player(helper, "SbVines");
-        ServerPlayer player = fixture.player();
-        TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+        final GameTestPlayer fixture = player(helper, "SbVines");
+        final ServerPlayer player = fixture.player();
+        final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
         DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
         helper.startSequence()
                 .thenExecute(
@@ -149,7 +149,7 @@ public final class SupportBreakGameTests {
                 .thenExecute(
                         () -> {
                             try {
-                                int vines =
+                                final int vines =
                                         player.getInventory().countItem(Items.TWISTING_VINES)
                                                 + player.getInventory()
                                                         .countItem(Items.WEEPING_VINES);
@@ -157,7 +157,7 @@ public final class SupportBreakGameTests {
                                         vines > 0,
                                         "The player must receive the vines of both columns, got "
                                                 + vines);
-                                int ground = groundItems(helper, null);
+                                final int ground = groundItems(helper, null);
                                 helper.assertTrue(
                                         ground == 0,
                                         "No drop of the vine columns may stay on the ground, got "
@@ -170,12 +170,13 @@ public final class SupportBreakGameTests {
                 .thenSucceed();
     }
 
-    /// A chorus plant's loot rolls 0 or 1 fruit (`data/minecraft/loot_table/blocks/chorus_plant.json`,
-    /// `set_count` uniform 0 to 1), so two columns of five make an all-empty run a 1 in 1024 chance.
-    public static void chorusColumnsPayTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos first = helper.absolutePos(COLUMN);
-        BlockPos second = helper.absolutePos(SECOND_COLUMN);
+    /// A chorus plant's loot rolls 0 or 1 fruit
+    /// (`data/minecraft/loot_table/blocks/chorus_plant.json`, `set_count` uniform 0 to 1), so two
+    /// columns of five make an all-empty run a 1 in 1024 chance.
+    public static void chorusColumnsPayTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos first = helper.absolutePos(COLUMN);
+        final BlockPos second = helper.absolutePos(SECOND_COLUMN);
         for (BlockPos base : new BlockPos[] {first, second}) {
             level.setBlockAndUpdate(base, Blocks.END_STONE.defaultBlockState());
             for (int height = 1; height <= 5; height++) {
@@ -184,9 +185,9 @@ public final class SupportBreakGameTests {
             }
         }
 
-        GameTestPlayer fixture = player(helper, "SbChorus");
-        ServerPlayer player = fixture.player();
-        TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+        final GameTestPlayer fixture = player(helper, "SbChorus");
+        final ServerPlayer player = fixture.player();
+        final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
         DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
         helper.startSequence()
                 .thenExecute(
@@ -207,13 +208,14 @@ public final class SupportBreakGameTests {
                 .thenExecute(
                         () -> {
                             try {
-                                int fruit = player.getInventory().countItem(Items.CHORUS_FRUIT);
+                                final int fruit =
+                                        player.getInventory().countItem(Items.CHORUS_FRUIT);
                                 helper.assertTrue(
                                         fruit > 0,
                                         "The player must receive the chorus fruit of both columns,"
                                                 + " got "
                                                 + fruit);
-                                int ground = groundItems(helper, null);
+                                final int ground = groundItems(helper, null);
                                 helper.assertTrue(
                                         ground == 0,
                                         "No drop of the chorus columns may stay on the ground, got "
@@ -227,11 +229,11 @@ public final class SupportBreakGameTests {
     }
 
     /// The head goes with the stems: `BigDripleafBlock.updateShape` returns air for a head whose
-    /// support is gone (`BigDripleafBlock.java:149-151`), and `Block.updateOrDestroy` breaks it with
-    /// its drops (`Block.java:222-225`).
-    public static void bigDripleafStemsPayTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos dirt = helper.absolutePos(COLUMN);
+    /// support is gone (`BigDripleafBlock.java:149-151`), and `Block.updateOrDestroy` breaks it
+    /// with its drops (`Block.java:222-225`).
+    public static void bigDripleafStemsPayTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos dirt = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(dirt, Blocks.DIRT.defaultBlockState());
         level.setBlockAndUpdate(dirt.above(), Blocks.BIG_DRIPLEAF_STEM.defaultBlockState());
         level.setBlockAndUpdate(dirt.above(2), Blocks.BIG_DRIPLEAF_STEM.defaultBlockState());
@@ -248,9 +250,9 @@ public final class SupportBreakGameTests {
     /// Scaffolding's `updateShape` schedules a tick on every neighbour change
     /// (`ScaffoldingBlock.java:101-104`), so the distances are set up front and the support is the
     /// stone the column stands on.
-    public static void scaffoldingColumnPaysTheBreaker(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos stone = helper.absolutePos(COLUMN);
+    public static void scaffoldingColumnPaysTheBreaker(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos stone = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
         for (int height = 1; height <= 3; height++) {
             level.setBlockAndUpdate(
@@ -271,25 +273,25 @@ public final class SupportBreakGameTests {
     /// The support removed by the game rather than by a player's break: the call a piston's pop and
     /// an explosion make. No break scope is open, so the column's drops stay in the world even
     /// though a policy would deliver to the player standing by.
-    public static void supportBrokenWithoutAPlayerLeavesDropsInTheWorld(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos sand = helper.absolutePos(COLUMN);
+    public static void supportBrokenWithoutAPlayerLeavesDropsInTheWorld(
+            final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos sand = helper.absolutePos(COLUMN);
         level.setBlockAndUpdate(sand, Blocks.SAND.defaultBlockState());
         level.setBlockAndUpdate(sand.west(), Blocks.WATER.defaultBlockState());
         for (int height = 1; height <= 3; height++) {
             level.setBlockAndUpdate(sand.above(height), Blocks.SUGAR_CANE.defaultBlockState());
         }
 
-        GameTestPlayer fixture = player(helper, "SbNoPlayer");
-        ServerPlayer player = fixture.player();
-        TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+        final GameTestPlayer fixture = player(helper, "SbNoPlayer");
+        final ServerPlayer player = fixture.player();
+        final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
         DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
         helper.startSequence()
                 .thenExecute(
                         () ->
                                 helper.assertTrue(
-                                        level.destroyBlock(sand, true),
-                                        "The support must break"))
+                                        level.destroyBlock(sand, true), "The support must break"))
                 .thenWaitUntil(
                         () ->
                                 helper.assertTrue(
@@ -298,13 +300,13 @@ public final class SupportBreakGameTests {
                 .thenExecute(
                         () -> {
                             try {
-                                int paid = player.getInventory().countItem(Items.SUGAR_CANE);
+                                final int paid = player.getInventory().countItem(Items.SUGAR_CANE);
                                 helper.assertTrue(
                                         paid == 0,
                                         "A support break no player caused must not pay the player,"
                                                 + " got "
                                                 + paid);
-                                int ground = groundItems(helper, Items.SUGAR_CANE);
+                                final int ground = groundItems(helper, Items.SUGAR_CANE);
                                 helper.assertTrue(
                                         ground == 3,
                                         "The whole column must drop in the world, got " + ground);
@@ -320,15 +322,15 @@ public final class SupportBreakGameTests {
     /// then runs {@code check}. Kelp's place is water again once it breaks, so the wait cannot ask
     /// for air.
     private static void runColumn(
-            GameTestHelper helper,
-            String name,
-            BlockPos bottom,
-            BlockPos top,
-            Block column,
-            ColumnCheck check) {
-        GameTestPlayer fixture = player(helper, name);
-        ServerPlayer player = fixture.player();
-        TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+            final GameTestHelper helper,
+            final String name,
+            final BlockPos bottom,
+            final BlockPos top,
+            final Block column,
+            final IColumnCheck check) {
+        final GameTestPlayer fixture = player(helper, name);
+        final ServerPlayer player = fixture.player();
+        final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
         DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
         helper.startSequence()
                 .thenExecute(
@@ -354,18 +356,21 @@ public final class SupportBreakGameTests {
     }
 
     private static void paysAll(
-            GameTestHelper helper, ServerPlayer player, Item item, int expected) {
-        int got = player.getInventory().countItem(item);
+            final GameTestHelper helper,
+            final ServerPlayer player,
+            final Item item,
+            final int expected) {
+        final int got = player.getInventory().countItem(item);
         helper.assertTrue(
                 got == expected,
                 "The player must receive all " + expected + " " + item + ", got " + got);
-        int ground = groundItems(helper, null);
+        final int ground = groundItems(helper, null);
         helper.assertTrue(
                 ground == 0, "No drop of the column may stay on the ground, got " + ground);
     }
 
-    private static GameTestPlayer player(GameTestHelper helper, String name) {
-        GameTestPlayer fixture =
+    private static GameTestPlayer player(final GameTestHelper helper, final String name) {
+        final GameTestPlayer fixture =
                 GameTestPlayer.join(helper, name)
                         .markLoaded()
                         .gameMode(GameType.SURVIVAL)
@@ -377,32 +382,30 @@ public final class SupportBreakGameTests {
     /// Items inside the test's own bounds only: the server lays tests out 8 to a row, five blocks
     /// apart (`GameTestServer.java:325`, `StructureGridSpawner.java:17-18`), so a wider box could
     /// count a neighbour's drops.
-    private static int groundItems(GameTestHelper helper, Item item) {
-        return helper.getLevel()
-                .getEntitiesOfClass(ItemEntity.class, helper.getBounds())
-                .stream()
+    private static int groundItems(final GameTestHelper helper, final Item item) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream()
                 .filter(entity -> item == null || entity.getItem().is(item))
                 .mapToInt(entity -> entity.getItem().getCount())
                 .sum();
     }
 
-    private interface ColumnCheck {
+    private interface IColumnCheck {
         void run(GameTestHelper helper, ServerPlayer player);
     }
 
-    private record TestPolicy(Set<UUID> players, boolean deliver) implements DropPolicy {
+    private record TestPolicy(Set<UUID> players, boolean deliver) implements IDropPolicy {
         @Override
-        public boolean governs(ServerPlayer player) {
-            return players.contains(player.getUUID());
+        public boolean governs(final ServerPlayer player) {
+            return this.players.contains(player.getUUID());
         }
 
         @Override
-        public boolean delivers(ServerPlayer player) {
-            return deliver;
+        public boolean delivers(final ServerPlayer player) {
+            return this.deliver;
         }
 
         @Override
-        public boolean accepts(ServerPlayer player, ItemStack stack) {
+        public boolean accepts(final ServerPlayer player, final ItemStack stack) {
             return true;
         }
     }

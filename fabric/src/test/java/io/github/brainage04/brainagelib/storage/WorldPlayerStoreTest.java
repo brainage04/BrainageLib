@@ -25,19 +25,20 @@ class WorldPlayerStoreTest {
 
     @Test
     void missingFileIsCreatedEmpty() throws IOException {
-        WorldPlayerStore<Preference> store = store();
+        final WorldPlayerStore<Preference> store = store();
         assertInstanceOf(
-                JsonFile.LoadResult.Missing.class, store.load(directory.resolve("players.json")));
+                JsonFile.ILoadResult.Missing.class,
+                store.load(this.directory.resolve("players.json")));
         assertEquals(
                 "{\n  \"schemaVersion\": 1,\n  \"players\": {}\n}",
-                Files.readString(directory.resolve("players.json")));
+                Files.readString(this.directory.resolve("players.json")));
         assertTrue(store.get(FIRST).enabled());
     }
 
     @Test
     void fileWrittenByThePreviousFormatLoadsAndSavesUnchanged() throws IOException {
-        Path path = directory.resolve("players.json");
-        String previous =
+        final Path path = this.directory.resolve("players.json");
+        final String previous =
                 "{\n  \"schemaVersion\": 1,\n  \"players\": {\n    \""
                         + FIRST
                         + "\": {\n"
@@ -47,34 +48,34 @@ class WorldPlayerStoreTest {
                         + "  }\n"
                         + "}";
         Files.writeString(path, previous);
-        WorldPlayerStore<Preference> store = store();
-        assertInstanceOf(JsonFile.LoadResult.Loaded.class, store.load(path));
+        final WorldPlayerStore<Preference> store = store();
+        assertInstanceOf(JsonFile.ILoadResult.Loaded.class, store.load(path));
         assertEquals(new Preference("Alex", false), store.get(FIRST));
-        assertEquals(JsonFile.SaveResult.SAVED, store.close());
+        assertEquals(JsonFile.EnumSaveResult.SAVED, store.close());
         assertEquals(previous, Files.readString(path));
         assertEquals(
-                JsonFile.SaveResult.FAILED,
+                JsonFile.EnumSaveResult.FAILED,
                 store.save(),
                 "A closed store has no world left to save to");
     }
 
     @Test
     void invalidKeysAndNullEntriesAreSkipped() throws IOException {
-        Path path = directory.resolve("players.json");
+        final Path path = this.directory.resolve("players.json");
         Files.writeString(
                 path,
                 "{\"schemaVersion\": 1, \"players\": {\"not-a-uuid\": {\"enabled\": false}, \""
                         + FIRST
                         + "\": null}}");
-        WorldPlayerStore<Preference> store = store();
-        assertInstanceOf(JsonFile.LoadResult.Loaded.class, store.load(path));
-        assertEquals(JsonFile.SaveResult.SAVED, store.save());
+        final WorldPlayerStore<Preference> store = store();
+        assertInstanceOf(JsonFile.ILoadResult.Loaded.class, store.load(path));
+        assertEquals(JsonFile.EnumSaveResult.SAVED, store.save());
         assertEquals("{\n  \"schemaVersion\": 1,\n  \"players\": {}\n}", Files.readString(path));
     }
 
     @Test
     void malformedAndNewerSchemaFilesSurviveChangesAndClose() throws IOException {
-        Path path = directory.resolve("players.json");
+        final Path path = this.directory.resolve("players.json");
         for (String document :
                 new String[] {
                     "{\"schemaVersion\": 1, \"players\": {",
@@ -82,34 +83,34 @@ class WorldPlayerStoreTest {
                     "{\"players\": {}}"
                 }) {
             Files.writeString(path, document);
-            WorldPlayerStore<Preference> store = store();
+            final WorldPlayerStore<Preference> store = store();
             assertTrue(store.load(path).failed(), document);
             store.put(FIRST, new Preference("Alex", false));
             assertFalse(store.get(FIRST).enabled(), "Changes still apply for the session");
-            assertEquals(JsonFile.SaveResult.KEPT_ORIGINAL, store.save());
-            assertEquals(JsonFile.SaveResult.KEPT_ORIGINAL, store.close());
+            assertEquals(JsonFile.EnumSaveResult.KEPT_ORIGINAL, store.save());
+            assertEquals(JsonFile.EnumSaveResult.KEPT_ORIGINAL, store.close());
             assertEquals(document, Files.readString(path));
         }
     }
 
     @Test
     void saveWithoutAWorldFails() {
-        assertEquals(JsonFile.SaveResult.FAILED, store().save());
+        assertEquals(JsonFile.EnumSaveResult.FAILED, store().save());
     }
 
     @Test
     void getOrCreateStoresDefaults() throws IOException {
-        WorldPlayerStore<MutablePreference> store =
+        final WorldPlayerStore<MutablePreference> store =
                 WorldPlayerStore.builder(
                                 "mutable.json", MutablePreference.class, MutablePreference::new)
                         .normalizer(preference -> preference.count = Math.max(0, preference.count))
                         .build();
-        Path path = directory.resolve("mutable.json");
+        final Path path = this.directory.resolve("mutable.json");
         Files.writeString(
                 path, "{\"schemaVersion\": 1, \"players\": {\"" + FIRST + "\": {\"count\": -3}}}");
         store.load(path);
         assertEquals(0, store.get(FIRST).count, "The normalizer runs on loaded entries");
-        UUID second = UUID.randomUUID();
+        final UUID second = UUID.randomUUID();
         store.getOrCreate(second).count = 5;
         assertEquals(5, store.get(second).count);
     }

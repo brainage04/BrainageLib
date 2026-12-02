@@ -19,6 +19,8 @@ public final class CommandRateLimit {
     private static final long SECOND = 1_000_000_000L;
     private static final long MINUTE = 60 * SECOND;
     private static final long HOUR = 60 * MINUTE;
+    private static final int COMMANDS_PER_MINUTE = 20;
+    private static final int COMMANDS_PER_HOUR = 400;
 
     private static final Map<MinecraftServer, Map<String, CommandRateLimit>> INSTANCES =
             new WeakHashMap<>();
@@ -26,12 +28,12 @@ public final class CommandRateLimit {
     private final LongSupplier clock;
     private final Map<UUID, Deque<Long>> used = new HashMap<>();
 
-    public CommandRateLimit(LongSupplier clock) {
+    public CommandRateLimit(final LongSupplier clock) {
         this.clock = clock;
     }
 
     /** The allowance a mod's main command uses. */
-    public static CommandRateLimit of(MinecraftServer server) {
+    public static CommandRateLimit of(final MinecraftServer server) {
         return allowance(server, "");
     }
 
@@ -43,7 +45,7 @@ public final class CommandRateLimit {
      * <p>The name is shared by every mod on the server, so prefix it with the mod id: two mods that
      * both pass {@code "listing"} would share one allowance.
      */
-    public static CommandRateLimit of(MinecraftServer server, String name) {
+    public static CommandRateLimit of(final MinecraftServer server, final String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(
                     "A named allowance needs a name; use of(server) for the main one");
@@ -51,9 +53,10 @@ public final class CommandRateLimit {
         return allowance(server, name);
     }
 
-    private static CommandRateLimit allowance(MinecraftServer server, String name) {
+    private static CommandRateLimit allowance(final MinecraftServer server, final String name) {
         synchronized (INSTANCES) {
-            return INSTANCES.computeIfAbsent(server, ignored -> new HashMap<>())
+            return INSTANCES
+                    .computeIfAbsent(server, ignored -> new HashMap<>())
                     .computeIfAbsent(name, ignored -> new CommandRateLimit(System::nanoTime));
         }
     }
@@ -62,47 +65,60 @@ public final class CommandRateLimit {
      * The time the player must wait before this use, or zero when the use is allowed and counted. A
      * refused use is not counted, so a player who keeps trying is not pushed further out.
      */
-    public long refuse(UUID player) {
-        long now = clock.getAsLong();
-        Deque<Long> uses = used.computeIfAbsent(player, ignored -> new ArrayDeque<>());
-        while (!uses.isEmpty() && now - uses.peekFirst() >= HOUR) uses.removeFirst();
+    public long refuse(final UUID player) {
+        final long now = this.clock.getAsLong();
+        final Deque<Long> uses = this.used.computeIfAbsent(player, ignored -> new ArrayDeque<>());
+        while (!uses.isEmpty() && now - uses.peekFirst() >= HOUR) {
+            uses.removeFirst();
+        }
         long wait = 0;
         wait = Math.max(wait, waitFor(uses, 1, SECOND, now));
-        wait = Math.max(wait, waitFor(uses, 20, MINUTE, now));
-        wait = Math.max(wait, waitFor(uses, 400, HOUR, now));
-        if (wait == 0) uses.addLast(now);
+        wait = Math.max(wait, waitFor(uses, COMMANDS_PER_MINUTE, MINUTE, now));
+        wait = Math.max(wait, waitFor(uses, COMMANDS_PER_HOUR, HOUR, now));
+        if (wait == 0) {
+            uses.addLast(now);
+        }
         return wait;
     }
 
-    private static long waitFor(Deque<Long> uses, int limit, long window, long now) {
-        if (uses.size() < limit) return 0;
+    private static long waitFor(
+            final Deque<Long> uses, final int limit, final long window, final long now) {
+        if (uses.size() < limit) {
+            return 0;
+        }
         // The newest uses sit at the end; the one that has to expire is the limit-th from the end.
         int skip = uses.size() - limit;
         long blockUntil = 0;
         for (long use : uses) {
-            if (skip-- > 0) continue;
+            if (skip-- > 0) {
+                continue;
+            }
             blockUntil = use + window;
             break;
         }
         return Math.max(0, blockUntil - now);
     }
 
-    public static String describe(long nanos) {
-        long seconds = (nanos + SECOND - 1) / SECOND;
+    public static String describe(final long nanos) {
+        final long seconds = (nanos + SECOND - 1) / SECOND;
         return seconds == 1 ? "1 second" : seconds + " seconds";
     }
 
     /** Forgets every use, for a GameTest whose steps all run within one second. */
     public void clear() {
-        used.clear();
+        this.used.clear();
     }
 
     /** Clears every allowance for {@code server}, whatever name it was asked for under. */
-    public static void clearAll(MinecraftServer server) {
+    public static void clearAll(final MinecraftServer server) {
         synchronized (INSTANCES) {
-            Map<String, CommandRateLimit> allowances = INSTANCES.get(server);
-            if (allowances == null) return;
-            for (CommandRateLimit allowance : allowances.values()) allowance.clear();
+            final Map<String, CommandRateLimit> allowances = INSTANCES.get(server);
+            if (allowances == null) {
+                return;
+            }
+            for (CommandRateLimit allowance : allowances.values()) {
+                allowance.clear();
+            }
         }
     }
 }

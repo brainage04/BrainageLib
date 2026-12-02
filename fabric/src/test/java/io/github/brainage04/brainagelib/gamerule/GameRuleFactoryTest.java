@@ -30,8 +30,8 @@ class GameRuleFactoryTest {
     @Test
     void booleanRuleIsBuiltLikeTheGamesOwnBooleanRules() {
         // keep_inventory: GameRules.registerBoolean("keep_inventory", PLAYER, false).
-        GameRule<?> vanilla = GameRules.KEEP_INVENTORY;
-        GameRule<Boolean> rule = GameRuleFactory.bool(GameRuleCategory.PLAYER, false);
+        final GameRule<?> vanilla = GameRules.KEEP_INVENTORY;
+        final GameRule<Boolean> rule = GameRuleFactory.bool(GameRuleCategory.PLAYER, false);
 
         assertSameShape(vanilla, rule);
         assertSame(vanilla.valueCodec(), rule.valueCodec());
@@ -50,8 +50,8 @@ class GameRuleFactoryTest {
     @Test
     void integerRuleWithOnlyAMinimumIsBuiltLikeTheGamesOwn() {
         // max_entity_cramming: GameRules.registerInteger("max_entity_cramming", MOBS, 24, 0).
-        GameRule<?> vanilla = GameRules.MAX_ENTITY_CRAMMING;
-        GameRule<Integer> rule = GameRuleFactory.integer(GameRuleCategory.MOBS, 24, 0);
+        final GameRule<?> vanilla = GameRules.MAX_ENTITY_CRAMMING;
+        final GameRule<Integer> rule = GameRuleFactory.integer(GameRuleCategory.MOBS, 24, 0);
 
         assertSameShape(vanilla, rule);
         assertEquals(24, rule.defaultValue());
@@ -69,8 +69,8 @@ class GameRuleFactoryTest {
     @Test
     void integerRuleWithARangeIsBuiltLikeTheGamesOwn() {
         // max_snow_accumulation_height: GameRules.registerInteger(..., UPDATES, 1, 0, 8).
-        GameRule<?> vanilla = GameRules.MAX_SNOW_ACCUMULATION_HEIGHT;
-        GameRule<Integer> rule = GameRuleFactory.integer(GameRuleCategory.UPDATES, 1, 0, 8);
+        final GameRule<?> vanilla = GameRules.MAX_SNOW_ACCUMULATION_HEIGHT;
+        final GameRule<Integer> rule = GameRuleFactory.integer(GameRuleCategory.UPDATES, 1, 0, 8);
 
         assertSameShape(vanilla, rule);
         assertSameValues(vanilla, rule);
@@ -84,13 +84,13 @@ class GameRuleFactoryTest {
 
     @Test
     void integerRuleAcceptsTheWholeIntRangeAndSingleValueRanges() {
-        GameRule<Integer> any =
+        final GameRule<Integer> any =
                 GameRuleFactory.integer(
                         GameRuleCategory.MISC, 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
         assertEquals(
                 Integer.MIN_VALUE,
                 any.deserialize(Integer.toString(Integer.MIN_VALUE)).getOrThrow());
-        GameRule<Integer> fixed = GameRuleFactory.integer(GameRuleCategory.MISC, 3, 3, 3);
+        final GameRule<Integer> fixed = GameRuleFactory.integer(GameRuleCategory.MISC, 3, 3, 3);
         assertEquals(3, fixed.deserialize("3").getOrThrow());
         assertTrue(fixed.deserialize("4").isError());
     }
@@ -110,7 +110,7 @@ class GameRuleFactoryTest {
         assertThrows(NullPointerException.class, () -> GameRuleFactory.integer(null, 0, 0));
     }
 
-    private static void assertSameShape(GameRule<?> vanilla, GameRule<?> rule) {
+    private static void assertSameShape(final GameRule<?> vanilla, final GameRule<?> rule) {
         assertEquals(vanilla.category(), rule.category());
         assertEquals(vanilla.gameRuleType(), rule.gameRuleType());
         // BoolArgumentType declares no equals (brigadier 1.3.11), so compare its class.
@@ -125,10 +125,10 @@ class GameRuleFactoryTest {
 
     /** Both rules accept and reject the same saved values around the vanilla rule's range. */
     @SuppressWarnings("unchecked")
-    private static void assertSameValues(GameRule<?> vanilla, GameRule<Integer> rule) {
-        GameRule<Integer> vanillaInteger = (GameRule<Integer>) vanilla;
+    private static void assertSameValues(final GameRule<?> vanilla, final GameRule<Integer> rule) {
+        final GameRule<Integer> vanillaInteger = (GameRule<Integer>) vanilla;
         for (int candidate : new int[] {Integer.MIN_VALUE, -1, 0, 1, 8, 9, 24, Integer.MAX_VALUE}) {
-            JsonPrimitive json = new JsonPrimitive(candidate);
+            final JsonPrimitive json = new JsonPrimitive(candidate);
             assertEquals(
                     vanillaInteger.valueCodec().parse(JsonOps.INSTANCE, json).result(),
                     rule.valueCodec().parse(JsonOps.INSTANCE, json).result(),
@@ -141,22 +141,22 @@ class GameRuleFactoryTest {
     }
 
     /** The visitor methods the edit-game-rules screen and the gamerule command would see. */
-    private static List<String> visits(GameRule<?> rule) {
-        List<String> seen = new ArrayList<>();
-        GameRuleTypeVisitor visitor =
+    private static List<String> visits(final GameRule<?> rule) {
+        final List<String> seen = new ArrayList<>();
+        final GameRuleTypeVisitor visitor =
                 new GameRuleTypeVisitor() {
                     @Override
-                    public <T> void visit(GameRule<T> gameRule) {
+                    public <T> void visit(final GameRule<T> gameRule) {
                         seen.add("visit");
                     }
 
                     @Override
-                    public void visitBoolean(GameRule<Boolean> gameRule) {
+                    public void visitBoolean(final GameRule<Boolean> gameRule) {
                         seen.add("boolean");
                     }
 
                     @Override
-                    public void visitInteger(GameRule<Integer> gameRule) {
+                    public void visitInteger(final GameRule<Integer> gameRule) {
                         seen.add("integer");
                     }
                 };

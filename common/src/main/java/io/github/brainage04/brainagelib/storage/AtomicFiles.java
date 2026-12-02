@@ -25,10 +25,11 @@ public final class AtomicFiles {
     private AtomicFiles() {}
 
     /** Writes content produced by {@code content} to {@code target}, replacing it atomically. */
-    static void write(Path target, IOConsumer<? super OutputStream> content) throws IOException {
+    static void write(final Path target, final IOConsumer<? super OutputStream> content)
+            throws IOException {
         Objects.requireNonNull(content, "content");
-        Path staged = stagingPath(target);
-        Path directory = staged.getParent();
+        final Path staged = stagingPath(target);
+        final Path directory = staged.getParent();
         if (directory != null) {
             Files.createDirectories(directory);
         }
@@ -44,19 +45,20 @@ public final class AtomicFiles {
     }
 
     /** Writes UTF-8 text produced by {@code content} to {@code target}, replacing it atomically. */
-    static void writeText(Path target, IOConsumer<? super Writer> content) throws IOException {
+    static void writeText(final Path target, final IOConsumer<? super Writer> content)
+            throws IOException {
         Objects.requireNonNull(content, "content");
         write(
                 target,
                 output -> {
-                    Writer writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
+                    final Writer writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
                     content.accept(writer);
                     writer.flush();
                 });
     }
 
     /** Writes {@code text} as UTF-8 to {@code target}, replacing it atomically. */
-    public static void writeString(Path target, String text) throws IOException {
+    public static void writeString(final Path target, final String text) throws IOException {
         Objects.requireNonNull(text, "text");
         writeText(target, writer -> writer.write(text));
     }
@@ -66,20 +68,21 @@ public final class AtomicFiles {
      * system allows it. {@code staged} should be in the target's directory, since only
      * same-directory moves are reliably atomic.
      */
-    static void replace(Path staged, Path target) throws IOException {
+    static void replace(final Path staged, final Path target) throws IOException {
         replace(staged, target, Files::move);
     }
 
     /** The temporary file {@link #write} uses for {@code target}. */
-    static Path stagingPath(Path target) {
-        Path fileName = Objects.requireNonNull(target, "target").getFileName();
+    static Path stagingPath(final Path target) {
+        final Path fileName = Objects.requireNonNull(target, "target").getFileName();
         if (fileName == null) {
             throw new IllegalArgumentException("target must name a file: " + target);
         }
         return target.resolveSibling(fileName + TEMPORARY_SUFFIX);
     }
 
-    static void replace(Path staged, Path target, Mover mover) throws IOException {
+    static void replace(final Path staged, final Path target, final IMover mover)
+            throws IOException {
         Objects.requireNonNull(staged, "staged");
         Objects.requireNonNull(target, "target");
         try {
@@ -93,7 +96,7 @@ public final class AtomicFiles {
         }
     }
 
-    private static void deleteAfterFailure(Path staged, Exception failure) {
+    private static void deleteAfterFailure(final Path staged, final Exception failure) {
         try {
             Files.deleteIfExists(staged);
         } catch (IOException cleanupFailure) {
@@ -108,7 +111,7 @@ public final class AtomicFiles {
     }
 
     @FunctionalInterface
-    interface Mover {
+    interface IMover {
         void move(Path source, Path target, StandardCopyOption... options) throws IOException;
     }
 }

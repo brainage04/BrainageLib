@@ -35,33 +35,33 @@ class NameLookupTest {
 
     @Test
     void aFoundNameReachesTheServerThread() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        NameLookup lookup = lookup(name -> found(profile));
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final NameLookup lookup = lookup(name -> found(profile));
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("steve", answer::set);
-        assertEquals(NameLookup.Status.FOUND, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
         assertEquals(profile, answer.get().profile());
     }
 
     @Test
     void anUnknownNameIsNotFoundAndNothingIsInvented() {
-        NameLookup lookup = lookup(name -> notFound());
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final NameLookup lookup = lookup(name -> notFound());
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("HomesNeverSeen", answer::set);
-        assertEquals(NameLookup.Status.NOT_FOUND, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.NOT_FOUND, answer.get().status());
         assertNull(answer.get().profile());
     }
 
     @Test
     void aRepositoryThatThrowsIsReportedAsFailed() {
-        NameLookup lookup =
+        final NameLookup lookup =
                 lookup(
                         name -> {
                             throw new IllegalStateException("the service is down");
                         });
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
-        assertEquals(NameLookup.Status.FAILED, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.FAILED, answer.get().status());
     }
 
     /**
@@ -70,16 +70,16 @@ class NameLookupTest {
      */
     @Test
     void theServerStopsAskingMojangAfterItsShareOfTheLimit() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        NameLookup lookup = lookup(name -> found(profile));
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final NameLookup lookup = lookup(name -> found(profile));
         for (int use = 0; use < 33; use++) {
-            AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+            final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
             lookup.lookup("Steve", answer::set);
-            assertEquals(NameLookup.Status.FOUND, answer.get().status(), "lookup " + use);
+            assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status(), "lookup " + use);
         }
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
-        assertEquals(NameLookup.Status.TOO_MANY, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.TOO_MANY, answer.get().status());
     }
 
     /**
@@ -88,26 +88,26 @@ class NameLookupTest {
      */
     @Test
     void theServersShareFreesUpOnceTheWindowHasPassed() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        long[] now = {0};
-        NameLookup lookup = lookup(name -> found(profile), () -> now[0]);
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final long[] now = {0};
+        final NameLookup lookup = lookup(name -> found(profile), () -> now[0]);
         for (int use = 0; use < 33; use++) {
-            AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+            final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
             lookup.lookup("Steve", answer::set);
-            assertEquals(NameLookup.Status.FOUND, answer.get().status(), "lookup " + use);
+            assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status(), "lookup " + use);
         }
-        AtomicReference<NameLookup.Answer> refused = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> refused = new AtomicReference<>();
         lookup.lookup("Steve", refused::set);
-        assertEquals(NameLookup.Status.TOO_MANY, refused.get().status());
+        assertEquals(NameLookup.EnumStatus.TOO_MANY, refused.get().status());
         // One nanosecond short of the window: the oldest request still holds its place.
         now[0] = Duration.ofMinutes(2).toNanos() - 1;
-        AtomicReference<NameLookup.Answer> stillRefused = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> stillRefused = new AtomicReference<>();
         lookup.lookup("Steve", stillRefused::set);
-        assertEquals(NameLookup.Status.TOO_MANY, stillRefused.get().status());
+        assertEquals(NameLookup.EnumStatus.TOO_MANY, stillRefused.get().status());
         now[0] = Duration.ofMinutes(2).toNanos();
-        AtomicReference<NameLookup.Answer> allowed = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> allowed = new AtomicReference<>();
         lookup.lookup("Steve", allowed::set);
-        assertEquals(NameLookup.Status.FOUND, allowed.get().status());
+        assertEquals(NameLookup.EnumStatus.FOUND, allowed.get().status());
     }
 
     /**
@@ -116,10 +116,10 @@ class NameLookupTest {
      */
     @Test
     void aQueuedLookupSpendsNothingUntilItRuns() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        List<Runnable> queue = new ArrayList<>();
-        List<NameLookup.Answer> answers = new ArrayList<>();
-        NameLookup lookup =
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final List<Runnable> queue = new ArrayList<>();
+        final List<NameLookup.Answer> answers = new ArrayList<>();
+        final NameLookup lookup =
                 new NameLookup(
                         name -> found(profile), queue::add, Runnable::run, () -> true, LOGGER);
         for (int use = 0; use < 40; use++) {
@@ -131,27 +131,25 @@ class NameLookupTest {
             task.run();
         }
         assertEquals(
-                33, answers.stream().filter(a -> a.status() == NameLookup.Status.FOUND).count());
+                33,
+                answers.stream().filter(a -> a.status() == NameLookup.EnumStatus.FOUND).count());
         assertEquals(
-                7, answers.stream().filter(a -> a.status() == NameLookup.Status.TOO_MANY).count());
+                7,
+                answers.stream().filter(a -> a.status() == NameLookup.EnumStatus.TOO_MANY).count());
     }
 
     @Test
     void theAnswerArrivesOnlyWhenTheWorkerAndTheServerThreadRun() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        AtomicReference<Runnable> queued = new AtomicReference<>();
-        NameLookup lookup =
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final AtomicReference<Runnable> queued = new AtomicReference<>();
+        final NameLookup lookup =
                 new NameLookup(
-                        name -> found(profile),
-                        queued::set,
-                        Runnable::run,
-                        () -> true,
-                        LOGGER);
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+                        name -> found(profile), queued::set, Runnable::run, () -> true, LOGGER);
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
         assertNull(answer.get(), "nothing may reach the player before the lookup runs");
         queued.get().run();
-        assertEquals(NameLookup.Status.FOUND, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
     }
 
     /**
@@ -160,16 +158,16 @@ class NameLookupTest {
      */
     @Test
     void anUnknownNameAndAFailedRequestAreToldApart() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
         assertEquals(
-                new NameLookup.Answer(NameLookup.Status.FOUND, profile),
+                new NameLookup.Answer(NameLookup.EnumStatus.FOUND, profile),
                 NameLookup.find(
                         repository(
                                 callback ->
                                         callback.onProfileLookupSucceeded("Steve", profile.id())),
                         "steve"));
         assertEquals(
-                NameLookup.Status.NOT_FOUND,
+                NameLookup.EnumStatus.NOT_FOUND,
                 NameLookup.find(
                                 repository(
                                         callback ->
@@ -180,7 +178,7 @@ class NameLookupTest {
                                 "steve")
                         .status());
         assertEquals(
-                NameLookup.Status.FAILED,
+                NameLookup.EnumStatus.FAILED,
                 NameLookup.find(
                                 repository(
                                         callback ->
@@ -191,7 +189,7 @@ class NameLookupTest {
                                 "steve")
                         .status());
         assertEquals(
-                NameLookup.Status.FAILED,
+                NameLookup.EnumStatus.FAILED,
                 NameLookup.find(repository(callback -> {}), "steve").status(),
                 "a repository that never calls back must not read as an unknown name");
     }
@@ -199,17 +197,17 @@ class NameLookupTest {
     /** A word that cannot be a player name is refused without spending a lookup. */
     @Test
     void aNameThatCannotBelongToAnAccountNeverReachesTheRepository() {
-        int[] calls = {0};
-        NameLookup lookup =
+        final int[] calls = {0};
+        final NameLookup lookup =
                 lookup(
                         name -> {
                             calls[0]++;
                             return notFound();
                         });
         for (String name : List.of("a".repeat(17), "bad name", "na\u00efve")) {
-            AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+            final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
             lookup.lookup(name, answer::set);
-            assertEquals(NameLookup.Status.NOT_FOUND, answer.get().status(), name);
+            assertEquals(NameLookup.EnumStatus.NOT_FOUND, answer.get().status(), name);
         }
         assertEquals(0, calls[0], "no invalid name may reach the repository");
     }
@@ -217,12 +215,12 @@ class NameLookupTest {
     /** An answer that arrives after the server has stopped is dropped, not applied. */
     @Test
     void anAnswerIsDroppedWhenTheServerThreadIsGone() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        AtomicReference<Runnable> queued = new AtomicReference<>();
-        NameLookup lookup =
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final AtomicReference<Runnable> queued = new AtomicReference<>();
+        final NameLookup lookup =
                 new NameLookup(
                         name -> found(profile), queued::set, Runnable::run, () -> false, LOGGER);
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
         queued.get().run();
         assertNull(answer.get(), "nothing may be applied off the server thread");
@@ -234,11 +232,11 @@ class NameLookupTest {
      */
     @Test
     void aFoundNameThatArrivesTooLateIsNotActedOn() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        AtomicReference<Runnable> queued = new AtomicReference<>();
-        long[] now = {0};
-        LongSupplier clock = () -> now[0];
-        NameLookup lookup =
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final AtomicReference<Runnable> queued = new AtomicReference<>();
+        final long[] now = {0};
+        final LongSupplier clock = () -> now[0];
+        final NameLookup lookup =
                 new NameLookup(
                         name -> found(profile),
                         queued::set,
@@ -246,23 +244,23 @@ class NameLookupTest {
                         () -> true,
                         LOGGER,
                         clock);
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
         // The clock moves while the lookup waits in the queue, which is the wait the bound is for.
         now[0] = Duration.ofSeconds(31).toNanos();
         queued.get().run();
-        assertEquals(NameLookup.Status.STALE, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.STALE, answer.get().status());
         assertEquals(profile, answer.get().profile(), "the player is told which account was found");
     }
 
     /** Exactly at the bound the answer is still acted on, so the bound is not "30 s or more". */
     @Test
     void aFoundNameExactlyAtTheBoundIsActedOn() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        AtomicReference<Runnable> queued = new AtomicReference<>();
-        long[] now = {0};
-        LongSupplier clock = () -> now[0];
-        NameLookup lookup =
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final AtomicReference<Runnable> queued = new AtomicReference<>();
+        final long[] now = {0};
+        final LongSupplier clock = () -> now[0];
+        final NameLookup lookup =
                 new NameLookup(
                         name -> found(profile),
                         queued::set,
@@ -270,21 +268,21 @@ class NameLookupTest {
                         () -> true,
                         LOGGER,
                         clock);
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
         now[0] = Duration.ofSeconds(30).toNanos();
         queued.get().run();
-        assertEquals(NameLookup.Status.FOUND, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
     }
 
     /** An answer inside the bound is acted on, so the bound is not simply "always stale". */
     @Test
     void aFoundNameInsideTheBoundIsActedOn() {
-        NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        AtomicReference<Runnable> queued = new AtomicReference<>();
-        long[] now = {0};
-        LongSupplier clock = () -> now[0];
-        NameLookup lookup =
+        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
+        final AtomicReference<Runnable> queued = new AtomicReference<>();
+        final long[] now = {0};
+        final LongSupplier clock = () -> now[0];
+        final NameLookup lookup =
                 new NameLookup(
                         name -> found(profile),
                         queued::set,
@@ -292,64 +290,61 @@ class NameLookupTest {
                         () -> true,
                         LOGGER,
                         clock);
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
         now[0] = Duration.ofSeconds(29).toNanos();
         queued.get().run();
-        assertEquals(NameLookup.Status.FOUND, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
     }
 
     /** A late answer that only sends a message is still delivered. */
     @Test
     void aLateFailureIsStillReported() {
-        AtomicReference<Runnable> queued = new AtomicReference<>();
-        long[] now = {0};
-        LongSupplier clock = () -> now[0];
-        NameLookup lookup =
+        final AtomicReference<Runnable> queued = new AtomicReference<>();
+        final long[] now = {0};
+        final LongSupplier clock = () -> now[0];
+        final NameLookup lookup =
                 new NameLookup(
-                        name -> notFound(),
-                        queued::set,
-                        Runnable::run,
-                        () -> true,
-                        LOGGER,
-                        clock);
-        AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+                        name -> notFound(), queued::set, Runnable::run, () -> true, LOGGER, clock);
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("HomesNeverSeen", answer::set);
         now[0] = Duration.ofSeconds(31).toNanos();
         queued.get().run();
-        assertEquals(NameLookup.Status.NOT_FOUND, answer.get().status());
+        assertEquals(NameLookup.EnumStatus.NOT_FOUND, answer.get().status());
     }
 
-    private static NameLookup lookup(NameLookup.Repository repository) {
+    private static NameLookup lookup(final NameLookup.IRepository repository) {
         return lookup(repository, System::nanoTime);
     }
 
-    private static NameLookup lookup(NameLookup.Repository repository, LongSupplier clock) {
-        Executor direct = Runnable::run;
+    private static NameLookup lookup(
+            final NameLookup.IRepository repository, final LongSupplier clock) {
+        final Executor direct = Runnable::run;
         return new NameLookup(repository, direct, direct, () -> true, LOGGER, clock);
     }
 
     /** A repository that runs {@code lookup} against the callback it is given. */
-    private static GameProfileRepository repository(Consumer<ProfileLookupCallback> lookup) {
+    private static GameProfileRepository repository(final Consumer<ProfileLookupCallback> lookup) {
         return new GameProfileRepository() {
             @Override
-            public void findProfilesByNames(String[] names, ProfileLookupCallback callback) {
+            public void findProfilesByNames(
+                    final String[] names, final ProfileLookupCallback callback) {
                 lookup.accept(callback);
             }
 
             @Override
             public Optional<com.mojang.authlib.services.response.NameAndId> findProfileByName(
-                    String name) {
+                    final String name) {
                 throw new UnsupportedOperationException("the lookup must not use this");
             }
         };
     }
 
-    private static NameLookup.Answer found(NameAndId profile) {
-        return new NameLookup.Answer(NameLookup.Status.FOUND, profile);
+    private static NameLookup.Answer found(final NameAndId profile) {
+        return new NameLookup.Answer(NameLookup.EnumStatus.FOUND, profile);
     }
 
     private static NameLookup.Answer notFound() {
-        return new NameLookup.Answer(NameLookup.Status.NOT_FOUND, null);
+        return new NameLookup.Answer(NameLookup.EnumStatus.NOT_FOUND, null);
     }
 }

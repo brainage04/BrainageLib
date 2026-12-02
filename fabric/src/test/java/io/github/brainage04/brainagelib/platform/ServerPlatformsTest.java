@@ -13,21 +13,21 @@ import org.junit.jupiter.api.Test;
 class ServerPlatformsTest {
     @Test
     void theFabricJarProvidesTheFabricPlatform() {
-        ServerPlatform platform = ServerPlatform.get();
+        final IServerPlatform platform = IServerPlatform.get();
         assertInstanceOf(FabricServerPlatform.class, platform);
         assertEquals("Fabric", platform.loaderName());
-        assertSame(platform, ServerPlatform.get(), "The platform is found once and reused");
+        assertSame(platform, IServerPlatform.get(), "The platform is found once and reused");
     }
 
     @Test
     void theOnlyPlatformFoundIsUsed() {
-        ServerPlatform platform = new FabricServerPlatform();
+        final IServerPlatform platform = new FabricServerPlatform();
         assertSame(platform, ServerPlatforms.single(List.of(platform)));
     }
 
     @Test
     void noPlatformNamesTheMissingJar() {
-        IllegalStateException failure =
+        final IllegalStateException failure =
                 assertThrows(IllegalStateException.class, () -> ServerPlatforms.single(List.of()));
         assertTrue(failure.getMessage().contains("found 0"), failure.getMessage());
         assertTrue(failure.getMessage().contains("BrainageLib jar for this loader"));
@@ -35,7 +35,7 @@ class ServerPlatformsTest {
 
     @Test
     void twoPlatformsAreRefused() {
-        IllegalStateException failure =
+        final IllegalStateException failure =
                 assertThrows(
                         IllegalStateException.class,
                         () ->

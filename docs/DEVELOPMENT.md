@@ -6,8 +6,8 @@ BrainageLib is on Maven Central from 1.3.0 onward: `io.github.brainage04:brainag
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib:2.2.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib:2.2.0"
+    implementation "io.github.brainage04:brainagelib:3.0.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib:3.0.0"
 }
 ```
 
@@ -15,7 +15,7 @@ For NeoForge, use the loader-specific artifact:
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib-neoforge:2.2.0"
+    implementation "io.github.brainage04:brainagelib-neoforge:3.0.0"
 }
 ```
 
@@ -24,7 +24,7 @@ Declare the runtime requirement in `fabric.mod.json`, capped below the next majo
 ```json
 {
   "depends": {
-    "brainagelib": ">=2.2.0 <3.0.0"
+    "brainagelib": ">=3.0.0 <4.0.0"
   }
 }
 ```
@@ -35,7 +35,7 @@ For NeoForge, declare `brainagelib` as a required dependency in `META-INF/neofor
 [[dependencies.examplemod]]
 modId="brainagelib"
 type="required"
-versionRange="[2.2.0,3.0.0)"
+versionRange="[3.0.0,4.0.0)"
 ordering="AFTER"
 side="BOTH"
 ```
@@ -49,23 +49,23 @@ For workspace development, MinecraftModConventions' `workspaceDependencies` comp
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLib') {
-        coordinate.set("io.github.brainage04:brainagelib:2.2.0")
+        coordinate.set("io.github.brainage04:brainagelib:3.0.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
 ```
 
-In CI, pass `prepare_siblings: BrainageLib` to the MinecraftModConventions reusable workflows; they clone this repository into `../BrainageLib` and publish it to that local repository before building.
+In CI, pass `prepare_siblings: BrainageLib` to the MinecraftModConventions reusable workflows. They clone this repo into `../BrainageLib` and publish it to that local repo before building.
 
 ## Loader platform
 
-`ServerPlatform.get()` (in `io.github.brainage04.brainagelib.platform`) gives common code the config directory, command registration and the server's lifecycle and tick, with the same meaning on Fabric and NeoForge, so a mod needs one implementation per loader only for the services this interface does not have:
+`IServerPlatform.get()` (in `io.github.brainage04.brainagelib.platform`) gives common code the config directory, command registration and the server's lifecycle and tick, with the same meaning on Fabric and NeoForge, so a mod needs one implementation per loader only for the services this interface does not have:
 
-`ServerPlatform` is new in 2.2.0, so a mod that calls it needs `">=2.2.0 <3.0.0"` in `fabric.mod.json` and `versionRange="[2.2.0,3.0.0)"` in `neoforge.mods.toml`.
+A mod that calls `IServerPlatform` needs `">=3.0.0 <4.0.0"` in `fabric.mod.json` and `versionRange="[3.0.0,4.0.0)"` in `neoforge.mods.toml`.
 
 ```java
 public static void initialize() {
-    ServerPlatform platform = ServerPlatform.get();
+    IServerPlatform platform = IServerPlatform.get();
     config = ExampleConfig.load(platform.configDirectory().resolve("example.json"));
     platform.onRegisterCommands((dispatcher, context, selection) -> ExampleCommands.register(dispatcher, context));
     platform.onServerStarting(ExampleState::reset);
@@ -157,7 +157,7 @@ Brigadier merges the page's `/example` root with the mod's own `/example` root. 
 - `ConfigFile<T>` is a mod's own config: one document, one default value and the value in effect, without repeating the file setup.
 - `WorldPlayerStore<P>` keeps UUID-keyed player preferences in a world-folder file shaped `{"schemaVersion": N, "players": {"<uuid>": {...}}}`. Call `load(server)` when the server starts (a missing file is created empty) and `close()` when it stops.
 
-A file that failed to load is never overwritten by default (`FailedLoadPolicy.KEEP_ORIGINAL`): changes stay in memory for the session, `save` returns `KEPT_ORIGINAL`, and the mod tells the player or console that the change was not saved. A later successful load allows saves again. Choose `ALLOW_OVERWRITE` only for files that are safe to replace.
+A file that failed to load is never overwritten by default (`EnumFailedLoadPolicy.KEEP_ORIGINAL`): changes stay in memory for the session, `save` returns `KEPT_ORIGINAL`, and the mod tells the player or console that the change was not saved. A later successful load allows saves again. Choose `ALLOW_OVERWRITE` only for files that are safe to replace.
 
 ```java
 private static final WorldPlayerStore<Preference> PLAYERS = WorldPlayerStore
@@ -233,7 +233,7 @@ Call it only from code that runs for the server: the server thread or the backgr
 
 ## Confirmation windows
 
-`ConfirmationWindow<K>` implements "run the command again to confirm" in server ticks. Use one instance per action, call `requestOrConfirm(key, server.getTickCount())` and act on `CONFIRMED`; send the warning on `REQUESTED`. `Boundary.INCLUSIVE` still confirms exactly `windowTicks` after the request, `Boundary.EXCLUSIVE` does not. `cancel(key)` drops one request, `clear()` all of them (call it when the server stops), and `expire(tick, key -> ...)` drops closed requests so the mod can tell players.
+`ConfirmationWindow<K>` implements "run the command again to confirm" in server ticks. Use one instance per action, call `requestOrConfirm(key, server.getTickCount())` and act on `CONFIRMED`; send the warning on `REQUESTED`. `EnumBoundary.INCLUSIVE` still confirms exactly `windowTicks` after the request, `EnumBoundary.EXCLUSIVE` does not. `cancel(key)` drops one request, `clear()` all of them (call it when the server stops), and `expire(tick, key -> ...)` drops closed requests so the mod can tell players.
 
 ## Game rules
 
@@ -301,10 +301,10 @@ A rule's name and description in the edit-game-rules screen come from the transl
 
 Inside a scope, an item entity or experience about to spawn goes to the player instead. What fits goes into the inventory (with the `picked_up` statistic), the rest is moved to the player's feet. Experience repairs Mending items first. A dead player, or one in another dimension, gets nothing.
 
-Whether a player gets anything is decided by `DropPolicy` instances registered with `DropPolicies.register(priority, policy)`. For each player the highest-priority policy that `governs(player)` decides alone: `delivers(player)` says whether drops reach them and `accepts(player, stack)` may refuse single stacks, which then stay where the game spawned them. A player no policy governs keeps every drop in the world, so installing BrainageLib alone changes nothing. Use `DropPolicies.DEFAULT_PRIORITY` for a mod that covers everyone and `DropPolicies.MATCH_PRIORITY` for a minigame that owns its players during a match.
+Whether a player gets anything is decided by `IDropPolicy` instances registered with `DropPolicies.register(priority, policy)`. For each player the highest-priority policy that `governs(player)` decides alone: `delivers(player)` says whether drops reach them and `accepts(player, stack)` may refuse single stacks, which then stay where the game spawned them. A player no policy governs keeps every drop in the world, so installing BrainageLib alone changes nothing. Use `DropPolicies.DEFAULT_PRIORITY` for a mod that covers everyone and `DropPolicies.MATCH_PRIORITY` for a minigame that owns its players during a match.
 
 ```java
-DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, new DropPolicy() {
+DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, new IDropPolicy() {
     @Override public boolean governs(ServerPlayer player) { return true; }
     @Override public boolean delivers(ServerPlayer player) { return settings.enabled(player); }
 });
@@ -312,11 +312,11 @@ DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, new DropPolicy() {
 
 ## Connected blocks
 
-`io.github.brainage04.brainagelib.blocks.ConnectedBlocks` finds the blocks connected to one block, for a vein miner or a tree feller. `find(origin, limit, adjacency, member)` walks breadth-first from `origin` through the neighbours `member` accepts and returns up to `limit` of them, nearest first, `origin` left out. `Adjacency` says which neighbours count: `FACES` (6), `FACES_EDGES` (18) or `FACES_EDGES_CORNERS` (26). Neighbours are visited in one fixed order (x, then y, then z offsets from -1 to 1), so a limit always cuts the same far end off, and `member` is asked about each position once. `member` reads the world itself. `ConnectedBlocks.loaded(level, statePredicate)` reads only chunks already loaded and rejects positions outside the build height, so a walk never loads a chunk. Call it on the server thread: off it, `getChunkNow` returns null and the walk finds nothing. Use one `loaded` predicate per walk: it remembers the last chunk it read.
+`io.github.brainage04.brainagelib.blocks.ConnectedBlocks` finds the blocks connected to one block, for a vein miner or a tree feller. `find(origin, limit, adjacency, member)` walks breadth-first from `origin` through the neighbours `member` accepts and returns up to `limit` of them, nearest first, `origin` left out. `EnumAdjacency` says which neighbours count: `FACES` (6), `FACES_EDGES` (18) or `FACES_EDGES_CORNERS` (26). Neighbours are visited in one fixed order (x, then y, then z offsets from -1 to 1), so a limit always cuts the same far end off, and `member` is asked about each position once. `member` reads the world itself. `ConnectedBlocks.loaded(level, statePredicate)` reads only chunks already loaded and rejects positions outside the build height, so a walk never loads a chunk. Call it on the server thread: off it, `getChunkNow` returns null and the walk finds nothing. Use one `loaded` predicate per walk: it remembers the last chunk it read.
 
 ```java
 List<BlockPos> vein =
-        ConnectedBlocks.find(origin, 63, Adjacency.FACES_EDGES_CORNERS,
+        ConnectedBlocks.find(origin, 63, EnumAdjacency.FACES_EDGES_CORNERS,
                 ConnectedBlocks.loaded(level, state -> state.is(Blocks.IRON_ORE)));
 ```
 
@@ -356,19 +356,19 @@ if (wait != 0) {
 
 ## GameTest support
 
-`io.github.brainage04:brainagelib-gametest` is a test-only artifact; never ship it or depend on it from main code. It is a small mod on both loaders, so GameTest runs load it next to the test mod:
+`io.github.brainage04:brainagelib-gametest` is a test-only artifact. Never ship it or depend on it from main code. It is a small mod on both loaders, so GameTest runs load it next to the test mod:
 
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLibGameTest') {
-        coordinate.set("io.github.brainage04:brainagelib-gametest:2.2.0")
+        coordinate.set("io.github.brainage04:brainagelib-gametest:3.0.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
 
 dependencies {
-    gametestImplementation "io.github.brainage04:brainagelib-gametest:2.2.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:2.2.0"
+    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.0.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.0.0"
 }
 ```
 
@@ -390,4 +390,4 @@ heavy -- ./gradlew --no-daemon build runAllGameTests
 
 The root build produces Fabric and NeoForge JARs in `build/libs` and `common/build/libs/brainagelib-gametest-<version>.jar`; CI invokes `runAllGameTests` to run the Fabric production GameTests and the NeoForge GameTests on a NeoForge server against the release JAR. BrainageLib's own GameTests compile the GameTest support sources directly.
 
-Builds and CI use MinecraftModConventions 3.1.2.
+Builds use MinecraftModConventions 3.7.0.

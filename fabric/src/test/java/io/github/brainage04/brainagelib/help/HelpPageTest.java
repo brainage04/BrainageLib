@@ -11,9 +11,9 @@ class HelpPageTest {
 
     @Test
     void blankLinesAreRejectedWhenTheyAreAdded() {
-        assertThrows(IllegalArgumentException.class, () -> page.line(""));
-        assertThrows(IllegalArgumentException.class, () -> page.line("   "));
-        assertThrows(NullPointerException.class, () -> page.line(null));
-        assertDoesNotThrow(() -> page.line("/example - show this page"));
+        assertThrows(IllegalArgumentException.class, () -> this.page.line(""));
+        assertThrows(IllegalArgumentException.class, () -> this.page.line("   "));
+        assertThrows(NullPointerException.class, () -> this.page.line(null));
+        assertDoesNotThrow(() -> this.page.line("/example - show this page"));
     }
 }

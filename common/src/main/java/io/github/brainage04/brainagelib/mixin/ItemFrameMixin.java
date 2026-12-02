@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ItemFrame;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -23,12 +23,12 @@ public abstract class ItemFrameMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/decoration/ItemFrame;dropItem(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Z)V"))
-    private void brainagelib$captureDroppedItem(
-            ItemFrame frame,
-            ServerLevel level,
-            @Nullable Entity causedBy,
-            boolean withFrame,
-            Operation<Void> original) {
+    private void hurtServer$captureDroppedItem(
+            final ItemFrame frame,
+            final ServerLevel level,
+            @Nullable final Entity causedBy,
+            final boolean withFrame,
+            final Operation<Void> original) {
         if (!(causedBy instanceof ServerPlayer player)) {
             original.call(frame, level, causedBy, withFrame);
             return;

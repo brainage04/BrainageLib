@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
  * match while a general mod covers everyone else. A player no policy governs keeps every drop in
  * the world.
  */
-public interface DropPolicy {
+public interface IDropPolicy {
     /**
      * Whether this policy decides for {@code player} at all; when it does not, the next policy is
      * asked.

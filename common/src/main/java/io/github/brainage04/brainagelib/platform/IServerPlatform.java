@@ -16,9 +16,9 @@ import net.minecraft.server.MinecraftServer;
  * instance. Register listeners while the mod initializes. Each listener is added to the loader's
  * own event when it is registered, so listeners run in the order the loader runs its events.
  */
-public interface ServerPlatform {
+public interface IServerPlatform {
     /** The platform of the loader that is running, found once and then reused. */
-    static ServerPlatform get() {
+    static IServerPlatform get() {
         return ServerPlatforms.INSTANCE;
     }
 
@@ -29,7 +29,7 @@ public interface ServerPlatform {
     Path configDirectory();
 
     /** Runs {@code registrar} every time the server builds its command tree. */
-    void onRegisterCommands(CommandRegistrar registrar);
+    void onRegisterCommands(ICommandRegistrar registrar);
 
     /**
      * Runs {@code listener} when a server starts, before it loads its levels: Fabric's {@code
@@ -54,13 +54,13 @@ public interface ServerPlatform {
 
     /**
      * Adds a mod's commands to the server's command tree. {@code selection} says which kind of
-     * server the tree is for, so a mod can add commands only to dedicated servers ({@code
-     * selection != Commands.CommandSelection.INTEGRATED}) or only to singleplayer ({@code
-     * selection != Commands.CommandSelection.DEDICATED}). The enum's own fields are private in
-     * vanilla, and only Fabric's command API makes them readable.
+     * server the tree is for, so a mod can add commands only to dedicated servers ({@code selection
+     * != Commands.CommandSelection.INTEGRATED}) or only to singleplayer ({@code selection !=
+     * Commands.CommandSelection.DEDICATED}). The enum's own fields are private in vanilla, and only
+     * Fabric's command API makes them readable.
      */
     @FunctionalInterface
-    interface CommandRegistrar {
+    interface ICommandRegistrar {
         void register(
                 CommandDispatcher<CommandSourceStack> dispatcher,
                 CommandBuildContext context,

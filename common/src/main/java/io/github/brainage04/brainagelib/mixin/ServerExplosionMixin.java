@@ -22,9 +22,11 @@ public abstract class ServerExplosionMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/level/ServerExplosion;interactWithBlocks(Ljava/util/List;)V"))
-    private void brainagelib$captureBlockDrops(
-            ServerExplosion explosion, List<BlockPos> positions, Operation<Void> original) {
-        ServerPlayer cause = DropCapture.explosionCause(explosion);
+    private void explode$captureBlockDrops(
+            final ServerExplosion explosion,
+            final List<BlockPos> positions,
+            final Operation<Void> original) {
+        final ServerPlayer cause = DropCapture.explosionCause(explosion);
         if (cause == null) {
             original.call(explosion, positions);
             return;

@@ -12,25 +12,25 @@ class ServerSlotTest {
 
     @Test
     void emptyUntilAServerStarts() {
-        assertNull(slot.get());
-        slot.start(first);
-        assertSame(first, slot.get());
+        assertNull(this.slot.get());
+        this.slot.start(this.first);
+        assertSame(this.first, this.slot.get());
     }
 
     @Test
     void theServerThatEndsLeavesTheSlotEmpty() {
-        slot.start(first);
-        slot.stop(first);
-        assertNull(slot.get());
+        this.slot.start(this.first);
+        this.slot.stop(this.first);
+        assertNull(this.slot.get());
     }
 
     @Test
     void anOlderServerEndingLeavesTheNewOneCurrent() {
-        slot.start(first);
-        slot.start(second);
-        slot.stop(first);
-        assertSame(second, slot.get());
-        slot.stop(second);
-        assertNull(slot.get());
+        this.slot.start(this.first);
+        this.slot.start(this.second);
+        this.slot.stop(this.first);
+        assertSame(this.second, this.slot.get());
+        this.slot.stop(this.second);
+        assertNull(this.slot.get());
     }
 }

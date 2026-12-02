@@ -1,22 +1,23 @@
 package io.github.brainage04.brainagelib.server;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /** The one running server of {@link CurrentServer}, generic so that it can be tested alone. */
 final class ServerSlot<S> {
     private volatile @Nullable S server;
 
-    @Nullable S get() {
-        return server;
+    @Nullable
+    S get() {
+        return this.server;
     }
 
-    void start(S starting) {
-        server = starting;
+    void start(final S starting) {
+        this.server = starting;
     }
 
-    void stop(S stopped) {
-        if (server == stopped) {
-            server = null;
+    void stop(final S stopped) {
+        if (this.server == stopped) {
+            this.server = null;
         }
     }
 }

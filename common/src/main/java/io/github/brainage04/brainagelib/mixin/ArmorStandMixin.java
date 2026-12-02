@@ -25,8 +25,11 @@ public abstract class ArmorStandMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/decoration/ArmorStand;brokenByPlayer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"))
-    private void brainagelib$capturePunchedStand(
-            ArmorStand stand, ServerLevel level, DamageSource source, Operation<Void> original) {
+    private void hurtServer$capturePunchedStand(
+            final ArmorStand stand,
+            final ServerLevel level,
+            final DamageSource source,
+            final Operation<Void> original) {
         brainagelib$capture(stand, level, source, original);
     }
 
@@ -37,14 +40,20 @@ public abstract class ArmorStandMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/decoration/ArmorStand;brokenByAnything(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"))
-    private void brainagelib$captureBlastedStand(
-            ArmorStand stand, ServerLevel level, DamageSource source, Operation<Void> original) {
+    private void hurtServer$captureBlastedStand(
+            final ArmorStand stand,
+            final ServerLevel level,
+            final DamageSource source,
+            final Operation<Void> original) {
         brainagelib$capture(stand, level, source, original);
     }
 
     @Unique
     private static void brainagelib$capture(
-            ArmorStand stand, ServerLevel level, DamageSource source, Operation<Void> original) {
+            final ArmorStand stand,
+            final ServerLevel level,
+            final DamageSource source,
+            final Operation<Void> original) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             original.call(stand, level, source);
             return;

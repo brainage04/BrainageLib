@@ -26,31 +26,31 @@ public final class OwnerAccessList<K> {
     private final Runnable onChange;
     private final Map<K, Set<UUID>> guests = new HashMap<>();
 
-    private OwnerAccessList(Function<? super K, UUID> ownerOf, Runnable onChange) {
+    private OwnerAccessList(final Function<? super K, UUID> ownerOf, final Runnable onChange) {
         this.ownerOf = Objects.requireNonNull(ownerOf, "ownerOf");
         this.onChange = Objects.requireNonNull(onChange, "onChange");
     }
 
     /** A list keyed by the owner's UUID: one set of guests per owner. */
-    public static OwnerAccessList<UUID> byOwner(Runnable onChange) {
+    public static OwnerAccessList<UUID> byOwner(final Runnable onChange) {
         return new OwnerAccessList<>(Function.identity(), onChange);
     }
 
     /** A list keyed by {@code K}, such as a record of owner and home name. */
     public static <K> OwnerAccessList<K> create(
-            Function<? super K, UUID> ownerOf, Runnable onChange) {
+            final Function<? super K, UUID> ownerOf, final Runnable onChange) {
         return new OwnerAccessList<>(ownerOf, onChange);
     }
 
     /** Whether {@code player} is the key's owner or one of its guests. */
-    public boolean allows(K key, UUID player) {
-        return ownerOf.apply(key).equals(player)
-                || guests.getOrDefault(key, Set.of()).contains(player);
+    public boolean allows(final K key, final UUID player) {
+        return this.ownerOf.apply(key).equals(player)
+                || this.guests.getOrDefault(key, Set.of()).contains(player);
     }
 
     /** The key's guests, without the owner, as an unmodifiable copy. */
-    public Set<UUID> guests(K key) {
-        return Set.copyOf(guests.getOrDefault(key, Set.of()));
+    public Set<UUID> guests(final K key) {
+        return Set.copyOf(this.guests.getOrDefault(key, Set.of()));
     }
 
     /**
@@ -58,9 +58,9 @@ public final class OwnerAccessList<K> {
      *
      * @return how many guests were added
      */
-    public int grant(K key, Collection<UUID> players) {
-        UUID owner = ownerOf.apply(key);
-        Set<UUID> keyGuests = guests.get(key);
+    public int grant(final K key, final Collection<UUID> players) {
+        final UUID owner = this.ownerOf.apply(key);
+        Set<UUID> keyGuests = this.guests.get(key);
         int added = 0;
         for (UUID player : players) {
             if (owner.equals(player)) {
@@ -68,14 +68,14 @@ public final class OwnerAccessList<K> {
             }
             if (keyGuests == null) {
                 keyGuests = new LinkedHashSet<>();
-                guests.put(key, keyGuests);
+                this.guests.put(key, keyGuests);
             }
             if (keyGuests.add(player)) {
                 added++;
             }
         }
         if (added > 0) {
-            onChange.run();
+            this.onChange.run();
         }
         return added;
     }
@@ -85,27 +85,27 @@ public final class OwnerAccessList<K> {
      *
      * @return how many guests were removed
      */
-    public int revoke(K key, Collection<UUID> players) {
-        Set<UUID> keyGuests = guests.get(key);
+    public int revoke(final K key, final Collection<UUID> players) {
+        final Set<UUID> keyGuests = this.guests.get(key);
         if (keyGuests == null) {
             return 0;
         }
-        int before = keyGuests.size();
+        final int before = keyGuests.size();
         keyGuests.removeAll(players);
-        int removed = before - keyGuests.size();
+        final int removed = before - keyGuests.size();
         if (keyGuests.isEmpty()) {
-            guests.remove(key);
+            this.guests.remove(key);
         }
         if (removed > 0) {
-            onChange.run();
+            this.onChange.run();
         }
         return removed;
     }
 
     /** Every key with its guests, as an unmodifiable copy for a codec. */
     public Map<K, Set<UUID>> snapshot() {
-        Map<K, Set<UUID>> copy = new HashMap<>();
-        guests.forEach((key, keyGuests) -> copy.put(key, Set.copyOf(keyGuests)));
+        final Map<K, Set<UUID>> copy = new HashMap<>();
+        this.guests.forEach((key, keyGuests) -> copy.put(key, Set.copyOf(keyGuests)));
         return Map.copyOf(copy);
     }
 
@@ -113,15 +113,15 @@ public final class OwnerAccessList<K> {
      * Replaces every entry with {@code saved}, as read by a codec, without calling {@code
      * onChange}. Owners listed as their own guests and keys without guests are left out.
      */
-    public void load(Map<K, ? extends Collection<UUID>> saved) {
-        guests.clear();
+    public void load(final Map<K, ? extends Collection<UUID>> saved) {
+        this.guests.clear();
         saved.forEach(
                 (key, players) -> {
-                    UUID owner = ownerOf.apply(key);
-                    Set<UUID> keyGuests = new LinkedHashSet<>(players);
+                    final UUID owner = this.ownerOf.apply(key);
+                    final Set<UUID> keyGuests = new LinkedHashSet<>(players);
                     keyGuests.remove(owner);
                     if (!keyGuests.isEmpty()) {
-                        guests.put(key, keyGuests);
+                        this.guests.put(key, keyGuests);
                     }
                 });
     }

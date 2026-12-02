@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerMixin {
     @Inject(method = "runServer", at = @At("HEAD"))
-    private void brainagelib$becomeCurrent(CallbackInfo callback) {
+    private void runServer$becomeCurrent(final CallbackInfo callback) {
         CurrentServer.serverThreadStarted((MinecraftServer) (Object) this);
     }
 
@@ -18,7 +18,7 @@ public abstract class MinecraftServerMixin {
     // ends inside runServer's finally and this never runs there. Shutdown hooks still run during
     // that exit, so a mod's own hook can read the stale server; no BrainageLib code does.
     @Inject(method = "runServer", at = @At("RETURN"))
-    private void brainagelib$stopBeingCurrent(CallbackInfo callback) {
+    private void runServer$stopBeingCurrent(final CallbackInfo callback) {
         CurrentServer.serverThreadEnded((MinecraftServer) (Object) this);
     }
 }

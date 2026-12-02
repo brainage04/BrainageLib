@@ -18,7 +18,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 @Mod(BrainageLib.MOD_ID)
 public final class BrainageLibNeoForge {
-    public BrainageLibNeoForge(IEventBus modEventBus) {
+    public BrainageLibNeoForge(final IEventBus modEventBus) {
         CurrentServer.readFrom(ServerLifecycleHooks::getCurrentServer);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(this::serverStarted);
@@ -27,26 +27,27 @@ public final class BrainageLibNeoForge {
         NeoForge.EVENT_BUS.addListener(this::playerLoggedIn);
     }
 
-    private void registerCommands(RegisterCommandsEvent event) {
+    private void registerCommands(final RegisterCommandsEvent event) {
         ServerModsCommand.initialize(event.getDispatcher());
     }
 
-    private void serverStarted(ServerStartedEvent event) {
+    private void serverStarted(final ServerStartedEvent event) {
         FirstJoinHelpState.serverStarted(event.getServer());
     }
 
-    private void serverStopping(ServerStoppingEvent event) {
+    private void serverStopping(final ServerStoppingEvent event) {
         FirstJoinHelpState.serverStopping(event.getServer());
     }
 
-    private void serverStopped(ServerStoppedEvent event) {
+    private void serverStopped(final ServerStoppedEvent event) {
         FirstJoinHelpState.serverStopped();
         LeafOwners.clear();
         SupportTicks.clear();
     }
 
-    private void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+    private void playerLoggedIn(final PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             FirstJoinHelpState.playerJoined(player, player.level().getServer());
+        }
     }
 }

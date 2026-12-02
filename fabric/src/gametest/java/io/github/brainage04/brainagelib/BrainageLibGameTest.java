@@ -6,232 +6,234 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 public final class BrainageLibGameTest {
     @GameTest
-    public void helpCommandsExecuteAndRestrictConfiguration(GameTestHelper context) {
+    public void helpCommandsExecuteAndRestrictConfiguration(final GameTestHelper context) {
         BrainageLibGameTests.helpCommandsExecuteAndRestrictConfiguration(context);
     }
 
     @GameTest
-    public void feedbackDeliversFormattedMessagesAndResults(GameTestHelper context) {
+    public void feedbackDeliversFormattedMessagesAndResults(final GameTestHelper context) {
         BrainageLibGameTests.feedbackDeliversFormattedMessagesAndResults(context);
     }
 
     @GameTest
-    public void firstJoinAcknowledgementSurvivesReload(GameTestHelper context) {
+    public void firstJoinAcknowledgementSurvivesReload(final GameTestHelper context) {
         BrainageLibGameTests.firstJoinAcknowledgementSurvivesReload(context);
     }
 
     @GameTest
-    public void unreadableFirstJoinStateIsNotOverwritten(GameTestHelper context) {
+    public void unreadableFirstJoinStateIsNotOverwritten(final GameTestHelper context) {
         BrainageLibGameTests.unreadableFirstJoinStateIsNotOverwritten(context);
     }
 
     @GameTest
-    public void firstJoinStateFromPreviousVersionLoads(GameTestHelper context) {
+    public void firstJoinStateFromPreviousVersionLoads(final GameTestHelper context) {
         BrainageLibGameTests.firstJoinStateFromPreviousVersionLoads(context);
     }
 
     @GameTest
-    public void gameTestPlayerJoinsRunsCommandsAndCleansUp(GameTestHelper context) {
+    public void gameTestPlayerJoinsRunsCommandsAndCleansUp(final GameTestHelper context) {
         BrainageLibGameTests.gameTestPlayerJoinsRunsCommandsAndCleansUp(context);
     }
 
     @GameTest
-    public void highestGoverningPolicyDecides(GameTestHelper context) {
+    public void highestGoverningPolicyDecides(final GameTestHelper context) {
         DropCaptureGameTests.highestGoverningPolicyDecides(context);
     }
 
     @GameTest
-    public void ungovernedPlayerKeepsDropsInWorld(GameTestHelper context) {
+    public void ungovernedPlayerKeepsDropsInWorld(final GameTestHelper context) {
         DropCaptureGameTests.ungovernedPlayerKeepsDropsInWorld(context);
     }
 
     @GameTest
-    public void refusedStackStaysWhereItSpawned(GameTestHelper context) {
+    public void refusedStackStaysWhereItSpawned(final GameTestHelper context) {
         DropCaptureGameTests.refusedStackStaysWhereItSpawned(context);
     }
 
     @GameTest
-    public void blockBrokenForAPlayerElsewhereIsCaptured(GameTestHelper context) {
+    public void blockBrokenForAPlayerElsewhereIsCaptured(final GameTestHelper context) {
         DropCaptureGameTests.blockBrokenForAPlayerElsewhereIsCaptured(context);
     }
 
     @GameTest
-    public void felledLeafDecayPaysTheFeller(GameTestHelper context) {
+    public void felledLeafDecayPaysTheFeller(final GameTestHelper context) {
         DropCaptureGameTests.felledLeafDecayPaysTheFeller(context);
     }
 
     @GameTest
-    public void playerLogBreakRecordsItsLeaves(GameTestHelper context) {
+    public void playerLogBreakRecordsItsLeaves(final GameTestHelper context) {
         DropCaptureGameTests.playerLogBreakRecordsItsLeaves(context);
     }
 
     @GameTest(maxTicks = 100)
-    public void respawnAnchorClickCreditsTheClicker(GameTestHelper context) {
+    public void respawnAnchorClickCreditsTheClicker(final GameTestHelper context) {
         DropCaptureGameTests.respawnAnchorClickCreditsTheClicker(context);
     }
 
     @GameTest(maxTicks = 100)
-    public void bedClickCreditsTheClicker(GameTestHelper context) {
+    public void bedClickCreditsTheClicker(final GameTestHelper context) {
         DropCaptureGameTests.bedClickCreditsTheClicker(context);
     }
 
     @GameTest
-    public void armorStandBrokenByPlayerIsCaptured(GameTestHelper context) {
+    public void armorStandBrokenByPlayerIsCaptured(final GameTestHelper context) {
         DropCaptureGameTests.armorStandBrokenByPlayerIsCaptured(context);
     }
 
     @GameTest
-    public void armorStandBrokenByABlastStaysInTheWorld(GameTestHelper context) {
+    public void armorStandBrokenByABlastStaysInTheWorld(final GameTestHelper context) {
         DropCaptureGameTests.armorStandBrokenByABlastStaysInTheWorld(context);
     }
 
     @GameTest
-    public void armorStandBrokenByAPlayersBlastIsCaptured(GameTestHelper context) {
+    public void armorStandBrokenByAPlayersBlastIsCaptured(final GameTestHelper context) {
         DropCaptureGameTests.armorStandBrokenByAPlayersBlastIsCaptured(context);
     }
 
     @GameTest
-    public void itemFramesBrokenByPlayerAreCaptured(GameTestHelper context) {
+    public void itemFramesBrokenByPlayerAreCaptured(final GameTestHelper context) {
         DropCaptureGameTests.itemFramesBrokenByPlayerAreCaptured(context);
     }
 
     @GameTest
-    public void cushionBrokenByPlayerIsCaptured(GameTestHelper context) {
+    public void cushionBrokenByPlayerIsCaptured(final GameTestHelper context) {
         DropCaptureGameTests.cushionBrokenByPlayerIsCaptured(context);
     }
 
     @GameTest
-    public void paintingBrokenByPlayerIsCaptured(GameTestHelper context) {
+    public void paintingBrokenByPlayerIsCaptured(final GameTestHelper context) {
         DropCaptureGameTests.paintingBrokenByPlayerIsCaptured(context);
     }
 
     @GameTest
-    public void decorationBrokenWithoutAPolicyStaysInTheWorld(GameTestHelper context) {
+    public void decorationBrokenWithoutAPolicyStaysInTheWorld(final GameTestHelper context) {
         DropCaptureGameTests.decorationBrokenWithoutAPolicyStaysInTheWorld(context);
     }
 
     @GameTest
-    public void matchPolicyGovernsDecorationBreaks(GameTestHelper context) {
+    public void matchPolicyGovernsDecorationBreaks(final GameTestHelper context) {
         DropCaptureGameTests.matchPolicyGovernsDecorationBreaks(context);
     }
 
     @GameTest
-    public void killCreditedWithoutAPlayerHitGoesToTheKiller(GameTestHelper context) {
+    public void killCreditedWithoutAPlayerHitGoesToTheKiller(final GameTestHelper context) {
         DropCaptureGameTests.killCreditedWithoutAPlayerHitGoesToTheKiller(context);
     }
 
     @GameTest
-    public void killNoPlayerIsCreditedWithStaysInTheWorld(GameTestHelper context) {
+    public void killNoPlayerIsCreditedWithStaysInTheWorld(final GameTestHelper context) {
         DropCaptureGameTests.killNoPlayerIsCreditedWithStaysInTheWorld(context);
     }
 
     @GameTest
-    public void killCreditedToAMobStaysInTheWorld(GameTestHelper context) {
+    public void killCreditedToAMobStaysInTheWorld(final GameTestHelper context) {
         DropCaptureGameTests.killCreditedToAMobStaysInTheWorld(context);
     }
 
     @GameTest
-    public void vehiclesBrokenByPlayerAreCaptured(GameTestHelper context) {
+    public void vehiclesBrokenByPlayerAreCaptured(final GameTestHelper context) {
         DropCaptureGameTests.vehiclesBrokenByPlayerAreCaptured(context);
     }
 
     @GameTest
-    public void minecartsBrokenByPlayerAreCaptured(GameTestHelper context) {
+    public void minecartsBrokenByPlayerAreCaptured(final GameTestHelper context) {
         DropCaptureGameTests.minecartsBrokenByPlayerAreCaptured(context);
     }
 
     @GameTest
-    public void vehicleBrokenWithoutAPlayerStaysInTheWorld(GameTestHelper context) {
+    public void vehicleBrokenWithoutAPlayerStaysInTheWorld(final GameTestHelper context) {
         DropCaptureGameTests.vehicleBrokenWithoutAPlayerStaysInTheWorld(context);
     }
 
     @GameTest
-    public void creativeBreakOfVehicleStaysInTheWorld(GameTestHelper context) {
+    public void creativeBreakOfVehicleStaysInTheWorld(final GameTestHelper context) {
         DropCaptureGameTests.creativeBreakOfVehicleStaysInTheWorld(context);
     }
 
     @GameTest
-    public void vehicleBrokenByAPlayerWhoIsNotDeliveredStaysInTheWorld(GameTestHelper context) {
+    public void vehicleBrokenByAPlayerWhoIsNotDeliveredStaysInTheWorld(
+            final GameTestHelper context) {
         DropCaptureGameTests.vehicleBrokenByAPlayerWhoIsNotDeliveredStaysInTheWorld(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void sugarCaneColumnPaysTheBreaker(GameTestHelper context) {
+    public void sugarCaneColumnPaysTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.sugarCaneColumnPaysTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void cactusColumnPaysTheBreaker(GameTestHelper context) {
+    public void cactusColumnPaysTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.cactusColumnPaysTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void bambooColumnPaysTheBreaker(GameTestHelper context) {
+    public void bambooColumnPaysTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.bambooColumnPaysTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void kelpColumnPaysTheBreaker(GameTestHelper context) {
+    public void kelpColumnPaysTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.kelpColumnPaysTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void vineColumnsPayTheBreaker(GameTestHelper context) {
+    public void vineColumnsPayTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.vineColumnsPayTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void chorusColumnsPayTheBreaker(GameTestHelper context) {
+    public void chorusColumnsPayTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.chorusColumnsPayTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void bigDripleafStemsPayTheBreaker(GameTestHelper context) {
+    public void bigDripleafStemsPayTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.bigDripleafStemsPayTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void scaffoldingColumnPaysTheBreaker(GameTestHelper context) {
+    public void scaffoldingColumnPaysTheBreaker(final GameTestHelper context) {
         SupportBreakGameTests.scaffoldingColumnPaysTheBreaker(context);
     }
 
     @GameTest(maxTicks = 40)
-    public void supportBrokenWithoutAPlayerLeavesDropsInTheWorld(GameTestHelper context) {
+    public void supportBrokenWithoutAPlayerLeavesDropsInTheWorld(final GameTestHelper context) {
         SupportBreakGameTests.supportBrokenWithoutAPlayerLeavesDropsInTheWorld(context);
     }
 
     @GameTest
-    public void currentServerIsTheRunningServer(GameTestHelper context) {
+    public void currentServerIsTheRunningServer(final GameTestHelper context) {
         CurrentServerGameTests.currentServerIsTheRunningServer(context);
     }
 
     @GameTest
-    public void serverPlatformListenersRunOnTheRunningServer(GameTestHelper context) {
+    public void serverPlatformListenersRunOnTheRunningServer(final GameTestHelper context) {
         ServerPlatformGameTests.listenersRunOnTheRunningServer(context, "Fabric");
     }
 
     @GameTest
-    public void loadedWalkReadsOnlyLoadedChunks(GameTestHelper context) {
+    public void loadedWalkReadsOnlyLoadedChunks(final GameTestHelper context) {
         ConnectedBlocksGameTests.loadedWalkReadsOnlyLoadedChunks(context);
     }
 
     @GameTest
-    public void gameRuleSetRulesWorkWithTheGameruleCommandAndAreSaved(GameTestHelper context) {
+    public void gameRuleSetRulesWorkWithTheGameruleCommandAndAreSaved(
+            final GameTestHelper context) {
         GameRuleSetGameTests.rulesWorkWithTheGameruleCommandAndAreSaved(context);
     }
 
     @GameTest
-    public void aServerKeepsOneLookupAndATestCanReplaceIt(GameTestHelper context) {
+    public void aServerKeepsOneLookupAndATestCanReplaceIt(final GameTestHelper context) {
         LookupGameTests.aServerKeepsOneLookupAndATestCanReplaceIt(context);
     }
 
     @GameTest
-    public void anAnswerIsDeliveredOnTheServerThread(GameTestHelper context) {
+    public void anAnswerIsDeliveredOnTheServerThread(final GameTestHelper context) {
         LookupGameTests.anAnswerIsDeliveredOnTheServerThread(context);
     }
 
     @GameTest
-    public void aServersAllowancesAreSharedAndChargedApart(GameTestHelper context) {
+    public void aServersAllowancesAreSharedAndChargedApart(final GameTestHelper context) {
         LookupGameTests.aServersAllowancesAreSharedAndChargedApart(context);
     }
 }

@@ -12,7 +12,7 @@ public final class ServerModsCommand {
 
     private ServerModsCommand() {}
 
-    public static void initialize(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void initialize(final CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 literal(COMMAND_NAME)
                         .executes(context -> ServerModHelpRegistry.showHelp(context.getSource()))

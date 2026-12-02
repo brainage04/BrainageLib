@@ -34,7 +34,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
     private static final int STEP_VISIBLE_TICKS = 50;
 
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ServerModHelpRegistry.register(PLAYER_HELP);
         ServerModHelpRegistry.register(OPERATOR_CONFIG);
         try {
@@ -50,7 +50,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 "Client Operator Tools");
                         server.runOnServer(
                                 minecraftServer -> {
-                                    var player =
+                                    final var player =
                                             minecraftServer.getPlayerList().getPlayers().getFirst();
                                     FirstJoinHelpState.playerJoined(player, minecraftServer);
                                     FirstJoinHelpState.playerJoined(player, minecraftServer);
@@ -62,13 +62,14 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 context,
                                 "Client Player Tools: Client player commands. /clientplayer help",
                                 "Client Operator Tools: Client operator commands. /clientoperator help");
-                        long notices =
+                        final long notices =
                                 chat(context).stream()
                                         .filter(line -> line.contains("This server uses"))
                                         .count();
-                        if (notices != 1)
+                        if (notices != 1) {
                             throw new AssertionError(
                                     "Expected exactly one first-join notice, got " + notices);
+                        }
                         showStep(
                                 context,
                                 "brainagelib.help",
@@ -117,9 +118,9 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                         clearChat(context);
                         server.runOnServer(
                                 minecraftServer -> {
-                                    var player =
+                                    final var player =
                                             minecraftServer.getPlayerList().getPlayers().getFirst();
-                                    var feedback = ModFeedback.create("Client Test");
+                                    final var feedback = ModFeedback.create("Client Test");
                                     feedback.neutral(player, "Mode: %s", "safe");
                                     feedback.success(player, "Settings saved");
                                     feedback.error(player, "Settings rejected");
@@ -136,8 +137,9 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 "ModFeedback adds the grey mod-name prefix and colours neutral, success and error messages");
 
                         if (!server.computeOnServer(
-                                minecraftServer -> CurrentServer.get() == minecraftServer))
+                                minecraftServer -> CurrentServer.get() == minecraftServer)) {
                             throw new AssertionError("The running dedicated server is not current");
+                        }
                     });
             // The test's dedicated server runs in this game instance, so its end must clear it.
             context.waitFor(client -> CurrentServer.get() == null);
@@ -148,44 +150,49 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
     }
 
     private static void showStep(
-            ClientGameTestContext context, String id, String title, String description) {
+            final ClientGameTestContext context,
+            final String id,
+            final String title,
+            final String description) {
         ClientGameTestRecorder.showStep(context, id, title, description);
         context.waitTicks(STEP_VISIBLE_TICKS);
     }
 
-    private static void sendCommand(ClientGameTestContext context, String command) {
+    private static void sendCommand(final ClientGameTestContext context, final String command) {
         context.runOnClient(
                 client -> {
-                    if (client.getConnection() == null)
+                    if (client.getConnection() == null) {
                         throw new AssertionError("Client is not connected");
+                    }
                     client.getConnection().sendCommand(command);
                 });
     }
 
-    private static void clearChat(ClientGameTestContext context) {
+    private static void clearChat(final ClientGameTestContext context) {
         context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
     }
 
-    private static void awaitChat(ClientGameTestContext context, String... expected) {
+    private static void awaitChat(final ClientGameTestContext context, final String... expected) {
         for (int tick = 0; tick < 200; tick++) {
-            List<String> messages = chat(context);
+            final List<String> messages = chat(context);
             if (List.of(expected).stream()
-                    .allMatch(text -> messages.stream().anyMatch(line -> line.contains(text))))
+                    .allMatch(text -> messages.stream().anyMatch(line -> line.contains(text)))) {
                 return;
+            }
             context.waitTicks(1);
         }
         throw new AssertionError(
                 "Missing chat " + List.of(expected) + "; received " + chat(context));
     }
 
-    private static List<String> chat(ClientGameTestContext context) {
+    private static List<String> chat(final ClientGameTestContext context) {
         return context.computeOnClient(
                 client -> {
                     try {
-                        Field field = ChatComponent.class.getDeclaredField("allMessages");
+                        final Field field = ChatComponent.class.getDeclaredField("allMessages");
                         field.setAccessible(true);
                         @SuppressWarnings("unchecked")
-                        List<GuiMessage> messages =
+                        final List<GuiMessage> messages =
                                 (List<GuiMessage>) field.get(client.gui.hud.getChat());
                         return messages.stream()
                                 .map(message -> message.content().getString())

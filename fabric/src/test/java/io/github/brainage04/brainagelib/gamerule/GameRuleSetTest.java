@@ -30,11 +30,12 @@ class GameRuleSetTest {
 
     @Test
     void rulesGetIdsInTheNamespaceAndKeepTheOrderTheyWereAddedIn() {
-        GameRuleSet set = GameRuleSet.create("example");
-        GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, true);
-        GameRule<Integer> count = set.integer("count", GameRuleCategory.MISC, 2, 0);
-        GameRule<Integer> percent = set.integer("percent", GameRuleCategory.DROPS, 50, 0, 100);
-        GameRule<Boolean> built = GameRuleFactory.bool(GameRuleCategory.MOBS, false);
+        final GameRuleSet set = GameRuleSet.create("example");
+        final GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, true);
+        final GameRule<Integer> count = set.integer("count", GameRuleCategory.MISC, 2, 0);
+        final GameRule<Integer> percent =
+                set.integer("percent", GameRuleCategory.DROPS, 50, 0, 100);
+        final GameRule<Boolean> built = GameRuleFactory.bool(GameRuleCategory.MOBS, false);
         assertSame(built, set.add("built/elsewhere", built));
 
         assertEquals(
@@ -52,9 +53,9 @@ class GameRuleSetTest {
 
     @Test
     void rulesViewIsASnapshotTheCallerCannotChange() {
-        GameRuleSet set = GameRuleSet.create("example");
+        final GameRuleSet set = GameRuleSet.create("example");
         set.bool("flag", GameRuleCategory.PLAYER, true);
-        Map<Identifier, GameRule<?>> rules = set.rules();
+        final Map<Identifier, GameRule<?>> rules = set.rules();
         assertThrows(UnsupportedOperationException.class, rules::clear);
         set.bool("later", GameRuleCategory.PLAYER, true);
         assertEquals(1, rules.size());
@@ -63,10 +64,10 @@ class GameRuleSetTest {
 
     @Test
     void registerAllPutsEveryRuleInARegistryUnderItsId() {
-        GameRuleSet set = GameRuleSet.create("example");
-        GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, false);
-        GameRule<Integer> count = set.integer("count", GameRuleCategory.MISC, 4, 1, 8);
-        MappedRegistry<GameRule<?>> registry =
+        final GameRuleSet set = GameRuleSet.create("example");
+        final GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, false);
+        final GameRule<Integer> count = set.integer("count", GameRuleCategory.MISC, 4, 1, 8);
+        final MappedRegistry<GameRule<?>> registry =
                 new MappedRegistry<>(Registries.GAME_RULE, Lifecycle.stable());
 
         // The call a Fabric mod makes with BuiltInRegistries.GAME_RULE.
@@ -77,7 +78,7 @@ class GameRuleSetTest {
         assertSame(count, registry.getValue(id("count")));
         assertEquals(2, registry.size());
 
-        GameRules values = new GameRules(List.of(flag, count));
+        final GameRules values = new GameRules(List.of(flag, count));
         assertEquals(false, values.get(flag));
         assertEquals(4, values.get(count));
         values.set(count, 8, null);
@@ -86,9 +87,9 @@ class GameRuleSetTest {
 
     @Test
     void registrationHappensOnceAndLateRulesFailLoudly() {
-        GameRuleSet set = GameRuleSet.create("example");
+        final GameRuleSet set = GameRuleSet.create("example");
         set.bool("flag", GameRuleCategory.PLAYER, true);
-        List<Identifier> registered = new ArrayList<>();
+        final List<Identifier> registered = new ArrayList<>();
         set.registerAll((id, rule) -> registered.add(id));
         assertEquals(List.of(id("flag")), registered);
 
@@ -100,7 +101,7 @@ class GameRuleSetTest {
 
     @Test
     void anEmptySetRegistersNothing() {
-        List<Identifier> registered = new ArrayList<>();
+        final List<Identifier> registered = new ArrayList<>();
         GameRuleSet.create("example").registerAll((id, rule) -> registered.add(id));
         assertTrue(registered.isEmpty());
     }
@@ -111,8 +112,8 @@ class GameRuleSetTest {
         assertThrows(IllegalArgumentException.class, () -> GameRuleSet.create("ex:ample"));
         assertThrows(NullPointerException.class, () -> GameRuleSet.create(null));
 
-        GameRuleSet set = GameRuleSet.create("example");
-        GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, true);
+        final GameRuleSet set = GameRuleSet.create("example");
+        final GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, true);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> set.bool("Flag", GameRuleCategory.PLAYER, true));
@@ -128,7 +129,7 @@ class GameRuleSetTest {
         assertEquals(List.of(id("flag")), List.copyOf(set.rules().keySet()));
     }
 
-    private static Identifier id(String path) {
+    private static Identifier id(final String path) {
         return Identifier.fromNamespaceAndPath("example", path);
     }
 }

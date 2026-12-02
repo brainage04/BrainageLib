@@ -1,6 +1,6 @@
 package io.github.brainage04.brainagelib.drops;
 
-import io.github.brainage04.brainagelib.mixin.ExperienceOrbAccessor;
+import io.github.brainage04.brainagelib.mixin.ExperienceOrbInvokerMixin;
 import java.util.ArrayList;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
@@ -13,7 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Sends the items and experience spawned inside a capture scope to the scope's player, when the
@@ -28,8 +28,8 @@ import org.jspecify.annotations.Nullable;
  * scope from handing that inventory to someone else.
  *
  * <p>What fits goes into the inventory; the rest is moved to the player's feet. A stack the
- * governing policy refuses ({@link DropPolicy#accepts}) stays where the game spawned it. Experience
- * repairs Mending items first and the rest is given as points.
+ * governing policy refuses ({@link IDropPolicy#accepts}) stays where the game spawned it.
+ * Experience repairs Mending items first and the rest is given as points.
  */
 public final class DropCapture {
     private static final ThreadLocal<ArrayList<@Nullable ServerPlayer>> RECIPIENTS =
@@ -43,7 +43,7 @@ public final class DropCapture {
      * Opens a scope for {@code player}, or for nobody with {@code null}. Close it with {@link
      * #end}.
      */
-    public static void begin(@Nullable ServerPlayer player) {
+    public static void begin(@Nullable final ServerPlayer player) {
         ArrayList<@Nullable ServerPlayer> recipients = RECIPIENTS.get();
         if (recipients == null) {
             recipients = new ArrayList<>();
@@ -54,7 +54,7 @@ public final class DropCapture {
 
     /** Closes the innermost scope. */
     public static void end() {
-        ArrayList<@Nullable ServerPlayer> recipients = RECIPIENTS.get();
+        final ArrayList<@Nullable ServerPlayer> recipients = RECIPIENTS.get();
         recipients.removeLast();
         if (recipients.isEmpty()) {
             RECIPIENTS.remove();
@@ -67,8 +67,8 @@ public final class DropCapture {
      * ({@link #explosionCause}), so the explosion's damage, knockback and kill credit stay the
      * game's own.
      */
-    public static <T> T credited(ServerPlayer player, Supplier<T> body) {
-        ServerPlayer previous = CLICK.get();
+    public static <T> T credited(final ServerPlayer player, final Supplier<T> body) {
+        final ServerPlayer previous = CLICK.get();
         CLICK.set(player);
         try {
             return body.get();
@@ -91,7 +91,7 @@ public final class DropCapture {
      * else, such as a fall, lava, the void or another mob's blow; once the game has forgotten the
      * hit, the death is nobody's.
      */
-    public static @Nullable ServerPlayer mobKiller(LivingEntity victim) {
+    public static @Nullable ServerPlayer mobKiller(final LivingEntity victim) {
         return victim.getKillCredit() instanceof ServerPlayer player ? player : null;
     }
 
@@ -102,14 +102,14 @@ public final class DropCapture {
      * made it. That last credit is used up here, so it pays exactly one explosion. Creepers and TNT
      * nobody lit have no player cause ({@code null}).
      */
-    public static @Nullable ServerPlayer explosionCause(ServerExplosion explosion) {
+    public static @Nullable ServerPlayer explosionCause(final ServerExplosion explosion) {
         if (explosion.getIndirectSourceEntity() instanceof ServerPlayer player) {
             return player;
         }
         if (explosion.getDamageSource().getEntity() instanceof ServerPlayer player) {
             return player;
         }
-        ServerPlayer clicked = CLICK.get();
+        final ServerPlayer clicked = CLICK.get();
         if (clicked == null || clicked.level() != explosion.level()) {
             return null;
         }
@@ -121,22 +121,22 @@ public final class DropCapture {
      * Delivers a spawning item entity; true when all of it went to the scope's player and it must
      * not spawn.
      */
-    public static boolean capture(ServerLevel level, ItemEntity itemEntity) {
-        ServerPlayer player = activePlayer(level);
+    public static boolean capture(final ServerLevel level, final ItemEntity itemEntity) {
+        final ServerPlayer player = activePlayer(level);
         if (player == null) {
             return false;
         }
 
-        ItemStack stack = itemEntity.getItem();
+        final ItemStack stack = itemEntity.getItem();
         if (stack.isEmpty() || !DropPolicies.accepts(player, stack)) {
             return false;
         }
 
-        Item item = stack.getItem();
-        int originalCount = stack.getCount();
+        final Item item = stack.getItem();
+        final int originalCount = stack.getCount();
         player.getInventory().add(stack);
 
-        int insertedCount = originalCount - stack.getCount();
+        final int insertedCount = originalCount - stack.getCount();
         if (insertedCount > 0) {
             player.awardStat(Stats.ITEM_PICKED_UP.get(item), insertedCount);
         }
@@ -150,29 +150,30 @@ public final class DropCapture {
     }
 
     /** Delivers experience spawning as an orb or award; true when it went to the scope's player. */
-    public static boolean captureExperience(ServerLevel level, int amount) {
-        ServerPlayer player = activePlayer(level);
+    public static boolean captureExperience(final ServerLevel level, final int amount) {
+        final ServerPlayer player = activePlayer(level);
         if (player == null || amount <= 0) {
             return false;
         }
 
-        ExperienceOrb orb = new ExperienceOrb(level, player.position(), Vec3.ZERO, amount);
-        int remaining = ((ExperienceOrbAccessor) orb).brainagelib$repairPlayerItems(player, amount);
+        final ExperienceOrb orb = new ExperienceOrb(level, player.position(), Vec3.ZERO, amount);
+        final int remaining =
+                ((ExperienceOrbInvokerMixin) orb).brainagelib$repairPlayerItems(player, amount);
         if (remaining > 0) {
             player.giveExperiencePoints(remaining);
         }
         return true;
     }
 
-    private static @Nullable ServerPlayer activePlayer(ServerLevel level) {
-        ArrayList<@Nullable ServerPlayer> recipients = RECIPIENTS.get();
+    private static @Nullable ServerPlayer activePlayer(final ServerLevel level) {
+        final ArrayList<@Nullable ServerPlayer> recipients = RECIPIENTS.get();
         if (recipients == null) {
             return null;
         }
 
         // A dead player still resolves as a killer or TNT owner until they respawn, and a corpse's
         // inventory is discarded at respawn: their drops stay in the world instead.
-        ServerPlayer player = recipients.getLast();
+        final ServerPlayer player = recipients.getLast();
         if (player == null
                 || !player.isAlive()
                 || player.level() != level

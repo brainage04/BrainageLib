@@ -18,13 +18,13 @@ public final class CapturedCommandOutput implements CommandSource {
      * The server's own command source, reporting success and failure messages here instead of the
      * console.
      */
-    public CommandSourceStack source(MinecraftServer server) {
+    public CommandSourceStack source(final MinecraftServer server) {
         return server.createCommandSourceStack().withSource(this);
     }
 
     @Override
-    public synchronized void sendSystemMessage(Component message) {
-        messages.add(message);
+    public synchronized void sendSystemMessage(final Component message) {
+        this.messages.add(message);
     }
 
     @Override
@@ -44,20 +44,20 @@ public final class CapturedCommandOutput implements CommandSource {
 
     /** Every message received so far, oldest first. */
     public synchronized List<Component> messages() {
-        return List.copyOf(messages);
+        return List.copyOf(this.messages);
     }
 
     /** The plain text of {@link #messages()}. */
     public synchronized List<String> messageTexts() {
-        return messages.stream().map(Component::getString).toList();
+        return this.messages.stream().map(Component::getString).toList();
     }
 
     /** The plain text of every message, one per line. */
     public synchronized String text() {
-        return String.join("\n", messageTexts());
+        return String.join("\n", this.messageTexts());
     }
 
     public synchronized void clear() {
-        messages.clear();
+        this.messages.clear();
     }
 }

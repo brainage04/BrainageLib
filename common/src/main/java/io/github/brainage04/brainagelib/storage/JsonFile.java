@@ -19,11 +19,11 @@ import org.slf4j.Logger;
  * One JSON document on disk with an explicit load result and an explicit rule for what a failed
  * load means for later saves.
  *
- * <p>With the default {@link FailedLoadPolicy#KEEP_ORIGINAL}, a file that could not be read or
+ * <p>With the default {@link EnumFailedLoadPolicy#KEEP_ORIGINAL}, a file that could not be read or
  * decoded (malformed, rejected by the decoder, for example a newer schema, or unreadable) is never
- * overwritten: {@link #save} returns {@link SaveResult#KEPT_ORIGINAL} until a later {@link #load}
- * succeeds or finds the file missing. Callers keep changes in memory for the session and tell the
- * player or console that they were not saved.
+ * overwritten: {@link #save} returns {@link EnumSaveResult#KEPT_ORIGINAL} until a later {@link
+ * #load} succeeds or finds the file missing. Callers keep changes in memory for the session and
+ * tell the player or console that they were not saved.
  *
  * <p>Saves go through {@link AtomicFiles}. Load and save problems are logged here; callers report
  * them to players. Instances are thread-safe.
@@ -32,82 +32,85 @@ public final class JsonFile<T> {
     private final Path path;
     private final Gson gson;
     private final Type type;
-    private final Decoder<T> decoder;
-    private final FailedLoadPolicy failedLoadPolicy;
+    private final IDecoder<T> decoder;
+    private final EnumFailedLoadPolicy failedLoadPolicy;
     private final String description;
     private final Logger logger;
     private final boolean trailingNewline;
-    private LoadResult<T> lastLoad;
+    private ILoadResult<T> lastLoad;
 
-    private JsonFile(Builder<T> builder) {
+    private JsonFile(final Builder<T> builder) {
         this.path = builder.path;
         this.gson = builder.gson;
         this.type = builder.type;
         this.decoder = builder.decoder != null ? builder.decoder : this::decodeWithGson;
         this.failedLoadPolicy = builder.failedLoadPolicy;
         this.description =
-                builder.description != null ? builder.description : path.getFileName().toString();
+                builder.description != null
+                        ? builder.description
+                        : this.path.getFileName().toString();
         this.logger = builder.logger;
         this.trailingNewline = builder.trailingNewline;
     }
 
-    public static <T> Builder<T> builder(Path path, Gson gson, Class<T> type) {
+    public static <T> Builder<T> builder(final Path path, final Gson gson, final Class<T> type) {
         return new Builder<>(path, gson, type);
     }
 
-    public static <T> Builder<T> builder(Path path, Gson gson, TypeToken<T> type) {
+    public static <T> Builder<T> builder(
+            final Path path, final Gson gson, final TypeToken<T> type) {
         return new Builder<>(path, gson, Objects.requireNonNull(type, "type").getType());
     }
 
     public Path path() {
-        return path;
+        return this.path;
     }
 
     /**
-     * Reads and decodes the file. A file that does not exist is {@link LoadResult.Missing}; a
+     * Reads and decodes the file. A file that does not exist is {@link ILoadResult.Missing}; a
      * document that is not JSON, is JSON {@code null}, or is rejected by the decoder is {@link
-     * LoadResult.Invalid}.
+     * ILoadResult.Invalid}.
      */
-    public synchronized LoadResult<T> load() {
-        LoadResult<T> result;
-        if (Files.notExists(path)) {
-            result = new LoadResult.Missing<>();
+    public synchronized ILoadResult<T> load() {
+        ILoadResult<T> result;
+        if (Files.notExists(this.path)) {
+            result = new ILoadResult.Missing<>();
         } else {
-            try (Reader reader = Files.newBufferedReader(path)) {
-                JsonElement document = JsonParser.parseReader(reader);
+            try (Reader reader = Files.newBufferedReader(this.path)) {
+                final JsonElement document = JsonParser.parseReader(reader);
                 if (document.isJsonNull()) {
                     throw new JsonParseException("The document is empty");
                 }
-                T value = decoder.decode(document);
+                final T value = this.decoder.decode(document);
                 if (value == null) {
                     throw new JsonParseException("The document decoded to nothing");
                 }
-                result = new LoadResult.Loaded<>(value);
+                result = new ILoadResult.Loaded<>(value);
             } catch (IOException exception) {
-                result = new LoadResult.IoError<>(exception);
+                result = new ILoadResult.IoError<>(exception);
             } catch (JsonIOException exception) {
                 // Gson wraps read failures, for example a directory where the file should be.
                 result =
-                        new LoadResult.IoError<>(
+                        new ILoadResult.IoError<>(
                                 exception.getCause() instanceof IOException cause
                                         ? cause
                                         : new IOException(exception.getMessage(), exception));
             } catch (JsonParseException exception) {
-                result = new LoadResult.Invalid<>(exception);
+                result = new ILoadResult.Invalid<>(exception);
             } catch (IllegalStateException | UnsupportedOperationException exception) {
                 // Thrown by Gson's JsonElement accessors when a decoder meets the wrong shape.
                 result =
-                        new LoadResult.Invalid<>(
+                        new ILoadResult.Invalid<>(
                                 new JsonParseException(exception.getMessage(), exception));
             }
         }
-        lastLoad = result;
+        this.lastLoad = result;
         if (result.failed()) {
-            logger.error(
+            this.logger.error(
                     "Failed to load {} from {}; {}",
-                    description,
-                    path,
-                    failedLoadPolicy == FailedLoadPolicy.KEEP_ORIGINAL
+                    this.description,
+                    this.path,
+                    this.failedLoadPolicy == EnumFailedLoadPolicy.KEEP_ORIGINAL
                             ? "the file will not be overwritten and changes apply for this session"
                                     + " only"
                             : "it will be replaced by the next save",
@@ -117,8 +120,8 @@ public final class JsonFile<T> {
     }
 
     /** The result of the most recent {@link #load}, or null when the file was never loaded. */
-    public synchronized LoadResult<T> lastLoad() {
-        return lastLoad;
+    public synchronized ILoadResult<T> lastLoad() {
+        return this.lastLoad;
     }
 
     /**
@@ -126,54 +129,56 @@ public final class JsonFile<T> {
      * policy.
      */
     private synchronized boolean savesAllowed() {
-        return failedLoadPolicy == FailedLoadPolicy.ALLOW_OVERWRITE
-                || lastLoad == null
-                || !lastLoad.failed();
+        return this.failedLoadPolicy == EnumFailedLoadPolicy.ALLOW_OVERWRITE
+                || this.lastLoad == null
+                || !this.lastLoad.failed();
     }
 
     /**
      * Writes {@code value} with this file's Gson, unless the failed-load policy keeps the original
      * file.
      */
-    public synchronized SaveResult save(T value) {
+    public synchronized EnumSaveResult save(final T value) {
         Objects.requireNonNull(value, "value");
-        if (!savesAllowed()) {
-            logger.warn(
+        if (!this.savesAllowed()) {
+            this.logger.warn(
                     "Not saving {} to {} because it failed to load; the file is kept unchanged",
-                    description,
-                    path);
-            return SaveResult.KEPT_ORIGINAL;
+                    this.description,
+                    this.path);
+            return EnumSaveResult.KEPT_ORIGINAL;
         }
         try {
             AtomicFiles.writeText(
-                    path,
+                    this.path,
                     writer -> {
-                        gson.toJson(value, type, writer);
-                        if (trailingNewline) writer.write('\n');
+                        this.gson.toJson(value, this.type, writer);
+                        if (this.trailingNewline) {
+                            writer.write('\n');
+                        }
                     });
-            return SaveResult.SAVED;
+            return EnumSaveResult.SAVED;
         } catch (IOException | RuntimeException exception) {
-            logger.error("Failed to save {} to {}", description, path, exception);
-            return SaveResult.FAILED;
+            this.logger.error("Failed to save {} to {}", this.description, this.path, exception);
+            return EnumSaveResult.FAILED;
         }
     }
 
-    private T decodeWithGson(JsonElement document) {
-        return gson.fromJson(document, type);
+    private T decodeWithGson(final JsonElement document) {
+        return this.gson.fromJson(document, this.type);
     }
 
     /** What a failed load means for later saves. */
-    public enum FailedLoadPolicy {
+    public enum EnumFailedLoadPolicy {
         /**
          * Never overwrite a file that failed to load; saves return {@link
-         * SaveResult#KEPT_ORIGINAL}. The default.
+         * EnumSaveResult#KEPT_ORIGINAL}. The default.
          */
         KEEP_ORIGINAL,
         /** Let the next save replace a file that failed to load. */
         ALLOW_OVERWRITE
     }
 
-    public enum SaveResult {
+    public enum EnumSaveResult {
         SAVED,
         /**
          * Not written because the file failed to load and the policy keeps it; the change applies
@@ -193,11 +198,11 @@ public final class JsonFile<T> {
      * invalid.
      */
     @FunctionalInterface
-    public interface Decoder<T> {
+    public interface IDecoder<T> {
         T decode(JsonElement document) throws JsonParseException;
     }
 
-    public sealed interface LoadResult<T> {
+    public sealed interface ILoadResult<T> {
         /** Whether the file exists but could not be read or decoded. */
         default boolean failed() {
             return this instanceof Invalid<T> || this instanceof IoError<T>;
@@ -212,42 +217,42 @@ public final class JsonFile<T> {
             };
         }
 
-        record Missing<T>() implements LoadResult<T> {}
+        record Missing<T>() implements ILoadResult<T> {}
 
-        record Loaded<T>(T value) implements LoadResult<T> {}
+        record Loaded<T>(T value) implements ILoadResult<T> {}
 
         /**
          * Not JSON, JSON {@code null}, or rejected by the decoder (for example an unsupported
          * schema version).
          */
-        record Invalid<T>(JsonParseException exception) implements LoadResult<T> {}
+        record Invalid<T>(JsonParseException exception) implements ILoadResult<T> {}
 
-        record IoError<T>(IOException exception) implements LoadResult<T> {}
+        record IoError<T>(IOException exception) implements ILoadResult<T> {}
     }
 
     public static final class Builder<T> {
         private final Path path;
         private final Gson gson;
         private final Type type;
-        private Decoder<T> decoder;
-        private FailedLoadPolicy failedLoadPolicy = FailedLoadPolicy.KEEP_ORIGINAL;
+        private IDecoder<T> decoder;
+        private EnumFailedLoadPolicy failedLoadPolicy = EnumFailedLoadPolicy.KEEP_ORIGINAL;
         private String description;
         private Logger logger = BrainageLib.LOGGER;
         private boolean trailingNewline;
 
-        private Builder(Path path, Gson gson, Type type) {
+        private Builder(final Path path, final Gson gson, final Type type) {
             this.path = Objects.requireNonNull(path, "path");
             this.gson = Objects.requireNonNull(gson, "gson");
             this.type = Objects.requireNonNull(type, "type");
         }
 
         /** Replaces plain Gson decoding, for validation, normalisation or migration. */
-        public Builder<T> decoder(Decoder<T> decoder) {
+        public Builder<T> decoder(final IDecoder<T> decoder) {
             this.decoder = Objects.requireNonNull(decoder, "decoder");
             return this;
         }
 
-        public Builder<T> failedLoadPolicy(FailedLoadPolicy failedLoadPolicy) {
+        public Builder<T> failedLoadPolicy(final EnumFailedLoadPolicy failedLoadPolicy) {
             this.failedLoadPolicy = Objects.requireNonNull(failedLoadPolicy, "failedLoadPolicy");
             return this;
         }
@@ -256,12 +261,12 @@ public final class JsonFile<T> {
          * Names the file in log messages, for example "Telekinesis player settings". Defaults to
          * the file name.
          */
-        public Builder<T> description(String description) {
+        public Builder<T> description(final String description) {
             this.description = Objects.requireNonNull(description, "description");
             return this;
         }
 
-        public Builder<T> logger(Logger logger) {
+        public Builder<T> logger(final Logger logger) {
             this.logger = Objects.requireNonNull(logger, "logger");
             return this;
         }

@@ -25,11 +25,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class NeoForgeServerPlatformGameTests {
     private NeoForgeServerPlatformGameTests() {}
 
-    public static void listensToTheMatchingEvents(GameTestHelper context) {
-        MinecraftServer server = context.getLevel().getServer();
-        IEventBus bus = BusBuilder.builder().build();
-        NeoForgeServerPlatform platform = new NeoForgeServerPlatform(bus);
-        List<String> calls = new ArrayList<>();
+    public static void listensToTheMatchingEvents(final GameTestHelper context) {
+        final MinecraftServer server = context.getLevel().getServer();
+        final IEventBus bus = BusBuilder.builder().build();
+        final NeoForgeServerPlatform platform = new NeoForgeServerPlatform(bus);
+        final List<String> calls = new ArrayList<>();
         platform.onServerStarting(listened -> calls.add(listened == server ? "starting" : "?"));
         platform.onServerStarted(listened -> calls.add(listened == server ? "started" : "?"));
         platform.onServerStopping(listened -> calls.add(listened == server ? "stopping" : "?"));
@@ -83,8 +83,8 @@ public final class NeoForgeServerPlatformGameTests {
                 List.of("commands INTEGRATED"),
                 "Command registrars get the event's command selection");
 
-        IEventBus failingBus = BusBuilder.builder().build();
-        NeoForgeServerPlatform failing = new NeoForgeServerPlatform(failingBus);
+        final IEventBus failingBus = BusBuilder.builder().build();
+        final NeoForgeServerPlatform failing = new NeoForgeServerPlatform(failingBus);
         failing.onServerStopping(
                 listened -> {
                     throw new IllegalStateException("A stopping listener failed on purpose");
@@ -113,7 +113,7 @@ public final class NeoForgeServerPlatformGameTests {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void sneakyThrow(Throwable throwable) throws T {
+    private static <T extends Throwable> void sneakyThrow(final Throwable throwable) throws T {
         throw (T) throwable;
     }
 }

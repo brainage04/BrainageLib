@@ -20,7 +20,7 @@ class AtomicFilesTest {
 
     @Test
     void writesThroughASameDirectoryTemporaryFileAndRemovesIt() throws IOException {
-        Path target = directory.resolve("nested/state.json");
+        final Path target = this.directory.resolve("nested/state.json");
         AtomicFiles.writeString(target, "first");
         AtomicFiles.writeString(target, "second");
         assertEquals("second", Files.readString(target));
@@ -30,9 +30,9 @@ class AtomicFilesTest {
 
     @Test
     void failedWriteKeepsTheTargetAndRemovesTheTemporaryFile() throws IOException {
-        Path target = directory.resolve("state.json");
+        final Path target = this.directory.resolve("state.json");
         Files.writeString(target, "original");
-        IOException failure =
+        final IOException failure =
                 assertThrows(
                         IOException.class,
                         () ->
@@ -50,11 +50,11 @@ class AtomicFilesTest {
 
     @Test
     void fallsBackToAPlainMoveWithoutAtomicMoves() throws IOException {
-        Path staged = directory.resolve("state.json.tmp");
-        Path target = directory.resolve("state.json");
+        final Path staged = this.directory.resolve("state.json.tmp");
+        final Path target = this.directory.resolve("state.json");
         Files.writeString(staged, "new");
         Files.writeString(target, "old");
-        List<List<StandardCopyOption>> attempts = new ArrayList<>();
+        final List<List<StandardCopyOption>> attempts = new ArrayList<>();
         AtomicFiles.replace(
                 staged,
                 target,

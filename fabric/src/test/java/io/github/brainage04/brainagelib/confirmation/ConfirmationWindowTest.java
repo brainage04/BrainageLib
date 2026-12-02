@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagelib.confirmation;
 
-import static io.github.brainage04.brainagelib.confirmation.ConfirmationWindow.Outcome.CONFIRMED;
-import static io.github.brainage04.brainagelib.confirmation.ConfirmationWindow.Outcome.REQUESTED;
+import static io.github.brainage04.brainagelib.confirmation.ConfirmationWindow.EnumOutcome.CONFIRMED;
+import static io.github.brainage04.brainagelib.confirmation.ConfirmationWindow.EnumOutcome.REQUESTED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 class ConfirmationWindowTest {
     @Test
     void inclusiveWindowConfirmsOnItsLastTick() {
-        var window = new ConfirmationWindow<String>(600, ConfirmationWindow.Boundary.INCLUSIVE);
+        final var window =
+                new ConfirmationWindow<String>(600, ConfirmationWindow.EnumBoundary.INCLUSIVE);
         assertEquals(REQUESTED, window.requestOrConfirm("alex", 100));
         assertEquals(CONFIRMED, window.requestOrConfirm("alex", 700));
         assertEquals(REQUESTED, window.requestOrConfirm("alex", 800), "A confirmation is consumed");
@@ -23,7 +24,8 @@ class ConfirmationWindowTest {
 
     @Test
     void exclusiveWindowClosesOnItsLastTick() {
-        var window = new ConfirmationWindow<String>(200, ConfirmationWindow.Boundary.EXCLUSIVE);
+        final var window =
+                new ConfirmationWindow<String>(200, ConfirmationWindow.EnumBoundary.EXCLUSIVE);
         assertEquals(REQUESTED, window.requestOrConfirm("alex", 0));
         assertEquals(CONFIRMED, window.requestOrConfirm("alex", 199));
         assertEquals(REQUESTED, window.requestOrConfirm("alex", 200));
@@ -36,11 +38,12 @@ class ConfirmationWindowTest {
 
     @Test
     void keysAreIndependentAndCancelClearAndExpireDropRequests() {
-        var window = new ConfirmationWindow<String>(200, ConfirmationWindow.Boundary.EXCLUSIVE);
+        final var window =
+                new ConfirmationWindow<String>(200, ConfirmationWindow.EnumBoundary.EXCLUSIVE);
         window.requestOrConfirm("alex", 0);
         window.requestOrConfirm("sam", 50);
         assertEquals(REQUESTED, window.requestOrConfirm("kim", 60));
-        List<String> expired = new ArrayList<>();
+        final List<String> expired = new ArrayList<>();
         window.expire(199, expired::add);
         assertEquals(List.of(), expired);
         window.expire(200, expired::add);
@@ -55,6 +58,6 @@ class ConfirmationWindowTest {
     void rejectsAnEmptyWindow() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new ConfirmationWindow<String>(0, ConfirmationWindow.Boundary.INCLUSIVE));
+                () -> new ConfirmationWindow<String>(0, ConfirmationWindow.EnumBoundary.INCLUSIVE));
     }
 }

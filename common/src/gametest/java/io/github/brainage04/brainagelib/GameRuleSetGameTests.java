@@ -27,8 +27,8 @@ public final class GameRuleSetGameTests {
 
     private GameRuleSetGameTests() {}
 
-    public static void rulesWorkWithTheGameruleCommandAndAreSaved(GameTestHelper context) {
-        var server = context.getLevel().getServer();
+    public static void rulesWorkWithTheGameruleCommandAndAreSaved(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
         context.assertValueEqual(
                 BuiltInRegistries.GAME_RULE.getKey(FLAG),
                 Identifier.fromNamespaceAndPath(BrainageLib.MOD_ID, "gametest_flag"),
@@ -38,10 +38,10 @@ public final class GameRuleSetGameTests {
                 Identifier.fromNamespaceAndPath(BrainageLib.MOD_ID, "gametest_count"),
                 "The count must be registered under its id");
 
-        GameRules rules = server.getGameRules();
-        var output = new CapturedCommandOutput();
-        var source = output.source(server);
-        var dispatcher = server.getCommands().getDispatcher();
+        final GameRules rules = server.getGameRules();
+        final var output = new CapturedCommandOutput();
+        final var source = output.source(server);
+        final var dispatcher = server.getCommands().getDispatcher();
         try {
             context.assertValueEqual(rules.get(FLAG), true, "The flag starts at its default");
             context.assertValueEqual(rules.get(COUNT), 2, "The count starts at its default");
@@ -66,9 +66,9 @@ public final class GameRuleSetGameTests {
                 context.assertValueEqual(rules.get(COUNT), 8, "A refused count changes nothing");
             }
 
-            var codec = GameRules.codec(server.getWorldData().enabledFeatures());
-            Tag saved = codec.encodeStart(NbtOps.INSTANCE, rules).getOrThrow();
-            GameRules loaded = codec.parse(NbtOps.INSTANCE, saved).getOrThrow();
+            final var codec = GameRules.codec(server.getWorldData().enabledFeatures());
+            final Tag saved = codec.encodeStart(NbtOps.INSTANCE, rules).getOrThrow();
+            final GameRules loaded = codec.parse(NbtOps.INSTANCE, saved).getOrThrow();
             context.assertValueEqual(loaded.get(FLAG), false, "The saved rules keep the flag");
             context.assertValueEqual(loaded.get(COUNT), 8, "The saved rules keep the count");
         } catch (CommandSyntaxException exception) {

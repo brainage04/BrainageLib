@@ -10,24 +10,24 @@ import org.junit.jupiter.api.Test;
 class ServerModHelpRegistryTest {
     @Test
     void aggregatesAndSortsInstalledModHelp() {
-        ServerModHelpEntry zeta =
+        final ServerModHelpEntry zeta =
                 new ServerModHelpEntry(
                         "registry_test_zeta",
                         "Zeta Mod",
                         "Zeta description.",
                         "/zeta help",
                         "/zeta config");
-        ServerModHelpEntry alpha =
+        final ServerModHelpEntry alpha =
                 ServerModHelpEntry.playerOnly(
                         "registry_test_alpha", "Alpha Mod", "Alpha description.", "/alpha help");
         ServerModHelpRegistry.register(zeta);
         ServerModHelpRegistry.register(alpha);
-        List<ServerModHelpEntry> testEntries =
+        final List<ServerModHelpEntry> testEntries =
                 ServerModHelpRegistry.entries().stream()
                         .filter(entry -> entry.modId().startsWith("registry_test_"))
                         .toList();
         assertEquals(List.of(alpha, zeta), testEntries);
-        String playerMessage = ServerModHelpRegistry.firstJoinMessage(false).getString();
+        final String playerMessage = ServerModHelpRegistry.firstJoinMessage(false).getString();
         assertTrue(playerMessage.contains("Alpha Mod and Zeta Mod"));
         assertTrue(playerMessage.contains("/servermods help"));
         assertTrue(
@@ -38,7 +38,7 @@ class ServerModHelpRegistryTest {
 
     @Test
     void unregisterRemovesOnlyTheExactRegisteredEntry() {
-        ServerModHelpEntry entry =
+        final ServerModHelpEntry entry =
                 ServerModHelpEntry.playerOnly(
                         "registry_test_removal",
                         "Removal Mod",

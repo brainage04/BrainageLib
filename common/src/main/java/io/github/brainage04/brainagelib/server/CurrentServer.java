@@ -3,7 +3,7 @@ package io.github.brainage04.brainagelib.server;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.ApiStatus;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The server running in this game instance, for server code the game gives no server or level to (a
@@ -40,13 +40,13 @@ public final class CurrentServer {
      * sooner than NeoForge publishes it.
      */
     @ApiStatus.Internal
-    public static void readFrom(Supplier<@Nullable MinecraftServer> loaderLookup) {
+    public static void readFrom(final Supplier<@Nullable MinecraftServer> loaderLookup) {
         lookup = loaderLookup;
     }
 
     /** Called by BrainageLib's Fabric mixin when a server thread starts. */
     @ApiStatus.Internal
-    public static void serverThreadStarted(MinecraftServer server) {
+    public static void serverThreadStarted(final MinecraftServer server) {
         SLOT.start(server);
     }
 
@@ -55,7 +55,7 @@ public final class CurrentServer {
      * current (a new one has started) leaves the new one in place.
      */
     @ApiStatus.Internal
-    public static void serverThreadEnded(MinecraftServer server) {
+    public static void serverThreadEnded(final MinecraftServer server) {
         SLOT.stop(server);
     }
 }

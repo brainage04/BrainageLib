@@ -29,11 +29,11 @@ public final class FirstJoinHelpState {
 
     private FirstJoinHelpState() {}
 
-    public static void serverStarted(MinecraftServer server) {
+    public static void serverStarted(final MinecraftServer server) {
         load(server);
     }
 
-    public static void serverStopping(MinecraftServer server) {
+    public static void serverStopping(final MinecraftServer server) {
         save(server);
     }
 
@@ -41,25 +41,29 @@ public final class FirstJoinHelpState {
         clear();
     }
 
-    public static void playerJoined(ServerPlayer player, MinecraftServer server) {
+    public static void playerJoined(final ServerPlayer player, final MinecraftServer server) {
         onPlayerJoin(player, server);
     }
 
-    private static synchronized void onPlayerJoin(ServerPlayer player, MinecraftServer server) {
-        if (ServerModHelpRegistry.entries().isEmpty() || !NOTIFIED_PLAYERS.add(player.getUUID()))
+    private static synchronized void onPlayerJoin(
+            final ServerPlayer player, final MinecraftServer server) {
+        if (ServerModHelpRegistry.entries().isEmpty() || !NOTIFIED_PLAYERS.add(player.getUUID())) {
             return;
-        boolean operator =
+        }
+        final boolean operator =
                 Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
                         .test(player.createCommandSourceStack());
         player.sendSystemMessage(ServerModHelpRegistry.firstJoinMessage(operator));
         save(server);
     }
 
-    private static synchronized void load(MinecraftServer server) {
+    private static synchronized void load(final MinecraftServer server) {
         clear();
         file = stateFile(server);
-        if (!(file.load() instanceof JsonFile.LoadResult.Loaded<SavedState>(SavedState state))
-                || state.notifiedPlayers == null) return;
+        if (!(file.load() instanceof JsonFile.ILoadResult.Loaded<SavedState>(SavedState state))
+                || state.notifiedPlayers == null) {
+            return;
+        }
         for (String value : state.notifiedPlayers) {
             if (value == null) {
                 BrainageLib.LOGGER.warn("Ignoring null player UUID in {}", file.path());
@@ -74,9 +78,11 @@ public final class FirstJoinHelpState {
         }
     }
 
-    private static synchronized void save(MinecraftServer server) {
-        if (file == null) file = stateFile(server);
-        List<String> playerIds =
+    private static synchronized void save(final MinecraftServer server) {
+        if (file == null) {
+            file = stateFile(server);
+        }
+        final List<String> playerIds =
                 NOTIFIED_PLAYERS.stream()
                         .map(UUID::toString)
                         .sorted(Comparator.naturalOrder())
@@ -89,17 +95,18 @@ public final class FirstJoinHelpState {
         file = null;
     }
 
-    private static JsonFile<SavedState> stateFile(MinecraftServer server) {
+    private static JsonFile<SavedState> stateFile(final MinecraftServer server) {
         return JsonFile.builder(
                         server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME),
                         GSON,
                         SavedState.class)
                 .decoder(
                         document -> {
-                            SavedState state = GSON.fromJson(document, SavedState.class);
-                            if (state.schemaVersion != SCHEMA_VERSION)
+                            final SavedState state = GSON.fromJson(document, SavedState.class);
+                            if (state.schemaVersion != SCHEMA_VERSION) {
                                 throw new JsonParseException(
                                         "Unsupported schemaVersion " + state.schemaVersion);
+                            }
                             return state;
                         })
                 .description("first-join help state")

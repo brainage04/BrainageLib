@@ -32,12 +32,12 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class BrainageLibGameTests {
     private BrainageLibGameTests() {}
 
-    public static void helpCommandsExecuteAndRestrictConfiguration(GameTestHelper context) {
-        var server = context.getLevel().getServer();
-        var playerOnly =
+    public static void helpCommandsExecuteAndRestrictConfiguration(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final var playerOnly =
                 ServerModHelpEntry.playerOnly(
                         "gametest_player", "Alpha Test Tools", "Player tools.", "/alpha help");
-        var configurable =
+        final var configurable =
                 new ServerModHelpEntry(
                         "gametest_operator",
                         "Zeta Test Tools",
@@ -47,12 +47,12 @@ public final class BrainageLibGameTests {
         ServerModHelpRegistry.register(configurable);
         ServerModHelpRegistry.register(playerOnly);
         try {
-            var output = new CapturedCommandOutput();
-            var source = output.source(server).withPermission(PermissionSet.NO_PERMISSIONS);
-            var dispatcher = server.getCommands().getDispatcher();
+            final var output = new CapturedCommandOutput();
+            final var source = output.source(server).withPermission(PermissionSet.NO_PERMISSIONS);
+            final var dispatcher = server.getCommands().getDispatcher();
             context.assertValueEqual(
                     dispatcher.execute("servermods", source), 1, "Root command result");
-            var rootMessages = output.text();
+            final var rootMessages = output.text();
             context.assertTrue(
                     rootMessages.contains("Alpha Test Tools: Player tools. /alpha help"),
                     "Player help must include description and command");
@@ -81,12 +81,12 @@ public final class BrainageLibGameTests {
             context.assertFalse(
                     output.text().contains("Alpha Test Tools"),
                     "Player-only mods must not appear in config output");
-            var helpPage = new CommandDispatcher<CommandSourceStack>();
+            final var helpPage = new CommandDispatcher<CommandSourceStack>();
             HelpPage.create(ModFeedback.create("Help Tools"), "helppagetest")
                     .line("/helppagetest - show this page")
                     .line("You can have up to %d lines.", 2)
                     .register(helpPage);
-            List<String> page =
+            final List<String> page =
                     List.of(
                             "[Help Tools] Player commands:",
                             "[Help Tools] /helppagetest - show this page",
@@ -110,10 +110,10 @@ public final class BrainageLibGameTests {
         context.succeed();
     }
 
-    public static void feedbackDeliversFormattedMessagesAndResults(GameTestHelper context) {
-        var output = new CapturedCommandOutput();
-        var source = output.source(context.getLevel().getServer());
-        var feedback = ModFeedback.create("Test Tools");
+    public static void feedbackDeliversFormattedMessagesAndResults(final GameTestHelper context) {
+        final var output = new CapturedCommandOutput();
+        final var source = output.source(context.getLevel().getServer());
+        final var feedback = ModFeedback.create("Test Tools");
         context.assertValueEqual(feedback.neutral(source, "Mode: %s", "safe"), 1, "Neutral result");
         context.assertValueEqual(
                 feedback.success(source, "Saved %s", false, "settings"), 1, "Success result");
@@ -149,17 +149,17 @@ public final class BrainageLibGameTests {
         context.succeed();
     }
 
-    public static void gameTestPlayerJoinsRunsCommandsAndCleansUp(GameTestHelper context) {
-        var server = context.getLevel().getServer();
-        var entry =
+    public static void gameTestPlayerJoinsRunsCommandsAndCleansUp(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final var entry =
                 ServerModHelpEntry.playerOnly(
                         "gametest_fixture",
                         "Fixture Test Tools",
                         "Fixture tools.",
                         "/fixture help");
         ServerModHelpRegistry.register(entry);
-        GameTestPlayer fixture = GameTestPlayer.join(context, "FixtureTest");
-        ServerPlayer player = fixture.player();
+        final GameTestPlayer fixture = GameTestPlayer.join(context, "FixtureTest");
+        final ServerPlayer player = fixture.player();
         try {
             context.assertTrue(
                     server.getPlayerList().getPlayer(player.getUUID()) == player,
@@ -191,7 +191,7 @@ public final class BrainageLibGameTests {
         context.assertFalse(
                 fixture.connection().isConnected(), "Closing must disconnect the listener");
         fixture.close();
-        ServerPlayer mocked;
+        final ServerPlayer mocked;
         try (GameTestPlayer mock = GameTestPlayer.mock(context)) {
             mocked = mock.player();
             context.assertValueEqual(
@@ -205,9 +205,9 @@ public final class BrainageLibGameTests {
         context.assertTrue(
                 server.getPlayerList().getPlayer(mocked.getUUID()) == null,
                 "Closing a mocked player must remove it");
-        ServerLevel end = server.getLevel(Level.END);
+        final ServerLevel end = server.getLevel(Level.END);
         context.assertTrue(end != null, "The test server must have an End");
-        ServerPlayer joinedInLevel;
+        final ServerPlayer joinedInLevel;
         try (GameTestPlayer inLevel =
                 GameTestPlayer.join(end, new GameProfile(UUID.randomUUID(), "LevelJoinTest"))) {
             joinedInLevel = inLevel.player();
@@ -223,14 +223,14 @@ public final class BrainageLibGameTests {
         context.succeed();
     }
 
-    public static void firstJoinAcknowledgementSurvivesReload(GameTestHelper context) {
-        var server = context.getLevel().getServer();
-        var path =
+    public static void firstJoinAcknowledgementSurvivesReload(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final var path =
                 server.getWorldPath(LevelResource.ROOT).resolve("brainagelib-first-join-help.json");
-        var entry =
+        final var entry =
                 ServerModHelpEntry.playerOnly(
                         "gametest_join", "Join Test Tools", "Join tools.", "/join help");
-        byte[] original;
+        final byte[] original;
         try {
             original = Files.exists(path) ? Files.readAllBytes(path) : null;
         } catch (IOException exception) {
@@ -242,7 +242,7 @@ public final class BrainageLibGameTests {
             FirstJoinHelpState.serverStopped();
             FirstJoinHelpState.serverStarted(server);
             try (var fixture = GameTestPlayer.join(context, "JoinTest")) {
-                var player = fixture.player();
+                final var player = fixture.player();
                 FirstJoinHelpState.playerJoined(player, server);
                 context.assertValueEqual(
                         notices(fixture, "Join Test Tools"),
@@ -277,14 +277,14 @@ public final class BrainageLibGameTests {
         context.succeed();
     }
 
-    public static void firstJoinStateFromPreviousVersionLoads(GameTestHelper context) {
-        var server = context.getLevel().getServer();
-        var path =
+    public static void firstJoinStateFromPreviousVersionLoads(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final var path =
                 server.getWorldPath(LevelResource.ROOT).resolve("brainagelib-first-join-help.json");
-        var entry =
+        final var entry =
                 ServerModHelpEntry.playerOnly(
                         "gametest_legacy", "Legacy Test Tools", "Legacy tools.", "/legacy help");
-        byte[] original;
+        final byte[] original;
         try {
             original = Files.exists(path) ? Files.readAllBytes(path) : null;
         } catch (IOException exception) {
@@ -295,10 +295,10 @@ public final class BrainageLibGameTests {
             FirstJoinHelpState.serverStopped();
             Files.deleteIfExists(path);
             try (var fixture = GameTestPlayer.join(context, "LegacyJoinTest")) {
-                var id = fixture.player().getUUID().toString();
+                final var id = fixture.player().getUUID().toString();
                 // Byte for byte what 1.0.1 wrote: pretty-printed, sorted UUIDs, no trailing
                 // newline.
-                String previous =
+                final String previous =
                         "{\n  \"schemaVersion\": 1,\n  \"notifiedPlayers\": [\n    \""
                                 + id
                                 + "\"\n  ]\n}";
@@ -325,17 +325,17 @@ public final class BrainageLibGameTests {
         context.succeed();
     }
 
-    public static void unreadableFirstJoinStateIsNotOverwritten(GameTestHelper context) {
-        var server = context.getLevel().getServer();
-        var path =
+    public static void unreadableFirstJoinStateIsNotOverwritten(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final var path =
                 server.getWorldPath(LevelResource.ROOT).resolve("brainagelib-first-join-help.json");
-        var entry =
+        final var entry =
                 ServerModHelpEntry.playerOnly(
                         "gametest_unreadable",
                         "Unreadable Test Tools",
                         "Unreadable tools.",
                         "/unreadable help");
-        byte[] original;
+        final byte[] original;
         try {
             original = Files.exists(path) ? Files.readAllBytes(path) : null;
         } catch (IOException exception) {
@@ -347,7 +347,7 @@ public final class BrainageLibGameTests {
                     List.of(
                             "{\"schemaVersion\": 1, \"notifiedPlayers\": [",
                             "{\"schemaVersion\": 2, \"notifiedPlayers\": []}")) {
-                byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
+                final byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
                 Files.write(path, bytes);
                 FirstJoinHelpState.serverStopped();
                 FirstJoinHelpState.serverStarted(server);
@@ -373,15 +373,20 @@ public final class BrainageLibGameTests {
         context.succeed();
     }
 
-    private static int notices(GameTestPlayer player, String modName) {
+    private static int notices(final GameTestPlayer player, final String modName) {
         return (int) player.messageTexts().stream().filter(text -> text.contains(modName)).count();
     }
 
     private static void restore(
-            net.minecraft.server.MinecraftServer server, java.nio.file.Path path, byte[] original) {
+            final net.minecraft.server.MinecraftServer server,
+            final java.nio.file.Path path,
+            final byte[] original) {
         try {
-            if (original == null) Files.deleteIfExists(path);
-            else Files.write(path, original);
+            if (original == null) {
+                Files.deleteIfExists(path);
+            } else {
+                Files.write(path, original);
+            }
         } catch (IOException exception) {
             throw new AssertionError("Cannot restore first-join state", exception);
         } finally {
@@ -390,21 +395,24 @@ public final class BrainageLibGameTests {
         }
     }
 
-    private static void assertFormatted(GameTestHelper context, List<Component> messages) {
+    private static void assertFormatted(
+            final GameTestHelper context, final List<Component> messages) {
         context.assertValueEqual(messages.size(), 3, "Each feedback call must send one message");
-        String[] text = {
+        final String[] text = {
             "[Test Tools] Mode: safe",
             "[Test Tools] Saved settings",
             "[Test Tools] Cannot save settings"
         };
-        int[] colors = {0xFFFF55, 0x55FF55, 0xFF5555};
+        final int[] colors = {0xFFFF55, 0x55FF55, 0xFF5555};
         for (int index = 0; index < text.length; index++) {
-            Component message = messages.get(index);
+            final Component message = messages.get(index);
             context.assertValueEqual(message.getString(), text[index], "Formatted feedback text");
-            List<Integer> visibleColors = new ArrayList<>();
+            final List<Integer> visibleColors = new ArrayList<>();
             message.visit(
                     (style, segment) -> {
-                        if (!segment.isEmpty()) visibleColors.add(style.getColor().getValue());
+                        if (!segment.isEmpty()) {
+                            visibleColors.add(style.getColor().getValue());
+                        }
                         return Optional.empty();
                     },
                     Style.EMPTY);

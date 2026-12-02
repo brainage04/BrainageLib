@@ -23,7 +23,7 @@ class FabricServerPlatformTest {
 
     @BeforeAll
     static void registerOneListenerPerEvent() {
-        FabricServerPlatform platform = new FabricServerPlatform();
+        final FabricServerPlatform platform = new FabricServerPlatform();
         platform.onServerStarting(server -> CALLS.add("starting"));
         platform.onServerStarted(server -> CALLS.add("started"));
         // Fabric's invoker runs the listeners in a plain loop at the head of stopServer, so a
@@ -43,7 +43,7 @@ class FabricServerPlatformTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void sneakyThrow(Throwable throwable) throws T {
+    private static <T extends Throwable> void sneakyThrow(final Throwable throwable) throws T {
         throw (T) throwable;
     }
 
