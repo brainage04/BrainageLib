@@ -23,10 +23,11 @@ public abstract class ServerPlayerGameModeMixin {
     @Shadow @Final protected ServerPlayer player;
 
     @WrapMethod(method = "destroyBlock")
-    private boolean brainagelib$captureBlockDrops(BlockPos pos, Operation<Boolean> original) {
-        ServerLevel level = (ServerLevel) this.player.level();
-        BlockState state = level.getBlockState(pos);
-        boolean broken;
+    private boolean destroyBlock$captureBlockDrops(
+            final BlockPos pos, final Operation<Boolean> original) {
+        final ServerLevel level = (ServerLevel) this.player.level();
+        final BlockState state = level.getBlockState(pos);
+        final boolean broken;
         SupportTicks.enter(this.player);
         try {
             broken = original.call(pos);

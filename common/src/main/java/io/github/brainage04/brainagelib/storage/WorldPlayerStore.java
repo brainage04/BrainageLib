@@ -26,9 +26,9 @@ import org.slf4j.Logger;
  * #load} is called when the server starts and writes an empty document when the file is missing;
  * {@link #close} saves and forgets everything when the server stops. A document with another schema
  * version, or one that cannot be read, is not loaded and, under the default {@link
- * JsonFile.FailedLoadPolicy#KEEP_ORIGINAL}, never overwritten: changes then apply for the session
- * only and {@link #save} reports {@link JsonFile.SaveResult#KEPT_ORIGINAL}. Entries whose key is
- * not a UUID, or whose value is null, are skipped with a warning.
+ * JsonFile.EnumFailedLoadPolicy#KEEP_ORIGINAL}, never overwritten: changes then apply for the
+ * session only and {@link #save} reports {@link JsonFile.EnumSaveResult#KEPT_ORIGINAL}. Entries
+ * whose key is not a UUID, or whose value is null, are skipped with a warning.
  *
  * <p>Instances are thread-safe; preferences returned by {@link #getOrCreate} are owned by the store
  * and should only be changed while holding a lock that also covers the following {@link #save}.
@@ -40,13 +40,13 @@ public final class WorldPlayerStore<P> {
     private final int schemaVersion;
     private final Gson gson;
     private final Consumer<P> normalizer;
-    private final JsonFile.FailedLoadPolicy failedLoadPolicy;
+    private final JsonFile.EnumFailedLoadPolicy failedLoadPolicy;
     private final String description;
     private final Logger logger;
     private final Map<UUID, P> preferences = new HashMap<>();
     private JsonFile<Document<P>> file;
 
-    private WorldPlayerStore(Builder<P> builder) {
+    private WorldPlayerStore(final Builder<P> builder) {
         this.fileName = builder.fileName;
         this.preferenceType = builder.preferenceType;
         this.defaults = builder.defaults;
@@ -54,7 +54,7 @@ public final class WorldPlayerStore<P> {
         this.gson = builder.gson;
         this.normalizer = builder.normalizer;
         this.failedLoadPolicy = builder.failedLoadPolicy;
-        this.description = builder.description != null ? builder.description : fileName;
+        this.description = builder.description != null ? builder.description : this.fileName;
         this.logger = builder.logger;
     }
 
@@ -64,42 +64,42 @@ public final class WorldPlayerStore<P> {
      * @param defaults preferences of a player without an entry
      */
     public static <P> Builder<P> builder(
-            String fileName, Class<P> preferenceType, Supplier<P> defaults) {
+            final String fileName, final Class<P> preferenceType, final Supplier<P> defaults) {
         return new Builder<>(fileName, preferenceType, defaults);
     }
 
     /** Loads the file in {@code server}'s world folder. */
-    public JsonFile.LoadResult<?> load(MinecraftServer server) {
-        return load(server.getWorldPath(LevelResource.ROOT).resolve(fileName));
+    public JsonFile.ILoadResult<?> load(final MinecraftServer server) {
+        return this.load(server.getWorldPath(LevelResource.ROOT).resolve(this.fileName));
     }
 
     /** Loads {@code path}, replacing everything held in memory; a missing file is created empty. */
-    public synchronized JsonFile.LoadResult<?> load(Path path) {
-        preferences.clear();
-        file =
-                JsonFile.builder(path, gson, documentType())
+    public synchronized JsonFile.ILoadResult<?> load(final Path path) {
+        this.preferences.clear();
+        this.file =
+                JsonFile.builder(path, this.gson, this.documentType())
                         .decoder(this::decode)
-                        .failedLoadPolicy(failedLoadPolicy)
-                        .description(description)
-                        .logger(logger)
+                        .failedLoadPolicy(this.failedLoadPolicy)
+                        .description(this.description)
+                        .logger(this.logger)
                         .build();
-        JsonFile.LoadResult<Document<P>> result = file.load();
+        final JsonFile.ILoadResult<Document<P>> result = this.file.load();
         switch (result) {
-            case JsonFile.LoadResult.Missing<Document<P>> missing -> save();
-            case JsonFile.LoadResult.Loaded<Document<P>> loaded ->
+            case JsonFile.ILoadResult.Missing<Document<P>> missing -> this.save();
+            case JsonFile.ILoadResult.Loaded<Document<P>> loaded ->
                     loaded.value()
                             .players()
                             .forEach(
                                     (key, preference) -> {
-                                        UUID id = parseUuid(key);
+                                        final UUID id = parseUuid(key);
                                         if (id == null) {
-                                            logger.warn(
+                                            this.logger.warn(
                                                     "Ignoring invalid player UUID in {}: {}",
                                                     path,
                                                     key);
                                         } else if (preference != null) {
-                                            normalizer.accept(preference);
-                                            preferences.put(id, preference);
+                                            this.normalizer.accept(preference);
+                                            this.preferences.put(id, preference);
                                         }
                                     });
             default -> {}
@@ -108,54 +108,55 @@ public final class WorldPlayerStore<P> {
     }
 
     /** The stored preferences of {@code id}, or new defaults that are not stored. */
-    public synchronized P get(UUID id) {
-        P preference = preferences.get(id);
-        return preference != null ? preference : defaults.get();
+    public synchronized P get(final UUID id) {
+        final P preference = this.preferences.get(id);
+        return preference != null ? preference : this.defaults.get();
     }
 
     /** The stored preferences of {@code id}, storing new defaults first when there are none. */
-    public synchronized P getOrCreate(UUID id) {
-        return preferences.computeIfAbsent(id, ignored -> defaults.get());
+    public synchronized P getOrCreate(final UUID id) {
+        return this.preferences.computeIfAbsent(id, ignored -> this.defaults.get());
     }
 
-    public synchronized void put(UUID id, P preference) {
-        preferences.put(
+    public synchronized void put(final UUID id, final P preference) {
+        this.preferences.put(
                 Objects.requireNonNull(id, "id"), Objects.requireNonNull(preference, "preference"));
     }
 
     /**
-     * Writes every stored preference; {@link JsonFile.SaveResult#FAILED} when no world is loaded.
+     * Writes every stored preference; {@link JsonFile.EnumSaveResult#FAILED} when no world is
+     * loaded.
      */
-    public synchronized JsonFile.SaveResult save() {
-        if (file == null) {
-            return JsonFile.SaveResult.FAILED;
+    public synchronized JsonFile.EnumSaveResult save() {
+        if (this.file == null) {
+            return JsonFile.EnumSaveResult.FAILED;
         }
-        Map<String, P> players = new HashMap<>();
-        preferences.forEach((id, preference) -> players.put(id.toString(), preference));
-        return file.save(new Document<>(schemaVersion, players));
+        final Map<String, P> players = new HashMap<>();
+        this.preferences.forEach((id, preference) -> players.put(id.toString(), preference));
+        return this.file.save(new Document<>(this.schemaVersion, players));
     }
 
     /** Saves, then forgets the world: call when the server stops. */
-    public synchronized JsonFile.SaveResult close() {
-        JsonFile.SaveResult result = save();
-        preferences.clear();
-        file = null;
+    public synchronized JsonFile.EnumSaveResult close() {
+        final JsonFile.EnumSaveResult result = this.save();
+        this.preferences.clear();
+        this.file = null;
         return result;
     }
 
-    private Document<P> decode(JsonElement element) {
+    private Document<P> decode(final JsonElement element) {
         if (!(element instanceof JsonObject object)) {
             throw new JsonParseException("Expected a JSON object");
         }
-        JsonElement version = object.get("schemaVersion");
+        final JsonElement version = object.get("schemaVersion");
         if (version == null
                 || !version.isJsonPrimitive()
                 || !version.getAsJsonPrimitive().isNumber()
-                || version.getAsInt() != schemaVersion) {
+                || version.getAsInt() != this.schemaVersion) {
             throw new JsonParseException(
-                    "Unsupported schemaVersion " + version + "; expected " + schemaVersion);
+                    "Unsupported schemaVersion " + version + "; expected " + this.schemaVersion);
         }
-        Document<P> document = gson.fromJson(object, documentType());
+        final Document<P> document = this.gson.fromJson(object, this.documentType());
         if (document.players() == null) {
             throw new JsonParseException("Missing players");
         }
@@ -164,10 +165,11 @@ public final class WorldPlayerStore<P> {
 
     @SuppressWarnings("unchecked")
     private TypeToken<Document<P>> documentType() {
-        return (TypeToken<Document<P>>) TypeToken.getParameterized(Document.class, preferenceType);
+        return (TypeToken<Document<P>>)
+                TypeToken.getParameterized(Document.class, this.preferenceType);
     }
 
-    private static UUID parseUuid(String value) {
+    private static UUID parseUuid(final String value) {
         try {
             return UUID.fromString(value);
         } catch (IllegalArgumentException exception) {
@@ -185,47 +187,48 @@ public final class WorldPlayerStore<P> {
         private int schemaVersion = 1;
         private Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
         private Consumer<P> normalizer = preference -> {};
-        private JsonFile.FailedLoadPolicy failedLoadPolicy =
-                JsonFile.FailedLoadPolicy.KEEP_ORIGINAL;
+        private JsonFile.EnumFailedLoadPolicy failedLoadPolicy =
+                JsonFile.EnumFailedLoadPolicy.KEEP_ORIGINAL;
         private String description;
         private Logger logger = BrainageLib.LOGGER;
 
-        private Builder(String fileName, Class<P> preferenceType, Supplier<P> defaults) {
+        private Builder(
+                final String fileName, final Class<P> preferenceType, final Supplier<P> defaults) {
             this.fileName = Objects.requireNonNull(fileName, "fileName");
             this.preferenceType = Objects.requireNonNull(preferenceType, "preferenceType");
             this.defaults = Objects.requireNonNull(defaults, "defaults");
         }
 
         /** The only schema version that loads, and the one that is written. Defaults to 1. */
-        public Builder<P> schemaVersion(int schemaVersion) {
+        public Builder<P> schemaVersion(final int schemaVersion) {
             this.schemaVersion = schemaVersion;
             return this;
         }
 
         /** Defaults to pretty printing without HTML escaping. */
-        public Builder<P> gson(Gson gson) {
+        public Builder<P> gson(final Gson gson) {
             this.gson = Objects.requireNonNull(gson, "gson");
             return this;
         }
 
         /** Repairs each loaded preference, for example dropping invalid entries. */
-        public Builder<P> normalizer(Consumer<P> normalizer) {
+        public Builder<P> normalizer(final Consumer<P> normalizer) {
             this.normalizer = Objects.requireNonNull(normalizer, "normalizer");
             return this;
         }
 
-        public Builder<P> failedLoadPolicy(JsonFile.FailedLoadPolicy failedLoadPolicy) {
+        public Builder<P> failedLoadPolicy(final JsonFile.EnumFailedLoadPolicy failedLoadPolicy) {
             this.failedLoadPolicy = Objects.requireNonNull(failedLoadPolicy, "failedLoadPolicy");
             return this;
         }
 
         /** Names the file in log messages, for example "Telekinesis player settings". */
-        public Builder<P> description(String description) {
+        public Builder<P> description(final String description) {
             this.description = Objects.requireNonNull(description, "description");
             return this;
         }
 
-        public Builder<P> logger(Logger logger) {
+        public Builder<P> logger(final Logger logger) {
             this.logger = Objects.requireNonNull(logger, "logger");
             return this;
         }

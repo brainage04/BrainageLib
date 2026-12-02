@@ -21,20 +21,22 @@ public final class HelpPage {
     private final List<Line> lines = new ArrayList<>();
     private String heading = DEFAULT_HEADING;
 
-    private HelpPage(ModFeedback feedback, String command) {
+    private HelpPage(final ModFeedback feedback, final String command) {
         this.feedback = Objects.requireNonNull(feedback, "feedback");
         this.command = requireCommand(command);
     }
 
     /** A page printed by {@code /command} and {@code /command help}. */
-    public static HelpPage create(ModFeedback feedback, String command) {
+    public static HelpPage create(final ModFeedback feedback, final String command) {
         return new HelpPage(feedback, command);
     }
 
     /** Replaces the first line; defaults to "Player commands:". */
-    public HelpPage heading(String heading) {
-        String text = Objects.requireNonNull(heading, "heading");
-        if (text.isBlank()) throw new IllegalArgumentException("heading must not be blank");
+    public HelpPage heading(final String heading) {
+        final String text = Objects.requireNonNull(heading, "heading");
+        if (text.isBlank()) {
+            throw new IllegalArgumentException("heading must not be blank");
+        }
         this.heading = text;
         return this;
     }
@@ -43,10 +45,12 @@ public final class HelpPage {
      * Adds one command line; the message takes {@link String#formatted} arguments and must not be
      * blank.
      */
-    public HelpPage line(String message, Object... arguments) {
-        String text = Objects.requireNonNull(message, "message");
-        if (text.isBlank()) throw new IllegalArgumentException("message must not be blank");
-        lines.add(new Line(text, arguments.clone()));
+    public HelpPage line(final String message, final Object... arguments) {
+        final String text = Objects.requireNonNull(message, "message");
+        if (text.isBlank()) {
+            throw new IllegalArgumentException("message must not be blank");
+        }
+        this.lines.add(new Line(text, arguments.clone()));
         return this;
     }
 
@@ -58,23 +62,25 @@ public final class HelpPage {
      * alone runs. Put permission checks on the mod's subcommands, not on its {@code /command} root,
      * so that they hold in either registration order.
      */
-    public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
         Objects.requireNonNull(dispatcher, "dispatcher");
         dispatcher.register(
-                literal(command)
-                        .executes(context -> show(context.getSource()))
-                        .then(literal("help").executes(context -> show(context.getSource()))));
+                literal(this.command)
+                        .executes(context -> this.show(context.getSource()))
+                        .then(literal("help").executes(context -> this.show(context.getSource()))));
     }
 
     /** Prints the heading and the lines through the mod's feedback, and returns 1. */
-    public int show(CommandSourceStack source) {
-        feedback.neutral(source, heading);
-        for (Line line : lines) feedback.neutral(source, line.message(), line.arguments());
+    public int show(final CommandSourceStack source) {
+        this.feedback.neutral(source, this.heading);
+        for (Line line : this.lines) {
+            this.feedback.neutral(source, line.message(), line.arguments());
+        }
         return 1;
     }
 
-    private static String requireCommand(String command) {
-        String text = Objects.requireNonNull(command, "command");
+    private static String requireCommand(final String command) {
+        final String text = Objects.requireNonNull(command, "command");
         if (text.isBlank()
                 || text.startsWith("/")
                 || text.chars().anyMatch(Character::isWhitespace)) {

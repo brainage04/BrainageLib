@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.ticks.LevelTicks;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Which player's break scheduled the block tick at a position, for the blocks that break a tick
@@ -48,13 +48,14 @@ import org.jspecify.annotations.Nullable;
 public final class SupportTicks {
     /**
      * Ticks a record waits for its tick. Every block in the family schedules with a delay of 1
-     * ({@code SugarCaneBlock.java:75}, {@code CactusBlock.java:99}, {@code BambooStalkBlock.java:139},
-     * {@code GrowingPlantBodyBlock.java:43}, {@code GrowingPlantHeadBlock.java:84},
-     * {@code ChorusPlantBlock.java:65}, {@code ChorusFlowerBlock.java:149},
-     * {@code BigDripleafStemBlock.java:80}, {@code ScaffoldingBlock.java:103}), and a tick whose
-     * trigger has passed runs on the first tick its chunk is tickable again
-     * ({@code LevelTicks.java:107-119}), with no bound of its own. This is a chosen bound, not a
-     * game rule: a tick later than this loses its record and its drops stay in the world.
+     * ({@code SugarCaneBlock.java:75}, {@code CactusBlock.java:99}, {@code
+     * BambooStalkBlock.java:139}, {@code GrowingPlantBodyBlock.java:43}, {@code
+     * GrowingPlantHeadBlock.java:84}, {@code ChorusPlantBlock.java:65}, {@code
+     * ChorusFlowerBlock.java:149}, {@code BigDripleafStemBlock.java:80}, {@code
+     * ScaffoldingBlock.java:103}), and a tick whose trigger has passed runs on the first tick its
+     * chunk is tickable again ({@code LevelTicks.java:107-119}), with no bound of its own. This is
+     * a chosen bound, not a game rule: a tick later than this loses its record and its drops stay
+     * in the world.
      */
     private static final int WINDOW = 100;
 
@@ -78,7 +79,7 @@ public final class SupportTicks {
      * Starts a block break for {@code player}: drops spawned until {@link #exit} go to them, and
      * every block tick scheduled until then is theirs.
      */
-    public static void enter(ServerPlayer player) {
+    public static void enter(final ServerPlayer player) {
         ArrayDeque<ServerPlayer> breakers = BREAKERS.get();
         if (breakers == null) {
             breakers = new ArrayDeque<>();
@@ -91,7 +92,7 @@ public final class SupportTicks {
     /** Ends the innermost block break. */
     public static void exit() {
         DropCapture.end();
-        ArrayDeque<ServerPlayer> breakers = BREAKERS.get();
+        final ArrayDeque<ServerPlayer> breakers = BREAKERS.get();
         if (breakers == null) {
             return;
         }
@@ -106,23 +107,23 @@ public final class SupportTicks {
      * pos} in {@code ticks}, so a destroy of that block there pays that player. Called for every
      * block tick scheduled on a server level.
      */
-    public static void record(LevelTicks<Block> ticks, BlockPos pos, Block type) {
-        ArrayDeque<ServerPlayer> breakers = BREAKERS.get();
+    public static void record(final LevelTicks<Block> ticks, final BlockPos pos, final Block type) {
+        final ArrayDeque<ServerPlayer> breakers = BREAKERS.get();
         if (breakers == null) {
             return;
         }
-        ServerPlayer player = breakers.getLast();
+        final ServerPlayer player = breakers.getLast();
         if (!(player.level() instanceof ServerLevel level)
                 || level.getBlockTicks() != ticks
                 || !player.isAlive()
                 || player.preventsBlockDrops()) {
             return;
         }
-        BlockState state = level.getBlockState(pos);
+        final BlockState state = level.getBlockState(pos);
         if (!state.is(type) || state.canSurvive(level, pos)) {
             return;
         }
-        Long2ObjectOpenHashMap<Owner> records =
+        final Long2ObjectOpenHashMap<Owner> records =
                 TICKS.computeIfAbsent(level.dimension(), key -> new Long2ObjectOpenHashMap<>());
         records.put(pos.asLong(), new Owner(player.getUUID(), type, level.getGameTime() + WINDOW));
         if (records.size() > LIMIT) {
@@ -134,12 +135,13 @@ public final class SupportTicks {
      * The player whose break scheduled the tick of {@code type} at {@code pos}, if a record in its
      * window names one and they are still here. The record is used up.
      */
-    public static @Nullable ServerPlayer owner(ServerLevel level, BlockPos pos, Block type) {
-        Long2ObjectOpenHashMap<Owner> records = TICKS.get(level.dimension());
+    public static @Nullable ServerPlayer owner(
+            final ServerLevel level, final BlockPos pos, final Block type) {
+        final Long2ObjectOpenHashMap<Owner> records = TICKS.get(level.dimension());
         if (records == null) {
             return null;
         }
-        Owner owner = records.get(pos.asLong());
+        final Owner owner = records.get(pos.asLong());
         if (owner == null || owner.type() != type) {
             return null;
         }
@@ -147,7 +149,7 @@ public final class SupportTicks {
         if (owner.expires() < level.getGameTime()) {
             return null;
         }
-        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner.player());
+        final ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner.player());
         return player != null && player.level() == level && player.isAlive() ? player : null;
     }
 
@@ -159,8 +161,8 @@ public final class SupportTicks {
         TICKS.clear();
     }
 
-    private static void prune(Long2ObjectOpenHashMap<Owner> records, long now) {
-        LongIterator keys = records.keySet().iterator();
+    private static void prune(final Long2ObjectOpenHashMap<Owner> records, final long now) {
+        final LongIterator keys = records.keySet().iterator();
         while (keys.hasNext()) {
             if (records.get(keys.nextLong()).expires() < now) {
                 keys.remove();

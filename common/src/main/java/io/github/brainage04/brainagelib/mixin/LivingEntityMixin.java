@@ -23,9 +23,12 @@ public abstract class LivingEntityMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/LivingEntity;dropAllDeathLoot(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"))
-    private void brainagelib$captureDeathLoot(
-            LivingEntity victim, ServerLevel level, DamageSource source, Operation<Void> original) {
-        ServerPlayer killer = DropCapture.mobKiller(victim);
+    private void die$captureDeathLoot(
+            final LivingEntity victim,
+            final ServerLevel level,
+            final DamageSource source,
+            final Operation<Void> original) {
+        final ServerPlayer killer = DropCapture.mobKiller(victim);
         if (killer == null) {
             original.call(victim, level, source);
             return;

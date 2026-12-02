@@ -25,7 +25,8 @@ public final class GameRuleFactory {
     // constructor at GameRules.java:219.
 
     /** A true/false rule; {@code /gamerule} reports 1 for true and 0 for false. */
-    public static GameRule<Boolean> bool(GameRuleCategory category, boolean defaultValue) {
+    public static GameRule<Boolean> bool(
+            final GameRuleCategory category, final boolean defaultValue) {
         return new GameRule<>(
                 Objects.requireNonNull(category, "category"),
                 GameRuleType.BOOL,
@@ -38,7 +39,8 @@ public final class GameRuleFactory {
     }
 
     /** A whole-number rule from {@code min} up to {@link Integer#MAX_VALUE}. */
-    public static GameRule<Integer> integer(GameRuleCategory category, int defaultValue, int min) {
+    public static GameRule<Integer> integer(
+            final GameRuleCategory category, final int defaultValue, final int min) {
         return integer(category, defaultValue, min, Integer.MAX_VALUE);
     }
 
@@ -50,7 +52,7 @@ public final class GameRuleFactory {
      *     outside the range
      */
     public static GameRule<Integer> integer(
-            GameRuleCategory category, int defaultValue, int min, int max) {
+            final GameRuleCategory category, final int defaultValue, final int min, final int max) {
         Objects.requireNonNull(category, "category");
         if (min > max) {
             throw new IllegalArgumentException("min " + min + " is above max " + max);

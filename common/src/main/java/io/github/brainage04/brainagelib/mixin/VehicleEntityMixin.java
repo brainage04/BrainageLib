@@ -19,8 +19,11 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(VehicleEntity.class)
 public abstract class VehicleEntityMixin {
     @WrapMethod(method = "hurtServer")
-    private boolean brainagelib$captureBrokenVehicle(
-            ServerLevel level, DamageSource source, float damage, Operation<Boolean> original) {
+    private boolean hurtServer$captureBrokenVehicle(
+            final ServerLevel level,
+            final DamageSource source,
+            final float damage,
+            final Operation<Boolean> original) {
         if (!(source.getEntity() instanceof ServerPlayer player)
                 || player.getAbilities().instabuild) {
             return original.call(level, source, damage);

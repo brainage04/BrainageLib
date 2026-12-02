@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Which player felled the tree each leaf belonged to, for the leaves that decay after it. A
@@ -58,15 +58,16 @@ public final class LeafOwners {
      * {@code player} felled a tree whose logs are at {@code logs}: every leaf those logs held up is
      * theirs when it decays later, whoever else's logs stand near it.
      */
-    public static void felled(ServerPlayer player, ServerLevel level, List<BlockPos> logs) {
+    public static void felled(
+            final ServerPlayer player, final ServerLevel level, final List<BlockPos> logs) {
         if (logs.isEmpty()) {
             return;
         }
-        long expires = level.getGameTime() + WINDOW;
-        UUID feller = player.getUUID();
-        Long2ObjectOpenHashMap<Fall> leaves =
+        final long expires = level.getGameTime() + WINDOW;
+        final UUID feller = player.getUUID();
+        final Long2ObjectOpenHashMap<Fall> leaves =
                 FELLINGS.computeIfAbsent(level.dimension(), key -> new Long2ObjectOpenHashMap<>());
-        Fall fall = new Fall(feller, expires);
+        final Fall fall = new Fall(feller, expires);
         for (long leaf : leavesOf(level, logs)) {
             leaves.put(leaf, fall);
         }
@@ -87,12 +88,12 @@ public final class LeafOwners {
      * The player who felled the tree the leaf at {@code pos} belonged to, if a felling in its
      * window recorded it, and they are still here.
      */
-    public static @Nullable ServerPlayer owner(ServerLevel level, BlockPos pos) {
-        Long2ObjectOpenHashMap<Fall> leaves = FELLINGS.get(level.dimension());
+    public static @Nullable ServerPlayer owner(final ServerLevel level, final BlockPos pos) {
+        final Long2ObjectOpenHashMap<Fall> leaves = FELLINGS.get(level.dimension());
         if (leaves == null) {
             return null;
         }
-        Fall fall = leaves.get(pos.asLong());
+        final Fall fall = leaves.get(pos.asLong());
         if (fall == null) {
             return null;
         }
@@ -103,13 +104,13 @@ public final class LeafOwners {
         return level.getServer().getPlayerList().getPlayer(fall.feller());
     }
 
-    private static LongList leavesOf(ServerLevel level, List<BlockPos> logs) {
-        LongOpenHashSet seen = new LongOpenHashSet();
-        LongArrayList found = new LongArrayList();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+    private static LongList leavesOf(final ServerLevel level, final List<BlockPos> logs) {
+        final LongOpenHashSet seen = new LongOpenHashSet();
+        final LongArrayList found = new LongArrayList();
+        final ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         for (BlockPos log : logs) {
             for (Direction direction : Direction.values()) {
-                BlockPos next = log.relative(direction);
+                final BlockPos next = log.relative(direction);
                 if (found.size() >= LIMIT) {
                     return found;
                 }
@@ -121,9 +122,9 @@ public final class LeafOwners {
         }
         for (int step = 1; step < REACH && !queue.isEmpty(); step++) {
             for (int left = queue.size(); left > 0; left--) {
-                BlockPos current = queue.removeFirst();
+                final BlockPos current = queue.removeFirst();
                 for (Direction direction : Direction.values()) {
-                    BlockPos next = current.relative(direction);
+                    final BlockPos next = current.relative(direction);
                     if (!leaf(level, next) || !seen.add(next.asLong())) {
                         continue;
                     }
@@ -138,16 +139,16 @@ public final class LeafOwners {
         return found;
     }
 
-    private static boolean leaf(ServerLevel level, BlockPos pos) {
+    private static boolean leaf(final ServerLevel level, final BlockPos pos) {
         if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos)) {
             return false;
         }
-        BlockState state = level.getBlockState(pos);
+        final BlockState state = level.getBlockState(pos);
         return state.getBlock() instanceof LeavesBlock;
     }
 
-    private static void prune(Long2ObjectOpenHashMap<Fall> leaves, long now) {
-        LongIterator keys = leaves.keySet().iterator();
+    private static void prune(final Long2ObjectOpenHashMap<Fall> leaves, final long now) {
+        final LongIterator keys = leaves.keySet().iterator();
         while (keys.hasNext()) {
             if (leaves.get(keys.nextLong()).expires() < now) {
                 keys.remove();

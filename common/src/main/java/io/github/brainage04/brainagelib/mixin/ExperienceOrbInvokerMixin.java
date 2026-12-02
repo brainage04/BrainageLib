@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(ExperienceOrb.class)
-public interface ExperienceOrbAccessor {
+public interface ExperienceOrbInvokerMixin {
     @Invoker("repairPlayerItems")
     int brainagelib$repairPlayerItems(ServerPlayer player, int experience);
 }

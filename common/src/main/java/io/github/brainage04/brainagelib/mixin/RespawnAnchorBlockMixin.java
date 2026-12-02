@@ -25,13 +25,13 @@ public abstract class RespawnAnchorBlockMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/level/block/RespawnAnchorBlock;explode(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V"))
-    private void brainagelib$creditClicker(
-            RespawnAnchorBlock anchor,
-            BlockState state,
-            ServerLevel level,
-            BlockPos pos,
-            Operation<Void> original,
-            @Local(argsOnly = true) Player player) {
+    private void useWithoutItem$creditClicker(
+            final RespawnAnchorBlock anchor,
+            final BlockState state,
+            final ServerLevel level,
+            final BlockPos pos,
+            final Operation<Void> original,
+            @Local(argsOnly = true) final Player player) {
         if (!(player instanceof ServerPlayer clicker)) {
             original.call(anchor, state, level, pos);
             return;

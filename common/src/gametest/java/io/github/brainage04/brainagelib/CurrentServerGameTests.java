@@ -12,13 +12,13 @@ public final class CurrentServerGameTests {
     private CurrentServerGameTests() {}
 
     /** Called by each loader's GameTest mod from the loader's first server-starting event. */
-    public static void serverStarting(MinecraftServer server) {
+    public static void serverStarting(final MinecraftServer server) {
         starting = server;
         currentWhenStarting = CurrentServer.get();
     }
 
-    public static void currentServerIsTheRunningServer(GameTestHelper context) {
-        MinecraftServer server = context.getLevel().getServer();
+    public static void currentServerIsTheRunningServer(final GameTestHelper context) {
+        final MinecraftServer server = context.getLevel().getServer();
         context.assertTrue(CurrentServer.get() == server, "The running server is current");
         context.assertTrue(starting == server, "The starting event reached the GameTest mod");
         context.assertTrue(

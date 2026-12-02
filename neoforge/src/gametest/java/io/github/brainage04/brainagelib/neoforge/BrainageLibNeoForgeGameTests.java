@@ -153,7 +153,8 @@ public final class BrainageLibNeoForgeGameTests {
                             SupportBreakGameTests::scaffoldingColumnPaysTheBreaker),
                     new TestFunction(
                             "support_broken_without_a_player_leaves_drops_in_the_world",
-                            SupportBreakGameTests::supportBrokenWithoutAPlayerLeavesDropsInTheWorld),
+                            SupportBreakGameTests
+                                    ::supportBrokenWithoutAPlayerLeavesDropsInTheWorld),
                     new TestFunction(
                             "loaded_walk_reads_only_loaded_chunks",
                             ConnectedBlocksGameTests::loadedWalkReadsOnlyLoadedChunks),
@@ -173,7 +174,7 @@ public final class BrainageLibNeoForgeGameTests {
     private BrainageLibNeoForgeGameTests() {}
 
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         for (TestFunction testFunction : TEST_FUNCTIONS) {
             event.register(
                     BuiltInRegistries.TEST_FUNCTION.key(),
@@ -188,13 +189,13 @@ public final class BrainageLibNeoForgeGameTests {
 
     /** NeoForge's first server-starting event, for CurrentServerGameTests. */
     @SubscribeEvent
-    public static void serverAboutToStart(ServerAboutToStartEvent event) {
+    public static void serverAboutToStart(final ServerAboutToStartEvent event) {
         CurrentServerGameTests.serverStarting(event.getServer());
     }
 
     /** Registers the GameTest platform listeners while the mod initializes, as a mod would. */
     @SubscribeEvent
-    public static void registerPlatformListeners(FMLCommonSetupEvent event) {
+    public static void registerPlatformListeners(final FMLCommonSetupEvent event) {
         ServerPlatformGameTests.registerListeners();
     }
 

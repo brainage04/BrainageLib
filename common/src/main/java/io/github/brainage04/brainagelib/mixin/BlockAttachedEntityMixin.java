@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -24,11 +24,11 @@ public abstract class BlockAttachedEntityMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/decoration/BlockAttachedEntity;dropItem(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;)V"))
-    private void brainagelib$captureBrokenDecoration(
-            BlockAttachedEntity decoration,
-            ServerLevel level,
-            @Nullable Entity causedBy,
-            Operation<Void> original) {
+    private void hurtServer$captureBrokenDecoration(
+            final BlockAttachedEntity decoration,
+            final ServerLevel level,
+            @Nullable final Entity causedBy,
+            final Operation<Void> original) {
         if (!(causedBy instanceof ServerPlayer player)) {
             original.call(decoration, level, causedBy);
             return;

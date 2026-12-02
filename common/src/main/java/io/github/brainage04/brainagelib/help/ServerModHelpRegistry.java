@@ -16,28 +16,29 @@ public final class ServerModHelpRegistry {
 
     private ServerModHelpRegistry() {}
 
-    public static synchronized void register(ServerModHelpEntry entry) {
+    public static synchronized void register(final ServerModHelpEntry entry) {
         Objects.requireNonNull(entry, "entry");
-        ServerModHelpEntry previous = ENTRIES.putIfAbsent(entry.modId(), entry);
-        if (previous != null && !previous.equals(entry))
+        final ServerModHelpEntry previous = ENTRIES.putIfAbsent(entry.modId(), entry);
+        if (previous != null && !previous.equals(entry)) {
             throw new IllegalStateException("Help is already registered for mod " + entry.modId());
+        }
     }
 
-    public static synchronized boolean unregister(ServerModHelpEntry entry) {
+    public static synchronized boolean unregister(final ServerModHelpEntry entry) {
         Objects.requireNonNull(entry, "entry");
         return ENTRIES.remove(entry.modId(), entry);
     }
 
     public static synchronized List<ServerModHelpEntry> entries() {
-        List<ServerModHelpEntry> entries = new ArrayList<>(ENTRIES.values());
+        final List<ServerModHelpEntry> entries = new ArrayList<>(ENTRIES.values());
         entries.sort(
                 Comparator.comparing(
                         ServerModHelpEntry::displayName, String.CASE_INSENSITIVE_ORDER));
         return List.copyOf(entries);
     }
 
-    public static int showHelp(CommandSourceStack source) {
-        List<ServerModHelpEntry> entries = entries();
+    public static int showHelp(final CommandSourceStack source) {
+        final List<ServerModHelpEntry> entries = entries();
         if (entries.isEmpty()) {
             source.sendSuccess(
                     () ->
@@ -50,7 +51,7 @@ public final class ServerModHelpRegistry {
         source.sendSuccess(
                 () -> prefixed(Component.literal("Installed server mods:"), ChatFormatting.YELLOW),
                 false);
-        for (ServerModHelpEntry entry : entries)
+        for (ServerModHelpEntry entry : entries) {
             source.sendSuccess(
                     () ->
                             Component.literal(" - ")
@@ -65,11 +66,12 @@ public final class ServerModHelpRegistry {
                                             Component.literal(entry.helpCommand())
                                                     .withStyle(ChatFormatting.YELLOW)),
                     false);
+        }
         return 1;
     }
 
-    public static int showAdminConfig(CommandSourceStack source) {
-        List<ServerModHelpEntry> configurable =
+    public static int showAdminConfig(final CommandSourceStack source) {
+        final List<ServerModHelpEntry> configurable =
                 entries().stream().filter(entry -> entry.adminConfigCommand() != null).toList();
         if (configurable.isEmpty()) {
             source.sendSuccess(
@@ -87,7 +89,7 @@ public final class ServerModHelpRegistry {
                                 Component.literal("Operator configuration commands:"),
                                 ChatFormatting.YELLOW),
                 false);
-        for (ServerModHelpEntry entry : configurable)
+        for (ServerModHelpEntry entry : configurable) {
             source.sendSuccess(
                     () ->
                             Component.literal(" - ")
@@ -99,22 +101,24 @@ public final class ServerModHelpRegistry {
                                             Component.literal(entry.adminConfigCommand())
                                                     .withStyle(ChatFormatting.YELLOW)),
                     false);
+        }
         return 1;
     }
 
-    public static Component firstJoinMessage(boolean operator) {
-        List<ServerModHelpEntry> entries = entries();
-        MutableComponent message =
+    public static Component firstJoinMessage(final boolean operator) {
+        final List<ServerModHelpEntry> entries = entries();
+        final MutableComponent message =
                 Component.literal("[Server Mods] ")
                         .withStyle(ChatFormatting.GRAY)
                         .append(
                                 Component.literal("This server uses ")
                                         .withStyle(ChatFormatting.YELLOW));
         for (int index = 0; index < entries.size(); index++) {
-            if (index > 0)
+            if (index > 0) {
                 message.append(
                         Component.literal(index == entries.size() - 1 ? " and " : ", ")
                                 .withStyle(ChatFormatting.YELLOW));
+            }
             message.append(
                     Component.literal(entries.get(index).displayName())
                             .withStyle(ChatFormatting.AQUA));
@@ -122,14 +126,16 @@ public final class ServerModHelpRegistry {
         message.append(
                 Component.literal(". Run /servermods help to learn more.")
                         .withStyle(ChatFormatting.YELLOW));
-        if (operator && entries.stream().anyMatch(entry -> entry.adminConfigCommand() != null))
+        if (operator && entries.stream().anyMatch(entry -> entry.adminConfigCommand() != null)) {
             message.append(
                     Component.literal(" Operators can run /servermods config.")
                             .withStyle(ChatFormatting.GOLD));
+        }
         return message;
     }
 
-    private static MutableComponent prefixed(Component body, ChatFormatting formatting) {
+    private static MutableComponent prefixed(
+            final Component body, final ChatFormatting formatting) {
         return Component.literal("[Server Mods] ")
                 .withStyle(ChatFormatting.GRAY)
                 .append(body.copy().withStyle(formatting));

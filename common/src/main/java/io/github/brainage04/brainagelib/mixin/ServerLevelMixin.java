@@ -13,9 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelMixin {
     @Inject(method = "addFreshEntity", at = @At("HEAD"), cancellable = true)
-    private void brainagelib$captureDrop(Entity entity, CallbackInfoReturnable<Boolean> callback) {
-        ServerLevel level = (ServerLevel) (Object) this;
-        boolean captured =
+    private void addFreshEntity$captureDrop(
+            final Entity entity, final CallbackInfoReturnable<Boolean> callback) {
+        final ServerLevel level = (ServerLevel) (Object) this;
+        final boolean captured =
                 entity instanceof ItemEntity itemEntity
                         ? DropCapture.capture(level, itemEntity)
                         : entity instanceof ExperienceOrb experienceOrb

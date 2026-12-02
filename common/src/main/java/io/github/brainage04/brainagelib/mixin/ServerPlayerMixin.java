@@ -20,8 +20,11 @@ public abstract class ServerPlayerMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/server/level/ServerPlayer;dropAllDeathLoot(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"))
-    private void brainagelib$keepDeathDropsInWorld(
-            ServerPlayer player, ServerLevel level, DamageSource source, Operation<Void> original) {
+    private void die$keepDeathDropsInWorld(
+            final ServerPlayer player,
+            final ServerLevel level,
+            final DamageSource source,
+            final Operation<Void> original) {
         DropCapture.begin(null);
         try {
             original.call(player, level, source);

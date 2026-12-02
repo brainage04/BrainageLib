@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagelib;
 
 import io.github.brainage04.brainagelib.blocks.ConnectedBlocks;
-import io.github.brainage04.brainagelib.blocks.ConnectedBlocks.Adjacency;
+import io.github.brainage04.brainagelib.blocks.ConnectedBlocks.EnumAdjacency;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -20,32 +20,32 @@ public final class ConnectedBlocksGameTests {
 
     /// The walk over loaded chunks finds the connected blocks its member accepts, and a position
     /// above the build height or in a chunk that is not loaded is no member: nothing is loaded.
-    public static void loadedWalkReadsOnlyLoadedChunks(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos origin = helper.absolutePos(ORIGIN);
+    public static void loadedWalkReadsOnlyLoadedChunks(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos origin = helper.absolutePos(ORIGIN);
         level.setBlockAndUpdate(origin, Blocks.EMERALD_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(origin.east(), Blocks.EMERALD_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(origin.east(2), Blocks.EMERALD_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(origin.east(3), Blocks.DIAMOND_BLOCK.defaultBlockState());
 
-        List<BlockPos> found =
+        final List<BlockPos> found =
                 ConnectedBlocks.find(
                         origin,
                         10,
-                        Adjacency.FACES,
+                        EnumAdjacency.FACES,
                         ConnectedBlocks.loaded(level, state -> state.is(Blocks.EMERALD_BLOCK)));
         check(
                 found.equals(List.of(origin.east(), origin.east(2))),
                 "The walk must find the two connected emerald blocks: " + found);
 
-        Predicate<BlockPos> anything = ConnectedBlocks.loaded(level, state -> true);
+        final Predicate<BlockPos> anything = ConnectedBlocks.loaded(level, state -> true);
         check(anything.test(origin), "A loaded block must be read");
         check(
                 !anything.test(origin.atY(level.getMaxY() + 1)),
                 "A position above the build height must be no member");
-        BlockPos far = origin.offset(FAR, 0, FAR);
-        int chunkX = far.getX() >> 4;
-        int chunkZ = far.getZ() >> 4;
+        final BlockPos far = origin.offset(FAR, 0, FAR);
+        final int chunkX = far.getX() >> 4;
+        final int chunkZ = far.getZ() >> 4;
         check(
                 level.getChunkSource().getChunkNow(chunkX, chunkZ) == null,
                 "The far chunk was loaded before the walk");
@@ -56,7 +56,7 @@ public final class ConnectedBlocksGameTests {
         helper.succeed();
     }
 
-    private static void check(boolean value, String message) {
+    private static void check(final boolean value, final String message) {
         if (!value) {
             throw new AssertionError(message);
         }

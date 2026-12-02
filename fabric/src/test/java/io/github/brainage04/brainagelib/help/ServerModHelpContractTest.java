@@ -20,10 +20,10 @@ class ServerModHelpContractTest {
 
     @Test
     void duplicateRegistrationIsIdempotentButConflictsDoNotReplaceHelp() {
-        ServerModHelpEntry entry =
+        final ServerModHelpEntry entry =
                 ServerModHelpEntry.playerOnly(
                         "contract_duplicate", "Original", "Description", "/original help");
-        ServerModHelpEntry conflict =
+        final ServerModHelpEntry conflict =
                 ServerModHelpEntry.playerOnly(
                         "contract_duplicate", "Replacement", "Description", "/replacement help");
         ServerModHelpRegistry.register(entry);
@@ -44,7 +44,7 @@ class ServerModHelpContractTest {
 
     @Test
     void firstJoinNoticeShowsConfigOnlyToOperatorsWhenAvailable() {
-        ServerModHelpEntry entry =
+        final ServerModHelpEntry entry =
                 new ServerModHelpEntry(
                         "contract_notice",
                         "Contract Tools",
@@ -53,8 +53,8 @@ class ServerModHelpContractTest {
                         "/contract config");
         ServerModHelpRegistry.register(entry);
         try {
-            String player = ServerModHelpRegistry.firstJoinMessage(false).getString();
-            String operator = ServerModHelpRegistry.firstJoinMessage(true).getString();
+            final String player = ServerModHelpRegistry.firstJoinMessage(false).getString();
+            final String operator = ServerModHelpRegistry.firstJoinMessage(true).getString();
             assertTrue(player.contains("Contract Tools"));
             assertTrue(player.contains("/servermods help"));
             assertFalse(player.contains("/servermods config"));
@@ -66,7 +66,7 @@ class ServerModHelpContractTest {
 
     @Test
     void entriesNormalizeTextAndRejectUnusableCommandsAndIds() {
-        ServerModHelpEntry entry =
+        final ServerModHelpEntry entry =
                 ServerModHelpEntry.playerOnly(
                         " contract_normalized ", " Tools ", " Description ", " /tools help ");
         assertEquals("contract_normalized", entry.modId());

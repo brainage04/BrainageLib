@@ -3,7 +3,7 @@ package io.github.brainage04.brainagelib.blocks;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-import io.github.brainage04.brainagelib.blocks.ConnectedBlocks.Adjacency;
+import io.github.brainage04.brainagelib.blocks.ConnectedBlocks.EnumAdjacency;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -16,38 +16,42 @@ class ConnectedBlocksTest {
 
     @Test
     void adjacencyDecidesWhichNeighboursConnect() {
-        BlockPos face = ORIGIN.east();
-        BlockPos edge = face.offset(1, 1, 0);
-        BlockPos corner = edge.offset(1, 1, 1);
-        Set<BlockPos> world = Set.of(face, edge, corner);
-        assertEquals(List.of(face), find(world, 10, Adjacency.FACES));
-        assertEquals(List.of(face, edge), find(world, 10, Adjacency.FACES_EDGES));
-        assertEquals(List.of(face, edge, corner), find(world, 10, Adjacency.FACES_EDGES_CORNERS));
+        final BlockPos face = ORIGIN.east();
+        final BlockPos edge = face.offset(1, 1, 0);
+        final BlockPos corner = edge.offset(1, 1, 1);
+        final Set<BlockPos> world = Set.of(face, edge, corner);
+        assertEquals(List.of(face), find(world, 10, EnumAdjacency.FACES));
+        assertEquals(List.of(face, edge), find(world, 10, EnumAdjacency.FACES_EDGES));
+        assertEquals(
+                List.of(face, edge, corner), find(world, 10, EnumAdjacency.FACES_EDGES_CORNERS));
     }
 
     @Test
     void nearestComeFirstInAFixedOrderAndTheLimitCutsTheFarEnd() {
-        Set<BlockPos> world = new HashSet<>();
-        for (int x = 1; x <= 5; x++) world.add(ORIGIN.east(x));
+        final Set<BlockPos> world = new HashSet<>();
+        for (int x = 1; x <= 5; x++) {
+            world.add(ORIGIN.east(x));
+        }
         world.add(ORIGIN.west());
         world.add(ORIGIN.below());
         assertEquals(
                 List.of(ORIGIN.west(), ORIGIN.below(), ORIGIN.east(), ORIGIN.east(2)),
-                find(world, 4, Adjacency.FACES_EDGES_CORNERS));
-        assertEquals(List.of(), find(world, 0, Adjacency.FACES_EDGES_CORNERS));
+                find(world, 4, EnumAdjacency.FACES_EDGES_CORNERS));
+        assertEquals(List.of(), find(world, 0, EnumAdjacency.FACES_EDGES_CORNERS));
     }
 
     @Test
     void eachPositionIsAskedOnceAndTheOriginNever() {
-        Set<BlockPos> world = new HashSet<>();
-        for (BlockPos pos : BlockPos.betweenClosed(-2, 62, -2, 2, 66, 2))
+        final Set<BlockPos> world = new HashSet<>();
+        for (BlockPos pos : BlockPos.betweenClosed(-2, 62, -2, 2, 66, 2)) {
             world.add(pos.immutable());
-        List<BlockPos> asked = new ArrayList<>();
-        List<BlockPos> found =
+        }
+        final List<BlockPos> asked = new ArrayList<>();
+        final List<BlockPos> found =
                 ConnectedBlocks.find(
                         ORIGIN,
                         1000,
-                        Adjacency.FACES_EDGES_CORNERS,
+                        EnumAdjacency.FACES_EDGES_CORNERS,
                         pos -> {
                             asked.add(pos.immutable());
                             return world.contains(pos);
@@ -57,7 +61,8 @@ class ConnectedBlocksTest {
         assertFalse(asked.contains(ORIGIN), "the origin was asked");
     }
 
-    private static List<BlockPos> find(Set<BlockPos> world, int limit, Adjacency adjacency) {
+    private static List<BlockPos> find(
+            final Set<BlockPos> world, final int limit, final EnumAdjacency adjacency) {
         return ConnectedBlocks.find(ORIGIN, limit, adjacency, world::contains);
     }
 }

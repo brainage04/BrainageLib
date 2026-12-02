@@ -12,8 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ExperienceOrb.class)
 public abstract class ExperienceOrbMixin {
     @Inject(method = "awardWithDirection", at = @At("HEAD"), cancellable = true)
-    private static void brainagelib$captureExperience(
-            ServerLevel level, Vec3 position, Vec3 direction, int amount, CallbackInfo callback) {
+    private static void awardWithDirection$captureExperience(
+            final ServerLevel level,
+            final Vec3 position,
+            final Vec3 direction,
+            final int amount,
+            final CallbackInfo callback) {
         if (DropCapture.captureExperience(level, amount)) {
             callback.cancel();
         }

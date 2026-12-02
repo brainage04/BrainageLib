@@ -2,7 +2,7 @@ package io.github.brainage04.brainagelib;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
-import io.github.brainage04.brainagelib.platform.ServerPlatform;
+import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.commands.Commands;
@@ -10,8 +10,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * Listeners a mod registers through {@link ServerPlatform} while it initializes run on the GameTest
- * server at the moments the platform documents, on both loaders.
+ * Listeners a mod registers through {@link IServerPlatform} while it initializes run on the
+ * GameTest server at the moments the platform documents, on both loaders.
  */
 public final class ServerPlatformGameTests {
     private static final String PROBE_COMMAND = "brainagelib_platform_probe";
@@ -27,7 +27,7 @@ public final class ServerPlatformGameTests {
 
     /** Called by each loader's GameTest mod while it initializes, as a mod would. */
     public static void registerListeners() {
-        ServerPlatform platform = ServerPlatform.get();
+        final IServerPlatform platform = IServerPlatform.get();
         platform.onServerStarting(
                 server -> {
                     startingServer = server;
@@ -47,9 +47,10 @@ public final class ServerPlatformGameTests {
                 });
     }
 
-    public static void listenersRunOnTheRunningServer(GameTestHelper context, String loaderName) {
-        MinecraftServer server = context.getLevel().getServer();
-        ServerPlatform platform = ServerPlatform.get();
+    public static void listenersRunOnTheRunningServer(
+            final GameTestHelper context, final String loaderName) {
+        final MinecraftServer server = context.getLevel().getServer();
+        final IServerPlatform platform = IServerPlatform.get();
         context.assertValueEqual(
                 platform.loaderName(), loaderName, "The loader's own platform is used");
         context.assertTrue(
@@ -70,7 +71,7 @@ public final class ServerPlatformGameTests {
                 commandSelection == Commands.CommandSelection.DEDICATED,
                 "Command registrars get the server's command selection, got " + commandSelection);
 
-        var output = new CapturedCommandOutput();
+        final var output = new CapturedCommandOutput();
         try {
             context.assertValueEqual(
                     server.getCommands()
@@ -82,8 +83,8 @@ public final class ServerPlatformGameTests {
             throw new AssertionError("The registered command must exist", exception);
         }
 
-        int endTicksAtStart = END_TICKS.get();
-        int serverTickAtStart = server.getTickCount();
+        final int endTicksAtStart = END_TICKS.get();
+        final int serverTickAtStart = server.getTickCount();
         context.runAfterDelay(
                 3,
                 () -> {

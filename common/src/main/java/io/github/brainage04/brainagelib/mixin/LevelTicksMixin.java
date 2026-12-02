@@ -15,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LevelTicksMixin {
     @SuppressWarnings("unchecked")
     @Inject(method = "schedule", at = @At("HEAD"))
-    private void brainagelib$recordSupportTick(ScheduledTick<?> tick, CallbackInfo callback) {
+    private void schedule$recordSupportTick(
+            final ScheduledTick<?> tick, final CallbackInfo callback) {
         if (tick.type() instanceof Block block) {
-            SupportTicks.record(
-                    (LevelTicks<Block>) (Object) this, tick.pos(), block);
+            SupportTicks.record((LevelTicks<Block>) (Object) this, tick.pos(), block);
         }
     }
 }

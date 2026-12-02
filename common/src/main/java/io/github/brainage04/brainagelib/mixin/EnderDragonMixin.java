@@ -23,11 +23,11 @@ public abstract class EnderDragonMixin {
     @Unique private UUID brainagelib$killer;
 
     @Inject(method = "tickDeath", at = @At("HEAD"))
-    private void brainagelib$recordKiller(CallbackInfo ci) {
-        EnderDragon dragon = (EnderDragon) (Object) this;
+    private void tickDeath$recordKiller(final CallbackInfo ci) {
+        final EnderDragon dragon = (EnderDragon) (Object) this;
         if (dragon.dragonDeathTime == 0) {
-            ServerPlayer killer = DropCapture.mobKiller(dragon);
-            brainagelib$killer = killer == null ? null : killer.getUUID();
+            final ServerPlayer killer = DropCapture.mobKiller(dragon);
+            this.brainagelib$killer = killer == null ? null : killer.getUUID();
         }
     }
 
@@ -38,12 +38,15 @@ public abstract class EnderDragonMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"))
-    private void brainagelib$captureDeathExperience(
-            ServerLevel level, Vec3 position, int amount, Operation<Void> original) {
-        ServerPlayer killer =
-                brainagelib$killer == null
+    private void tickDeath$captureDeathExperience(
+            final ServerLevel level,
+            final Vec3 position,
+            final int amount,
+            final Operation<Void> original) {
+        final ServerPlayer killer =
+                this.brainagelib$killer == null
                         ? null
-                        : level.getServer().getPlayerList().getPlayer(brainagelib$killer);
+                        : level.getServer().getPlayerList().getPlayer(this.brainagelib$killer);
         if (killer == null) {
             original.call(level, position, amount);
             return;

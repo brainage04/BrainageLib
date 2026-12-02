@@ -29,17 +29,21 @@ public final class ConfigFile<T> {
     private final Logger logger;
     private T value;
 
-    private ConfigFile(Builder<T> builder) {
-        JsonFile.Builder<T> fileBuilder =
+    private ConfigFile(final Builder<T> builder) {
+        final JsonFile.Builder<T> fileBuilder =
                 JsonFile.builder(builder.path, builder.gson, builder.type);
-        if (builder.decoder != null) fileBuilder.decoder(builder.decoder);
-        if (builder.description != null) fileBuilder.description(builder.description);
+        if (builder.decoder != null) {
+            fileBuilder.decoder(builder.decoder);
+        }
+        if (builder.description != null) {
+            fileBuilder.description(builder.description);
+        }
         this.file = fileBuilder.logger(builder.logger).trailingNewline().build();
         this.gson = builder.gson;
         this.type = builder.type;
         this.defaultValue = builder.defaultValue;
         this.logger = builder.logger;
-        this.value = copyOfDefault();
+        this.value = this.copyOfDefault();
     }
 
     /**
@@ -49,26 +53,27 @@ public final class ConfigFile<T> {
      * @param defaultValue the document a missing file is created with; a copy of it is the value in
      *     effect before a load
      */
-    public static <T> Builder<T> builder(Path path, Gson gson, Class<T> type, T defaultValue) {
+    public static <T> Builder<T> builder(
+            final Path path, final Gson gson, final Class<T> type, final T defaultValue) {
         return new Builder<>(path, gson, type, defaultValue);
     }
 
     /** The value in effect: the loaded one, or a copy of the default. */
     public synchronized T value() {
-        return value;
+        return this.value;
     }
 
     /**
      * Loads the document, replacing the value when it loads, and creates it from the default value
      * when it is missing. The default write's failure is logged, not reported.
      */
-    public synchronized JsonFile.LoadResult<T> loadOrCreate() {
-        JsonFile.LoadResult<T> result = file.load();
+    public synchronized JsonFile.ILoadResult<T> loadOrCreate() {
+        final JsonFile.ILoadResult<T> result = this.file.load();
         switch (result) {
-            case JsonFile.LoadResult.Loaded<T>(T loaded) -> value = loaded;
-            case JsonFile.LoadResult.Missing<T> missing -> {
-                value = copyOfDefault();
-                file.save(value);
+            case JsonFile.ILoadResult.Loaded<T>(T loaded) -> this.value = loaded;
+            case JsonFile.ILoadResult.Missing<T> missing -> {
+                this.value = this.copyOfDefault();
+                this.file.save(this.value);
             }
             default -> {}
         }
@@ -77,8 +82,8 @@ public final class ConfigFile<T> {
 
     /** Loads the document, replacing the value when it loads. */
     public synchronized boolean reload() {
-        if (file.load() instanceof JsonFile.LoadResult.Loaded<T>(T loaded)) {
-            value = loaded;
+        if (this.file.load() instanceof JsonFile.ILoadResult.Loaded<T>(T loaded)) {
+            this.value = loaded;
             return true;
         }
         return false;
@@ -89,17 +94,17 @@ public final class ConfigFile<T> {
      * #loadOrCreate} or {@link #reload} it writes nothing and returns false.
      */
     public synchronized boolean save() {
-        if (file.lastLoad() == null) {
-            logger.warn(
+        if (this.file.lastLoad() == null) {
+            this.logger.warn(
                     "Not saving {} because it was never loaded; the file is kept unchanged",
-                    file.path());
+                    this.file.path());
             return false;
         }
-        return file.save(value).saved();
+        return this.file.save(this.value).saved();
     }
 
     private T copyOfDefault() {
-        return gson.fromJson(gson.toJsonTree(defaultValue, type), type);
+        return this.gson.fromJson(this.gson.toJsonTree(this.defaultValue, this.type), this.type);
     }
 
     public static final class Builder<T> {
@@ -107,11 +112,12 @@ public final class ConfigFile<T> {
         private final Gson gson;
         private final Class<T> type;
         private final T defaultValue;
-        private JsonFile.Decoder<T> decoder;
+        private JsonFile.IDecoder<T> decoder;
         private String description;
         private Logger logger = BrainageLib.LOGGER;
 
-        private Builder(Path path, Gson gson, Class<T> type, T defaultValue) {
+        private Builder(
+                final Path path, final Gson gson, final Class<T> type, final T defaultValue) {
             this.path = Objects.requireNonNull(path, "path");
             this.gson = Objects.requireNonNull(gson, "gson");
             this.type = Objects.requireNonNull(type, "type");
@@ -119,18 +125,18 @@ public final class ConfigFile<T> {
         }
 
         /** Replaces plain Gson decoding, for validation, normalisation or migration. */
-        public Builder<T> decoder(JsonFile.Decoder<T> decoder) {
+        public Builder<T> decoder(final JsonFile.IDecoder<T> decoder) {
             this.decoder = Objects.requireNonNull(decoder, "decoder");
             return this;
         }
 
         /** Names the file in log messages, for example "Example configuration". */
-        public Builder<T> description(String description) {
+        public Builder<T> description(final String description) {
             this.description = Objects.requireNonNull(description, "description");
             return this;
         }
 
-        public Builder<T> logger(Logger logger) {
+        public Builder<T> logger(final Logger logger) {
             this.logger = Objects.requireNonNull(logger, "logger");
             return this;
         }

@@ -4,15 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
 
-/** Finds the {@link ServerPlatform} BrainageLib's loader module registers as a service. */
+/** Finds the {@link IServerPlatform} BrainageLib's loader module registers as a service. */
 final class ServerPlatforms {
-    static final ServerPlatform INSTANCE =
-            single(ServiceLoader.load(ServerPlatform.class, ServerPlatform.class.getClassLoader()));
+    static final IServerPlatform INSTANCE =
+            single(
+                    ServiceLoader.load(
+                            IServerPlatform.class, IServerPlatform.class.getClassLoader()));
 
     private ServerPlatforms() {}
 
-    static ServerPlatform single(Iterable<ServerPlatform> found) {
-        List<ServerPlatform> platforms = new ArrayList<>();
+    static IServerPlatform single(final Iterable<IServerPlatform> found) {
+        final List<IServerPlatform> platforms = new ArrayList<>();
         found.forEach(platforms::add);
         if (platforms.size() != 1) {
             throw new IllegalStateException(

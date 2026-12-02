@@ -28,14 +28,14 @@ public abstract class BlockMixin {
                     "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;"
                             + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;"
                             + "Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V")
-    private static void brainagelib$captureBreakerDrops(
-            BlockState state,
-            Level level,
-            BlockPos pos,
-            BlockEntity blockEntity,
-            Entity breaker,
-            ItemStack tool,
-            Operation<Void> original) {
+    private static void dropResources$captureBreakerDrops(
+            final BlockState state,
+            final Level level,
+            final BlockPos pos,
+            final BlockEntity blockEntity,
+            final Entity breaker,
+            final ItemStack tool,
+            final Operation<Void> original) {
         if (!(breaker instanceof ServerPlayer player)) {
             original.call(state, level, pos, blockEntity, breaker, tool);
             return;
@@ -54,9 +54,12 @@ public abstract class BlockMixin {
             method =
                     "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;"
                             + "Lnet/minecraft/core/BlockPos;)V")
-    private static void brainagelib$captureFelledLeafDrops(
-            BlockState state, Level level, BlockPos pos, Operation<Void> original) {
-        ServerPlayer feller =
+    private static void dropResources$captureFelledLeafDrops(
+            final BlockState state,
+            final Level level,
+            final BlockPos pos,
+            final Operation<Void> original) {
+        final ServerPlayer feller =
                 state.is(BlockTags.LEAVES) && level instanceof ServerLevel server
                         ? LeafOwners.owner(server, pos)
                         : null;

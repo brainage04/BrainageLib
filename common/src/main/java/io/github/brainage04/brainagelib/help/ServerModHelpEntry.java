@@ -16,28 +16,36 @@ public record ServerModHelpEntry(
         displayName = requireText(displayName, "displayName");
         description = requireText(description, "description");
         helpCommand = requireCommand(helpCommand, "helpCommand");
-        if (!MOD_ID_PATTERN.matcher(modId).matches())
+        if (!MOD_ID_PATTERN.matcher(modId).matches()) {
             throw new IllegalArgumentException("Invalid mod id: " + modId);
-        if (adminConfigCommand != null)
+        }
+        if (adminConfigCommand != null) {
             adminConfigCommand = requireCommand(adminConfigCommand, "adminConfigCommand");
+        }
     }
 
     public static ServerModHelpEntry playerOnly(
-            String modId, String displayName, String description, String helpCommand) {
+            final String modId,
+            final String displayName,
+            final String description,
+            final String helpCommand) {
         return new ServerModHelpEntry(modId, displayName, description, helpCommand, null);
     }
 
-    private static String requireCommand(String value, String name) {
-        String command = requireText(value, name);
-        if (!command.startsWith("/"))
+    private static String requireCommand(final String value, final String name) {
+        final String command = requireText(value, name);
+        if (!command.startsWith("/")) {
             throw new IllegalArgumentException(name + " must start with '/'");
+        }
         return command;
     }
 
-    private static String requireText(String value, String name) {
+    private static String requireText(final String value, final String name) {
         Objects.requireNonNull(value, name);
-        String normalized = value.strip();
-        if (normalized.isEmpty()) throw new IllegalArgumentException(name + " must not be blank");
+        final String normalized = value.strip();
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException(name + " must not be blank");
+        }
         return normalized;
     }
 }

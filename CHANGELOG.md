@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.0.0
+
+BrainageLib 3.0.0 renames public types to follow the project's Java conventions. Mods using these types must update their source and rebuild against 3.0.0.
+
+### Public type renames
+
+- `ConnectedBlocks.Adjacency` → `ConnectedBlocks.EnumAdjacency`
+- `ConfirmationWindow.Boundary` → `ConfirmationWindow.EnumBoundary`
+- `ConfirmationWindow.Outcome` → `ConfirmationWindow.EnumOutcome`
+- `NameLookup.Status` → `NameLookup.EnumStatus`
+- `NameLookup.Repository` → `NameLookup.IRepository`
+- `JsonFile.FailedLoadPolicy` → `JsonFile.EnumFailedLoadPolicy`
+- `JsonFile.SaveResult` → `JsonFile.EnumSaveResult`
+- `JsonFile.Decoder` → `JsonFile.IDecoder`
+- `JsonFile.LoadResult` → `JsonFile.ILoadResult`, including its nested result records
+- `DropPolicy` → `IDropPolicy`
+- `ServerPlatform` → `IServerPlatform`
+- `ServerPlatform.CommandRegistrar` → `IServerPlatform.ICommandRegistrar`
+- `ExperienceOrbAccessor` → `ExperienceOrbInvokerMixin`
+
+### Build
+
+- Builds require MinecraftModConventions 3.7.1 and enforce style findings as errors.
+- Consumers use `">=3.0.0 <4.0.0"` on Fabric or `versionRange="[3.0.0,4.0.0)"` on NeoForge.
+
 ## 2.2.0
 
 BrainageLib 2.2.0 adds new API for the mods that use it, and one fix to drop capture that players see.

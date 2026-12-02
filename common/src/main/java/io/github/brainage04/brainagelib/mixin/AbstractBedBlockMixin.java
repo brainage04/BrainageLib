@@ -26,13 +26,13 @@ public abstract class AbstractBedBlockMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/level/block/AbstractBedBlock;destroyOnUse(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/InteractionResult;"))
-    private InteractionResult brainagelib$creditClicker(
-            AbstractBedBlock bed,
-            BlockState state,
-            Level level,
-            BlockPos pos,
-            Player player,
-            Operation<InteractionResult> original) {
+    private InteractionResult useWithoutItem$creditClicker(
+            final AbstractBedBlock bed,
+            final BlockState state,
+            final Level level,
+            final BlockPos pos,
+            final Player player,
+            final Operation<InteractionResult> original) {
         if (!(player instanceof ServerPlayer clicker)) {
             return original.call(bed, state, level, pos, player);
         }

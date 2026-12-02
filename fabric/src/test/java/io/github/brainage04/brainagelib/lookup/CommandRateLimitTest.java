@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 class CommandRateLimitTest {
     @Test
     void aSecondUseInTheSameSecondIsRefused() {
-        long[] now = {0};
-        CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        UUID player = UUID.randomUUID();
+        final long[] now = {0};
+        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
+        final UUID player = UUID.randomUUID();
         assertEquals(0, limit.refuse(player));
         assertEquals(1_000_000_000L, limit.refuse(player));
         assertEquals(0, limit.refuse(UUID.randomUUID()), "another player has their own allowance");
@@ -22,9 +22,9 @@ class CommandRateLimitTest {
 
     @Test
     void theMinuteLimitCountsTwenty() {
-        long[] now = {0};
-        CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        UUID player = UUID.randomUUID();
+        final long[] now = {0};
+        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
+        final UUID player = UUID.randomUUID();
         for (int use = 0; use < 20; use++) {
             assertEquals(0, limit.refuse(player), "use " + use);
             now[0] += 1_000_000_000L;
@@ -36,9 +36,9 @@ class CommandRateLimitTest {
 
     @Test
     void theHourLimitCountsFourHundred() {
-        long[] now = {0};
-        CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        UUID player = UUID.randomUUID();
+        final long[] now = {0};
+        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
+        final UUID player = UUID.randomUUID();
         // Four seconds apart, so the minute limit (20) is never reached before the hour's 400.
         for (int use = 0; use < 400; use++) {
             assertEquals(0, limit.refuse(player), "use " + use);
@@ -48,14 +48,14 @@ class CommandRateLimitTest {
     }
 
     /**
-     * A use older than the hour is forgotten, so the hour limit is a window and not a lifetime
-     * cap: a player who used the command 400 times yesterday is allowed again today.
+     * A use older than the hour is forgotten, so the hour limit is a window and not a lifetime cap:
+     * a player who used the command 400 times yesterday is allowed again today.
      */
     @Test
     void usesOlderThanTheHourAreForgotten() {
-        long[] now = {0};
-        CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        UUID player = UUID.randomUUID();
+        final long[] now = {0};
+        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
+        final UUID player = UUID.randomUUID();
         for (int use = 0; use < 400; use++) {
             assertEquals(0, limit.refuse(player), "use " + use);
             now[0] += 4_000_000_000L;
@@ -71,10 +71,10 @@ class CommandRateLimitTest {
      */
     @Test
     void twoAllowancesAreChargedApart() {
-        long[] now = {0};
-        CommandRateLimit share = new CommandRateLimit(() -> now[0]);
-        CommandRateLimit listing = new CommandRateLimit(() -> now[0]);
-        UUID player = UUID.randomUUID();
+        final long[] now = {0};
+        final CommandRateLimit share = new CommandRateLimit(() -> now[0]);
+        final CommandRateLimit listing = new CommandRateLimit(() -> now[0]);
+        final UUID player = UUID.randomUUID();
         assertEquals(0, listing.refuse(player), "the list is allowed");
         assertEquals(0, share.refuse(player), "the list must not have spent the share");
         assertEquals(1_000_000_000L, listing.refuse(player), "a second list is refused");
@@ -102,9 +102,9 @@ class CommandRateLimitTest {
      */
     @Test
     void clearAllFreesEveryNameOfAServer() {
-        CommandRateLimit main = CommandRateLimit.of(null);
-        CommandRateLimit listing = CommandRateLimit.of(null, "listing");
-        UUID player = UUID.randomUUID();
+        final CommandRateLimit main = CommandRateLimit.of(null);
+        final CommandRateLimit listing = CommandRateLimit.of(null, "listing");
+        final UUID player = UUID.randomUUID();
         try {
             assertEquals(0, main.refuse(player));
             assertEquals(0, listing.refuse(player));
@@ -120,9 +120,9 @@ class CommandRateLimitTest {
 
     @Test
     void clearForgetsEveryUse() {
-        long[] now = {0};
-        CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        UUID player = UUID.randomUUID();
+        final long[] now = {0};
+        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
+        final UUID player = UUID.randomUUID();
         assertEquals(0, limit.refuse(player));
         assertEquals(1_000_000_000L, limit.refuse(player));
         limit.clear();

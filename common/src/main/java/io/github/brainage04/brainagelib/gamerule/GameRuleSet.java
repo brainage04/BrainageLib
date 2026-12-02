@@ -35,7 +35,7 @@ public final class GameRuleSet {
     private final Map<Identifier, GameRule<?>> rules = new LinkedHashMap<>();
     private boolean registered;
 
-    private GameRuleSet(String namespace) {
+    private GameRuleSet(final String namespace) {
         this.namespace = namespace;
     }
 
@@ -44,7 +44,7 @@ public final class GameRuleSet {
      *
      * @throws IllegalArgumentException if {@code namespace} is not a valid identifier namespace
      */
-    public static GameRuleSet create(String namespace) {
+    public static GameRuleSet create(final String namespace) {
         Objects.requireNonNull(namespace, "namespace");
         if (!Identifier.isValidNamespace(namespace)) {
             throw new IllegalArgumentException("Invalid game rule namespace: " + namespace);
@@ -53,8 +53,9 @@ public final class GameRuleSet {
     }
 
     /** Adds {@link GameRuleFactory#bool} under {@code <namespace>:<path>}. */
-    public GameRule<Boolean> bool(String path, GameRuleCategory category, boolean defaultValue) {
-        return add(path, GameRuleFactory.bool(category, defaultValue));
+    public GameRule<Boolean> bool(
+            final String path, final GameRuleCategory category, final boolean defaultValue) {
+        return this.add(path, GameRuleFactory.bool(category, defaultValue));
     }
 
     /**
@@ -62,8 +63,11 @@ public final class GameRuleSet {
      * <namespace>:<path>}.
      */
     public GameRule<Integer> integer(
-            String path, GameRuleCategory category, int defaultValue, int min) {
-        return add(path, GameRuleFactory.integer(category, defaultValue, min));
+            final String path,
+            final GameRuleCategory category,
+            final int defaultValue,
+            final int min) {
+        return this.add(path, GameRuleFactory.integer(category, defaultValue, min));
     }
 
     /**
@@ -71,8 +75,12 @@ public final class GameRuleSet {
      * <namespace>:<path>}.
      */
     public GameRule<Integer> integer(
-            String path, GameRuleCategory category, int defaultValue, int min, int max) {
-        return add(path, GameRuleFactory.integer(category, defaultValue, min, max));
+            final String path,
+            final GameRuleCategory category,
+            final int defaultValue,
+            final int min,
+            final int max) {
+        return this.add(path, GameRuleFactory.integer(category, defaultValue, min, max));
     }
 
     /**
@@ -82,13 +90,13 @@ public final class GameRuleSet {
      *     the rule is already in the set (the registry refuses both)
      * @throws IllegalStateException if {@link #registerAll} already ran
      */
-    public synchronized <T> GameRule<T> add(String path, GameRule<T> rule) {
+    public synchronized <T> GameRule<T> add(final String path, final GameRule<T> rule) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(rule, "rule");
-        if (registered) {
+        if (this.registered) {
             throw new IllegalStateException(
                     "The "
-                            + namespace
+                            + this.namespace
                             + " game rules are already registered; "
                             + path
                             + " came too late");
@@ -96,20 +104,20 @@ public final class GameRuleSet {
         if (!Identifier.isValidPath(path)) {
             throw new IllegalArgumentException("Invalid game rule path: " + path);
         }
-        Identifier id = Identifier.fromNamespaceAndPath(namespace, path);
-        if (rules.containsKey(id)) {
+        final Identifier id = Identifier.fromNamespaceAndPath(this.namespace, path);
+        if (this.rules.containsKey(id)) {
             throw new IllegalArgumentException("Duplicate game rule id: " + id);
         }
-        if (rules.containsValue(rule)) {
+        if (this.rules.containsValue(rule)) {
             throw new IllegalArgumentException("The same rule cannot be added twice: " + id);
         }
-        rules.put(id, rule);
+        this.rules.put(id, rule);
         return rule;
     }
 
     /** The rules and their ids, in the order they were added. */
     public synchronized Map<Identifier, GameRule<?>> rules() {
-        return Collections.unmodifiableMap(new LinkedHashMap<>(rules));
+        return Collections.unmodifiableMap(new LinkedHashMap<>(this.rules));
     }
 
     /**
@@ -118,16 +126,16 @@ public final class GameRuleSet {
      *
      * @throws IllegalStateException if this already ran
      */
-    public void registerAll(BiConsumer<Identifier, GameRule<?>> registrar) {
+    public void registerAll(final BiConsumer<Identifier, GameRule<?>> registrar) {
         Objects.requireNonNull(registrar, "registrar");
-        List<Map.Entry<Identifier, GameRule<?>>> entries;
+        final List<Map.Entry<Identifier, GameRule<?>>> entries;
         synchronized (this) {
-            if (registered) {
+            if (this.registered) {
                 throw new IllegalStateException(
-                        "The " + namespace + " game rules are already registered");
+                        "The " + this.namespace + " game rules are already registered");
             }
-            registered = true;
-            entries = List.copyOf(rules.entrySet());
+            this.registered = true;
+            entries = List.copyOf(this.rules.entrySet());
         }
         for (Map.Entry<Identifier, GameRule<?>> entry : entries) {
             registrar.accept(entry.getKey(), entry.getValue());

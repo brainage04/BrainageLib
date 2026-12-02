@@ -41,10 +41,10 @@ public final class GameTestPlayer implements AutoCloseable {
     private boolean closed;
 
     private GameTestPlayer(
-            MinecraftServer server,
-            ServerPlayer player,
-            Connection connection,
-            EmbeddedChannel channel) {
+            final MinecraftServer server,
+            final ServerPlayer player,
+            final Connection connection,
+            final EmbeddedChannel channel) {
         this.server = server;
         this.player = player;
         this.connection = connection;
@@ -52,12 +52,12 @@ public final class GameTestPlayer implements AutoCloseable {
     }
 
     /** Joins a player with a random UUID and the given name. */
-    public static GameTestPlayer join(GameTestHelper helper, String name) {
+    public static GameTestPlayer join(final GameTestHelper helper, final String name) {
         return join(helper, new GameProfile(UUID.randomUUID(), name));
     }
 
     /** Joins a player with the given profile, in the GameTest's level. */
-    public static GameTestPlayer join(GameTestHelper helper, GameProfile profile) {
+    public static GameTestPlayer join(final GameTestHelper helper, final GameProfile profile) {
         return join(helper.getLevel(), profile);
     }
 
@@ -65,13 +65,13 @@ public final class GameTestPlayer implements AutoCloseable {
      * Joins a player with the given profile in {@code level}, for tests without a {@link
      * GameTestHelper}, such as a client GameTest that needs a second player on its server.
      */
-    public static GameTestPlayer join(ServerLevel level, GameProfile profile) {
-        MinecraftServer server = level.getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
-        ServerPlayer player =
+    public static GameTestPlayer join(final ServerLevel level, final GameProfile profile) {
+        final MinecraftServer server = level.getServer();
+        final CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        final ServerPlayer player =
                 new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        final EmbeddedChannel channel = new EmbeddedChannel(connection);
         try {
             server.getPlayerList().placeNewPlayer(connection, player, cookie);
         } catch (RuntimeException exception) {
@@ -87,32 +87,32 @@ public final class GameTestPlayer implements AutoCloseable {
      * that method is deprecated for removal and never removes the player). Close the result like
      * any other fixture.
      */
-    public static GameTestPlayer mock(GameTestHelper helper) {
+    public static GameTestPlayer mock(final GameTestHelper helper) {
         return mock(helper, GameType.CREATIVE);
     }
 
     /** Joins a mocked player in {@code gameMode}; see {@link #mock(GameTestHelper)}. */
-    public static GameTestPlayer mock(GameTestHelper helper, GameType gameMode) {
+    public static GameTestPlayer mock(final GameTestHelper helper, final GameType gameMode) {
         return join(helper, new GameProfile(UUID.randomUUID(), MOCK_PLAYER_NAME))
                 .gameMode(gameMode);
     }
 
     public ServerPlayer player() {
-        return player;
+        return this.player;
     }
 
     /** The server side of the player's in-memory connection. */
     public Connection connection() {
-        return connection;
+        return this.connection;
     }
 
     public EmbeddedChannel channel() {
-        return channel;
+        return this.channel;
     }
 
     /** Sets the game mode through the server, as {@code /gamemode} would. */
-    public GameTestPlayer gameMode(GameType gameMode) {
-        player.setGameMode(gameMode);
+    public GameTestPlayer gameMode(final GameType gameMode) {
+        this.player.setGameMode(gameMode);
         return this;
     }
 
@@ -121,68 +121,68 @@ public final class GameTestPlayer implements AutoCloseable {
      * interact.
      */
     public GameTestPlayer markLoaded() {
-        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        this.player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         return this;
     }
 
     /** Moves the player to the centre of the top of {@code relativePos} in the test structure. */
-    public GameTestPlayer moveTo(GameTestHelper helper, BlockPos relativePos) {
-        BlockPos position = helper.absolutePos(relativePos);
-        player.snapTo(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
+    public GameTestPlayer moveTo(final GameTestHelper helper, final BlockPos relativePos) {
+        final BlockPos position = helper.absolutePos(relativePos);
+        this.player.snapTo(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
         return this;
     }
 
     /** Runs {@code command} (without the leading slash) through the chat-command packet handler. */
-    public void command(String command) {
-        player.connection.handleChatCommand(new ServerboundChatCommandPacket(command));
+    public void command(final String command) {
+        this.player.connection.handleChatCommand(new ServerboundChatCommandPacket(command));
     }
 
     /** Every non-overlay system chat message the player has been sent so far, oldest first. */
     public List<Component> messages() {
-        drainOutbound();
-        return List.copyOf(messages);
+        this.drainOutbound();
+        return List.copyOf(this.messages);
     }
 
     /** The plain text of {@link #messages()}. */
     public List<String> messageTexts() {
-        return messages().stream().map(Component::getString).toList();
+        return this.messages().stream().map(Component::getString).toList();
     }
 
     /** Whether a message with exactly this plain text was sent. */
-    public boolean received(String text) {
-        return messageTexts().contains(text);
+    public boolean received(final String text) {
+        return this.messageTexts().contains(text);
     }
 
     /** Forgets the messages received so far. */
     public void clearMessages() {
-        drainOutbound();
-        messages.clear();
+        this.drainOutbound();
+        this.messages.clear();
     }
 
     @Override
     public void close() {
-        if (closed) {
+        if (this.closed) {
             return;
         }
-        closed = true;
+        this.closed = true;
         try {
-            if (server.getPlayerList().getPlayer(player.getUUID()) == player) {
-                server.getPlayerList().remove(player);
+            if (this.server.getPlayerList().getPlayer(this.player.getUUID()) == this.player) {
+                this.server.getPlayerList().remove(this.player);
             }
-            player.connection.disconnect(Component.literal("GameTest finished"));
+            this.player.connection.disconnect(Component.literal("GameTest finished"));
         } finally {
-            channel.finishAndReleaseAll();
+            this.channel.finishAndReleaseAll();
         }
     }
 
     private void drainOutbound() {
-        channel.runPendingTasks();
-        channel.flushOutbound();
+        this.channel.runPendingTasks();
+        this.channel.flushOutbound();
         Object outbound;
-        while ((outbound = channel.readOutbound()) != null) {
+        while ((outbound = this.channel.readOutbound()) != null) {
             if (outbound instanceof ClientboundSystemChatPacket(Component content, boolean overlay)
                     && !overlay) {
-                messages.add(content);
+                this.messages.add(content);
             }
             ReferenceCountUtil.release(outbound);
         }
