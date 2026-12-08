@@ -10,7 +10,7 @@
   "adaptive_sampling": true,
   "adaptive_threshold": 0.009999999776482582,
   "seed": 0,
-  "render_duration_seconds": 27.538647848996334,
+  "render_duration_seconds": 39.66131942399079,
   "resolution": [
     1024,
     1024
@@ -88,8 +88,8 @@
     "source_blend": "b948b5a03da4269ebed8e82246892e185ddf41b06f3421cf5d571b1f171099d1",
     "script": "98cb3abe061b5dc0dc604a2bbb1782497beebaef8a13ed67097cdc7ead65ce38",
     "entrypoint": "6a517f8d83e089ee2a6c8b49bb59e76769cb850339a5751a45a08d23ab0ae19e",
-    "blend": "5610721fcd6c1ff0a6b9781e2605a032f0c1a12d477d2e536a089035d1992986",
-    "png": "c7c3092727db19dadb2a53aa8fc05efeccba3a584f0432ab8959655986ca6b78"
+    "blend": "5e07973db48363d279e6f118bb04a2d20717866017de0a0745598c52d6f4af7d",
+    "png": "6acaa2a4006db2c4f7e8c401e7edc0713de4fa5d00f974399a41744156ecd248"
   },
   "png_opened": true,
   "decoded_pixel_standard_deviation": 0.30125296115875244
