@@ -55,7 +55,7 @@ workspaceDependencies {
 }
 ```
 
-In CI, pass `prepare_siblings: BrainageLib` to the MinecraftModConventions reusable workflows. They clone this repo into `../BrainageLib` and publish it to that local repo before building.
+In CI, set `ci_prepare_siblings=BrainageLib` in `gradle.properties`, which the MinecraftModConventions reusable workflows read. They clone this repo into `../BrainageLib` and publish it to that local repo before building.
 
 ## Loader platform
 

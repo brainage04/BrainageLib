@@ -4,7 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-/** Registers the GameTest rules the way DEVELOPMENT.md tells a Fabric mod to. */
+/** Registers the GameTest rules the way docs/API.md tells a Fabric mod to. */
 public final class BrainageLibGameTestRules implements ModInitializer {
     @Override
     public void onInitialize() {
