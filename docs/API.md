@@ -153,7 +153,7 @@ Brigadier merges the page's `/example` root with the mod's own `/example` root. 
 `io.github.brainage04.brainagelib.storage` holds the shared persistence pieces. Each mod keeps its own file format, validation and messages.
 
 - `AtomicFiles.writeString(path, text)` writes `<name>.tmp` next to the target and moves it over the target atomically, with a plain replacing move where the file system has no atomic move. A failed write deletes the temporary file and leaves the target unchanged.
-- `JsonFile<T>` reads and writes one JSON document. `load()` returns `Missing`, `Loaded(value)`, `Invalid(exception)` (not JSON, JSON `null`, or rejected by the decoder) or `IoError(exception)`; `lastLoad()` returns the most recent result. `save(value)` returns `SAVED`, `FAILED` or `KEPT_ORIGINAL`.
+- `JsonFile<T>` reads and writes one JSON document. `load()` returns `Missing`, `Loaded(value)`, `Invalid(exception)` (not JSON, JSON `null`, or rejected by the decoder) or `IoError(exception)`. `lastLoad()` returns the most recent result. `save(value)` returns `SAVED`, `FAILED` or `KEPT_ORIGINAL`.
 - `ConfigFile<T>` is a mod's own config: one document, one default value and the value in effect, without repeating the file setup.
 - `WorldPlayerStore<P>` keeps UUID-keyed player preferences in a world-folder file shaped `{"schemaVersion": N, "players": {"<uuid>": {...}}}`. Call `load(server)` when the server starts (a missing file is created empty) and `close()` when it stops.
 
@@ -169,7 +169,7 @@ private static final WorldPlayerStore<Preference> PLAYERS = WorldPlayerStore
 boolean saved = PLAYERS.save().saved();
 ```
 
-`ConfigFile<T>` takes the file, the Gson, the type and the default value; a missing file is created by saving the default value, so the default is the whole document. The mod changes the value and calls `save()`:
+`ConfigFile<T>` takes the file, the Gson, the type and the default value. A missing file is created by saving the default value, so the default is the whole document. The mod changes the value and calls `save()`:
 
 ```java
 private static ConfigFile<ExampleConfig> file;
@@ -202,8 +202,8 @@ Whenever the default becomes the value in effect (before the first load, and whe
 
 `save()` writes nothing and returns false in two cases, and the change then applies for the session only:
 
-- before the first `loadOrCreate()` or `reload()`, so an early save cannot replace the operator's file with the default;
-- after a load that failed, so a file the mod could not read is never overwritten.
+- Before the first `loadOrCreate()` or `reload()`, so an early save cannot replace the operator's file with the default.
+- After a load that failed, so a file the mod could not read is never overwritten.
 
 BrainageLib logs load problems, refused saves and write failures.
 
@@ -213,7 +213,7 @@ BrainageLib logs load problems, refused saves and write failures.
 
 - `allows(key, player)` is true for the key's owner and for every guest the owner granted.
 - `guests(key)` gives the key's guests, without the owner, as an unmodifiable copy.
-- `grant(key, players)` and `revoke(key, players)` return how many guests they added or removed. `grant` skips the owner and players already granted; a key whose last guest is revoked is removed.
+- `grant(key, players)` and `revoke(key, players)` return how many guests they added or removed. `grant` skips the owner and players already granted. A key whose last guest is revoked is removed.
 - `onChange` (a saved data's `setDirty`) runs only when a grant or revoke changed something.
 - The list does not save itself: `snapshot()` gives the saved data's codec every key with its guests, and `load(saved)` puts the decoded entries back without calling `onChange`. Keys without guests are never stored, and an owner listed as their own guest is left out.
 
@@ -254,7 +254,7 @@ modBus.addListener((RegisterEvent event) ->
         event.register(Registries.GAME_RULE, helper -> RULES.registerAll(helper::register)));
 ```
 
-- `bool(path, category, default)` is a true/false rule; `/gamerule` returns 1 for true and 0 for false.
+- `bool(path, category, default)` is a true/false rule. `/gamerule` returns 1 for true and 0 for false.
 - `integer(path, category, default, min)` and `integer(path, category, default, min, max)` accept whole numbers in the range, both ends included, and `/gamerule` returns the value. A default outside the range, or `min` above `max`, throws `IllegalArgumentException` when the rule is built.
 - `add(path, rule)` adds a rule built elsewhere, for example with `GameRuleFactory`, which builds the same rules without an id.
 - Each rule's id is `<namespace>:<path>`. A path or rule added twice throws `IllegalArgumentException`.
@@ -266,25 +266,25 @@ A rule's name and description in the edit-game-rules screen come from the transl
 
 `io.github.brainage04.brainagelib.drops` sends drops and experience to the player responsible for them, for every mod that installs a policy. BrainageLib's own mixins open a capture scope for:
 
-- a block a player breaks (`ServerPlayerGameMode.destroyBlock`, and `Block.dropResources` with a player as breaker for mods that call `playerDestroy` or `Level.destroyBlock` themselves), including a broken container's contents and the block's experience;
-- a mob's death loot and experience, for the player vanilla credits with the kill, which is what
+- A block a player breaks (`ServerPlayerGameMode.destroyBlock`, and `Block.dropResources` with a player as breaker for mods that call `playerDestroy` or `Level.destroyBlock` themselves), including a broken container's contents and the block's experience.
+- A mob's death loot and experience, for the player vanilla credits with the kill, which is what
   `LivingEntity#getKillCredit()` returns: the player who hurt it within the game's 100-tick memory
   (melee, an owned projectile, potion or firework, thorns from armour they wear, a tamed wolf, TNT
   they lit). A hit inside the 100 ticks keeps the credit for a death from anything else, such as a
-  fall, lava, the void or another mob's blow; once the game has forgotten the hit, or credits a
+  fall, lava, the void or another mob's blow. Once the game has forgotten the hit, or credits a
   mob instead, the loot and experience stay in the world. A killed player's own drops always stay
-  in the world;
-- the drops of an item frame, glow item frame, painting, cushion or armour stand a player breaks:
+  in the world.
+- The drops of an item frame, glow item frame, painting, cushion or armour stand a player breaks:
   the decoration's own item and the item it held, or the stand and its equipment. A blast the
   player caused counts too, through the player the blast names. A blast that names nobody (a
   creeper's), a fire and a decoration that lost its support leave the drops in the world, and a
-  creative break drops nothing at all;
-- a boat, raft or minecart a player breaks, with a chest boat's, chest minecart's or hopper
-  minecart's contents. A furnace or TNT minecart has nothing else to hand over; a damage source
+  creative break drops nothing at all.
+- A boat, raft or minecart a player breaks, with a chest boat's, chest minecart's or hopper
+  minecart's contents. A furnace or TNT minecart has nothing else to hand over. A damage source
   that names no player (lava, a fire, a mob) leaves the item and contents in the world, and a
-  creative break discards the vehicle the way it always did;
-- the block drops of an explosion a player caused: lit TNT and its chain, an owned projectile or fireball, a crystal the player hit, and a bed or respawn anchor the player used where it explodes (vanilla names nobody there; the click is credited around the call, so damage, knockback and kill credit stay vanilla's);
-- the blocks that break a tick after their support goes: sugar cane, cactus, bamboo, kelp, twisting
+  creative break discards the vehicle the way it always did.
+- The block drops of an explosion a player caused: lit TNT and its chain, an owned projectile or fireball, a crystal the player hit, and a bed or respawn anchor the player used where it explodes (vanilla names nobody there. The click is credited around the call, so damage, knockback and kill credit stay vanilla's).
+- The blocks that break a tick after their support goes: sugar cane, cactus, bamboo, kelp, twisting
   and weeping vines, chorus plants, big dripleaf stems and scaffolding. Their `updateShape`
   schedules a tick and their `tick` then calls `level.destroyBlock(pos, true)` with no breaker
   (`SugarCaneBlock.java:37-38,74-75`, `CactusBlock.java:41-42,98-99`,
@@ -295,9 +295,9 @@ A rule's name and description in the edit-game-rules screen come from the transl
   survive, and a `Level.destroyBlock` with no breaker at that position runs inside the player's
   scope, so a whole column or chorus tree carries the player up. A support the game removes with no
   player behind it, and a creative player's break, record nothing, so those drops stay in the
-  world;
-- the ender dragon's death-animation experience, for its killer;
-- a decaying leaf of a tree a player felled: every log a player breaks is recorded by BrainageLib itself, and a mod that breaks more logs for a player (a whole tree at once) calls `LeafOwners.felled(player, level, logs)` with those; the record covers the leaves those logs held up (vanilla's six leaf steps, loaded chunks only) for one minute, is kept whatever the policies say (they decide where the drops go when the leaf decays), and is forgotten when the server stops.
+  world.
+- The ender dragon's death-animation experience, for its killer.
+- A decaying leaf of a tree a player felled: every log a player breaks is recorded by BrainageLib itself, and a mod that breaks more logs for a player (a whole tree at once) calls `LeafOwners.felled(player, level, logs)` with those. The record covers the leaves those logs held up (vanilla's six leaf steps, loaded chunks only) for one minute, is kept whatever the policies say (they decide where the drops go when the leaf decays), and is forgotten when the server stops.
 
 Inside a scope, an item entity or experience about to spawn goes to the player instead. What fits goes into the inventory (with the `picked_up` statistic), the rest is moved to the player's feet. Experience repairs Mending items first. A dead player, or one in another dimension, gets nothing.
 
@@ -344,7 +344,7 @@ NameLookup.of(server, "Example Mod name lookup", LOGGER)
 
 `of(server, threadName, logger)` gives the server's one lookup, so every mod on it shares one share of Mojang's limit: 100 requests per 2 minutes, half of Mojang's 200 per IP, charged on the lookup thread just before the request. The first caller's thread name and logger are the ones used. `lookup` answers on the server thread, except a name that cannot be a player name, which is answered `NOT_FOUND` at once on the calling thread without a request. A `FOUND` answer older than 30 s arrives as `STALE` with the profile, so the command can cache the name and ask the player to run it again. `install(server, lookup)` and `reset(server)` replace the server's lookup, which is how a GameTest stubs Mojang.
 
-`io.github.brainage04.brainagelib.lookup.CommandRateLimit` bounds how often one player may use a command: once a second, 20 a minute, 400 an hour. `of(server)` is the server's main allowance; `of(server, name)` is a further one kept apart from it, for a command that also prints a candidate list, so the list cannot spend the click its own buttons need. The name is shared by every mod on the server, so prefix it with the mod id (`"example listing"`); a blank name is refused. `refuse(player)` returns the wait in nanoseconds, or zero when the use is allowed and counted, and `describe(nanos)` words it for a message. A refused use is not counted. `clear()` forgets one allowance's uses and `clearAll(server)` every allowance of a server; both are for tests, since a reload must not hand a player a fresh allowance.
+`io.github.brainage04.brainagelib.lookup.CommandRateLimit` bounds how often one player may use a command: once a second, 20 a minute, 400 an hour. `of(server)` is the server's main allowance. `of(server, name)` is a further one kept apart from it, for a command that also prints a candidate list, so the list cannot spend the click its own buttons need. The name is shared by every mod on the server, so prefix it with the mod id (`"example listing"`). A blank name is refused. `refuse(player)` returns the wait in nanoseconds, or zero when the use is allowed and counted, and `describe(nanos)` words it for a message. A refused use is not counted. `clear()` forgets one allowance's uses and `clearAll(server)` every allowance of a server. Both are for tests, since a reload must not hand a player a fresh allowance.
 
 ```java
 long wait = CommandRateLimit.of(server).refuse(player.getUUID());
@@ -376,5 +376,5 @@ Add both lines to the Fabric and the NeoForge project. `productionRuntimeMods` o
 
 - `GameTestPlayer.join(helper, name)` joins a real player through `PlayerList.placeNewPlayer` with a server packet listener on an in-memory connection. `command("...")` runs a command through the chat-command packet, `messages()`/`messageTexts()`/`received(text)` return the system chat messages the client was sent, and `gameMode`, `markLoaded` and `moveTo` set the player up. Use it with try-with-resources: `close()` removes the player, disconnects the listener and releases the channel.
 - `GameTestPlayer.join(level, profile)` joins the same kind of player in a given `ServerLevel`, for tests without a `GameTestHelper`, such as a client GameTest that needs a second player.
-- `GameTestPlayer.mock(helper)` and `mock(helper, gameMode)` join a mocked player in creative mode with the name `test-mock-player`, the supported replacement for `GameTestHelper.makeMockServerPlayerInLevel()`; close it like any other fixture.
-- `CapturedCommandOutput` is a command source that keeps every message; `source(server)` gives a server command source that reports to it.
+- `GameTestPlayer.mock(helper)` and `mock(helper, gameMode)` join a mocked player in creative mode with the name `test-mock-player`, the supported replacement for `GameTestHelper.makeMockServerPlayerInLevel()`. Close it like any other fixture.
+- `CapturedCommandOutput` is a command source that keeps every message. `source(server)` gives a server command source that reports to it.
