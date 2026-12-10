@@ -181,7 +181,7 @@ public final class BrainageLibNeoForgeGameTests {
                     Identifier.fromNamespaceAndPath(BrainageLib.MOD_ID, testFunction.id()),
                     testFunction::function);
         }
-        // The registration docs/API.md tells a NeoForge mod to use.
+        // The registration DEVELOPMENT.md tells a NeoForge mod to use.
         event.register(
                 Registries.GAME_RULE,
                 helper -> GameRuleSetGameTests.RULES.registerAll(helper::register));
