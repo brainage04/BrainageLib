@@ -3,5 +3,6 @@
     "library"
   ],
   "client_side": "required",
-  "server_side": "required"
+  "server_side": "required",
+  "wiki_url": "https://github.com/brainage04/BrainageLib#readme"
 }
