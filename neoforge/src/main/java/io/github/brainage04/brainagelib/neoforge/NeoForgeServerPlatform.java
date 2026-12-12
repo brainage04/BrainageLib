@@ -18,7 +18,6 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link IServerPlatform} on NeoForge, registered as a service in {@code META-INF/services}. */
 public final class NeoForgeServerPlatform implements IServerPlatform {
     private final IEventBus bus;
     private final List<Consumer<MinecraftServer>> stoppingListeners = new CopyOnWriteArrayList<>();
@@ -52,14 +51,9 @@ public final class NeoForgeServerPlatform implements IServerPlatform {
                                 event.getCommandSelection()));
     }
 
-    // Not ServerStartingEvent: NeoForge posts it after initServer has loaded the levels
-    // (ServerLifecycleHooks.handleServerStarting, called after loadLevel, which is at
-    // dec/server-26.3 DedicatedServer.java:245 and GameTestServer.java:179, dec/client-26.3
-    // IntegratedServer.java:103). Fabric's SERVER_STARTING runs before initServer
-    // (fabric-lifecycle-events-v1 4.1.9 MinecraftServerMixin.beforeSetupServer); the about-to-start
-    // event is the one that also comes before loadLevel.
     @Override
     public void onServerStarting(final Consumer<MinecraftServer> listener) {
+        // ServerAboutToStartEvent runs before initServer loads levels (DedicatedServer.java:245).
         this.bus.addListener((ServerAboutToStartEvent event) -> listener.accept(event.getServer()));
     }
 
@@ -78,17 +72,8 @@ public final class NeoForgeServerPlatform implements IServerPlatform {
                 });
     }
 
-    /**
-     * Called by BrainageLib's NeoForge mixin at the head of {@code MinecraftServer.stopServer};
-     * mods must not call it. Runs the stopping listeners unless {@code ServerStoppingEvent} already
-     * ran them for this server.
-     */
+    // NeoForge skips ServerStoppingEvent on crash (MinecraftServer.java.patch:78).
     public void beforeStopServer(final MinecraftServer server) {
-        // NeoForge posts ServerStoppingEvent only when the tick loop ends normally (userdev
-        // 26.3.0.99 MinecraftServer.java.patch:78, inside runServer's try), not after a crash or a
-        // failed start. Fabric's SERVER_STOPPING runs at the head of stopServer
-        // (fabric-lifecycle-events-v1 4.1.9 MinecraftServerMixin.beforeShutdownServer), which
-        // runServer's finally reaches on every path.
         if (this.stoppingPostedFor != server) {
             for (Consumer<MinecraftServer> listener : this.stoppingListeners) {
                 runStoppingListener(listener, server);
@@ -97,11 +82,7 @@ public final class NeoForgeServerPlatform implements IServerPlatform {
         this.stoppingPostedFor = null;
     }
 
-    // An exception that got out would skip the listeners after it: the bus rethrows it, which
-    // turns a normal stop into a crash, and at the head of stopServer it would also skip saving
-    // the levels and unlocking the world (dec/server-26.3 MinecraftServer.java:620-675). Exception
-    // rather than RuntimeException, because a Kotlin listener or @SneakyThrows can throw a checked
-    // one through the Consumer.
+    // Catch Exception so stopServer still saves levels (MinecraftServer.java:620-675).
     private static void runStoppingListener(
             final Consumer<MinecraftServer> listener, final MinecraftServer server) {
         try {

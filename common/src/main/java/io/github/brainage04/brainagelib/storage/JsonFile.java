@@ -15,19 +15,6 @@ import java.nio.file.Path;
 import java.util.Objects;
 import org.slf4j.Logger;
 
-/**
- * One JSON document on disk with an explicit load result and an explicit rule for what a failed
- * load means for later saves.
- *
- * <p>With the default {@link EnumFailedLoadPolicy#KEEP_ORIGINAL}, a file that could not be read or
- * decoded (malformed, rejected by the decoder, for example a newer schema, or unreadable) is never
- * overwritten: {@link #save} returns {@link EnumSaveResult#KEPT_ORIGINAL} until a later {@link
- * #load} succeeds or finds the file missing. Callers keep changes in memory for the session and
- * tell the player or console that they were not saved.
- *
- * <p>Saves go through {@link AtomicFiles}. Load and save problems are logged here; callers report
- * them to players. Instances are thread-safe.
- */
 public final class JsonFile<T> {
     private final Path path;
     private final Gson gson;
@@ -66,11 +53,6 @@ public final class JsonFile<T> {
         return this.path;
     }
 
-    /**
-     * Reads and decodes the file. A file that does not exist is {@link ILoadResult.Missing}; a
-     * document that is not JSON, is JSON {@code null}, or is rejected by the decoder is {@link
-     * ILoadResult.Invalid}.
-     */
     public synchronized ILoadResult<T> load() {
         ILoadResult<T> result;
         if (Files.notExists(this.path)) {
@@ -89,7 +71,6 @@ public final class JsonFile<T> {
             } catch (IOException exception) {
                 result = new ILoadResult.IoError<>(exception);
             } catch (JsonIOException exception) {
-                // Gson wraps read failures, for example a directory where the file should be.
                 result =
                         new ILoadResult.IoError<>(
                                 exception.getCause() instanceof IOException cause
@@ -98,7 +79,6 @@ public final class JsonFile<T> {
             } catch (JsonParseException exception) {
                 result = new ILoadResult.Invalid<>(exception);
             } catch (IllegalStateException | UnsupportedOperationException exception) {
-                // Thrown by Gson's JsonElement accessors when a decoder meets the wrong shape.
                 result =
                         new ILoadResult.Invalid<>(
                                 new JsonParseException(exception.getMessage(), exception));
@@ -119,25 +99,16 @@ public final class JsonFile<T> {
         return result;
     }
 
-    /** The result of the most recent {@link #load}, or null when the file was never loaded. */
     public synchronized ILoadResult<T> lastLoad() {
         return this.lastLoad;
     }
 
-    /**
-     * Whether {@link #save} would write the file, given the most recent load and the failed-load
-     * policy.
-     */
     private synchronized boolean savesAllowed() {
         return this.failedLoadPolicy == EnumFailedLoadPolicy.ALLOW_OVERWRITE
                 || this.lastLoad == null
                 || !this.lastLoad.failed();
     }
 
-    /**
-     * Writes {@code value} with this file's Gson, unless the failed-load policy keeps the original
-     * file.
-     */
     public synchronized EnumSaveResult save(final T value) {
         Objects.requireNonNull(value, "value");
         if (!this.savesAllowed()) {
@@ -167,25 +138,14 @@ public final class JsonFile<T> {
         return this.gson.fromJson(document, this.type);
     }
 
-    /** What a failed load means for later saves. */
     public enum EnumFailedLoadPolicy {
-        /**
-         * Never overwrite a file that failed to load; saves return {@link
-         * EnumSaveResult#KEPT_ORIGINAL}. The default.
-         */
         KEEP_ORIGINAL,
-        /** Let the next save replace a file that failed to load. */
         ALLOW_OVERWRITE
     }
 
     public enum EnumSaveResult {
         SAVED,
-        /**
-         * Not written because the file failed to load and the policy keeps it; the change applies
-         * in memory only.
-         */
         KEPT_ORIGINAL,
-        /** Writing failed; the previous file is unchanged. */
         FAILED;
 
         public boolean saved() {
@@ -193,22 +153,16 @@ public final class JsonFile<T> {
         }
     }
 
-    /**
-     * Turns the parsed document into a value; throw {@link JsonParseException} to reject it as
-     * invalid.
-     */
     @FunctionalInterface
     public interface IDecoder<T> {
         T decode(JsonElement document) throws JsonParseException;
     }
 
     public sealed interface ILoadResult<T> {
-        /** Whether the file exists but could not be read or decoded. */
         default boolean failed() {
             return this instanceof Invalid<T> || this instanceof IoError<T>;
         }
 
-        /** The failure, or null when the load did not fail. */
         default Exception cause() {
             return switch (this) {
                 case Invalid<T> invalid -> invalid.exception();
@@ -221,10 +175,6 @@ public final class JsonFile<T> {
 
         record Loaded<T>(T value) implements ILoadResult<T> {}
 
-        /**
-         * Not JSON, JSON {@code null}, or rejected by the decoder (for example an unsupported
-         * schema version).
-         */
         record Invalid<T>(JsonParseException exception) implements ILoadResult<T> {}
 
         record IoError<T>(IOException exception) implements ILoadResult<T> {}
@@ -246,7 +196,6 @@ public final class JsonFile<T> {
             this.type = Objects.requireNonNull(type, "type");
         }
 
-        /** Replaces plain Gson decoding, for validation, normalisation or migration. */
         public Builder<T> decoder(final IDecoder<T> decoder) {
             this.decoder = Objects.requireNonNull(decoder, "decoder");
             return this;
@@ -257,10 +206,6 @@ public final class JsonFile<T> {
             return this;
         }
 
-        /**
-         * Names the file in log messages, for example "Telekinesis player settings". Defaults to
-         * the file name.
-         */
         public Builder<T> description(final String description) {
             this.description = Objects.requireNonNull(description, "description");
             return this;
@@ -271,7 +216,6 @@ public final class JsonFile<T> {
             return this;
         }
 
-        /** Ends every saved document with a line break. */
         Builder<T> trailingNewline() {
             this.trailingNewline = true;
             return this;

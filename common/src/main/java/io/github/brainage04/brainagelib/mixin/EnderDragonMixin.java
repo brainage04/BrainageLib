@@ -14,10 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/// The ender dragon releases its experience during its 200-tick death animation, long after the
-/// 100-tick kill credit has expired, so the killer is recorded on the first death tick and resolved
-/// again for each award. The record is not saved: a dragon whose death animation spans a server
-/// restart drops the rest in the world.
+// Dragon XP drops over 200 death ticks, past the 100-tick kill credit window.
 @Mixin(EnderDragon.class)
 public abstract class EnderDragonMixin {
     @Unique private UUID brainagelib$killer;

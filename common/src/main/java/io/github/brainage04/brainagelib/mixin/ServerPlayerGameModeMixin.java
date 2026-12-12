@@ -15,9 +15,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/// A player's block break: its drops go to the player inside a capture scope, a log they break
-/// hands the leaves it held up to them ({@link LeafOwners}), and the blocks that break a tick after
-/// their support goes pay them too ({@link SupportTicks}), whatever their mods' switches say.
 @Mixin(ServerPlayerGameMode.class)
 public abstract class ServerPlayerGameModeMixin {
     @Shadow @Final protected ServerPlayer player;

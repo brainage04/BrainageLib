@@ -16,10 +16,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 
-/**
- * Which players have seen the combined first-join notice, per world. A file that fails to load is
- * never overwritten (see {@link JsonFile}); notices then go out once per session.
- */
 public final class FirstJoinHelpState {
     private static final int SCHEMA_VERSION = 1;
     private static final String FILE_NAME = "brainagelib-first-join-help.json";

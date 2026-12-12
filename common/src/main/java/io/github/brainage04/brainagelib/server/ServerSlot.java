@@ -2,7 +2,6 @@ package io.github.brainage04.brainagelib.server;
 
 import org.jetbrains.annotations.Nullable;
 
-/** The one running server of {@link CurrentServer}, generic so that it can be tested alone. */
 final class ServerSlot<S> {
     private volatile @Nullable S server;
 

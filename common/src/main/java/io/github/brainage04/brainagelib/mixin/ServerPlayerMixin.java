@@ -11,8 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
-    /// A player's death drops belong to nobody: the scope for nobody keeps any outer scope (a block
-    /// break or kill that caused this death) from handing the inventory to another player.
+    // Null capture scope keeps outer block/kill scopes from capturing player death drops.
     @WrapOperation(
             method = "die",
             at =

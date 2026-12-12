@@ -13,11 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ArmorStand.class)
 public abstract class ArmorStandMixin {
-    /// An armour stand has no death loot of its own: the punch that breaks it drops the stand and
-    /// its equipment from `brokenByPlayer`, and a blast that breaks it drops the equipment from
-    /// `brokenByAnything`, neither of which goes through `die`. Both are wrapped, so a player who
-    /// breaks a stand gets its drops and equipment. A fire names no player, and a creative break
-    /// drops nothing at all.
     @WrapOperation(
             method = "hurtServer",
             at =

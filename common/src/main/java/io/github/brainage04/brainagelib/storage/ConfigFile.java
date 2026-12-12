@@ -6,21 +6,6 @@ import java.nio.file.Path;
 import java.util.Objects;
 import org.slf4j.Logger;
 
-/**
- * One JSON config document with a default value and the value currently in effect.
- *
- * <p>{@link #loadOrCreate} replaces the value when the document loads and writes the default
- * document when the file is missing; {@link #reload} replaces it only when the document loads, so a
- * deleted file stays deleted. A file that failed to load keeps the value and is never overwritten
- * (see {@link JsonFile}); changes then apply for the session only. {@link #save} writes nothing
- * before the first load, so it cannot replace an existing file with the default.
- *
- * <p>The value is the whole document: a missing file is created by saving the default value, so a
- * config is a type that Gson reads and writes as the file's content. Whenever the default becomes
- * the value in effect, the value is a fresh copy of it made by writing and reading it with the
- * Gson, so changing the value never changes the default. Saved files end with a line break.
- * Instances are thread-safe.
- */
 public final class ConfigFile<T> {
     private final JsonFile<T> file;
     private final Gson gson;
@@ -46,27 +31,15 @@ public final class ConfigFile<T> {
         this.value = this.copyOfDefault();
     }
 
-    /**
-     * @param path the file to read and write
-     * @param gson the Gson used for the document
-     * @param type the value type, which is the whole document
-     * @param defaultValue the document a missing file is created with; a copy of it is the value in
-     *     effect before a load
-     */
     public static <T> Builder<T> builder(
             final Path path, final Gson gson, final Class<T> type, final T defaultValue) {
         return new Builder<>(path, gson, type, defaultValue);
     }
 
-    /** The value in effect: the loaded one, or a copy of the default. */
     public synchronized T value() {
         return this.value;
     }
 
-    /**
-     * Loads the document, replacing the value when it loads, and creates it from the default value
-     * when it is missing. The default write's failure is logged, not reported.
-     */
     public synchronized JsonFile.ILoadResult<T> loadOrCreate() {
         final JsonFile.ILoadResult<T> result = this.file.load();
         switch (result) {
@@ -80,7 +53,6 @@ public final class ConfigFile<T> {
         return result;
     }
 
-    /** Loads the document, replacing the value when it loads. */
     public synchronized boolean reload() {
         if (this.file.load() instanceof JsonFile.ILoadResult.Loaded<T>(T loaded)) {
             this.value = loaded;
@@ -89,10 +61,6 @@ public final class ConfigFile<T> {
         return false;
     }
 
-    /**
-     * Writes the value; the result is {@link JsonFile#save}'s. Before the first {@link
-     * #loadOrCreate} or {@link #reload} it writes nothing and returns false.
-     */
     public synchronized boolean save() {
         if (this.file.lastLoad() == null) {
             this.logger.warn(
@@ -124,13 +92,11 @@ public final class ConfigFile<T> {
             this.defaultValue = Objects.requireNonNull(defaultValue, "defaultValue");
         }
 
-        /** Replaces plain Gson decoding, for validation, normalisation or migration. */
         public Builder<T> decoder(final JsonFile.IDecoder<T> decoder) {
             this.decoder = Objects.requireNonNull(decoder, "decoder");
             return this;
         }
 
-        /** Names the file in log messages, for example "Example configuration". */
         public Builder<T> description(final String description) {
             this.description = Objects.requireNonNull(description, "description");
             return this;

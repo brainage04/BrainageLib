@@ -13,10 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/// A bed used where beds explode passes no entity and a position-only damage source to its
-/// explosion, so nothing in it names the player who clicked. The click is credited around the call
-/// instead ({@link DropCapture#credited}), which leaves the explosion itself, its damage, knockback
-/// and kill credit exactly the game's.
 @Mixin(AbstractBedBlock.class)
 public abstract class AbstractBedBlockMixin {
     @WrapOperation(

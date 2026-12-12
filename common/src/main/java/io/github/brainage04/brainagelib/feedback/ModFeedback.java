@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundSource;
 import org.jetbrains.annotations.Nullable;
 
 public final class ModFeedback {
-    /** What {@link #requirePlayer} sends to a command source that is not a player. */
     public static final String PLAYERS_ONLY_MESSAGE = "This command can only be used by players!";
 
     private static final float CLICK_VOLUME = 0.7F;
@@ -103,11 +102,6 @@ public final class ModFeedback {
                         0L));
     }
 
-    /**
-     * The player who ran {@code source}'s command, or null after asking them to use it as a player;
-     * a player also hears the click sound. Commands that bind a {@link ServerPlayer} start with
-     * this instead of repeating the check and the sound.
-     */
     public @Nullable ServerPlayer requirePlayer(final CommandSourceStack source) {
         Objects.requireNonNull(source, "source");
         final ServerPlayer player = source.getPlayer();

@@ -19,10 +19,6 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(Block.class)
 public abstract class BlockMixin {
-    /// A block broken for a player outside `ServerPlayerGameMode.destroyBlock`: a mod that calls
-    /// `playerDestroy` itself, or breaks blocks with `Level.destroyBlock` naming the player. Inside
-    /// a block break this is the same player's scope again, and the blocks that break a tick after
-    /// their support goes are theirs too ({@link SupportTicks}).
     @WrapMethod(
             method =
                     "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;"
@@ -48,8 +44,6 @@ public abstract class BlockMixin {
         }
     }
 
-    /// The entity-less overload a leaf decays through: a leaf of a tree a player felled ({@link
-    /// LeafOwners}) drops for that player.
     @WrapMethod(
             method =
                     "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;"

@@ -9,13 +9,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import org.spongepowered.asm.mixin.Mixin;
 
-/// Every vehicle a player breaks: boats and rafts, plain and chest variants, and every minecart.
-/// The whole break runs inside `hurtServer`, which spawns the vehicle's own item (`destroy`) and,
-/// for a chest boat, chest minecart or hopper minecart, the contents
-/// (`ContainerEntity.chestVehicleDestroyed`), so one scope covers both. A furnace or TNT minecart
-/// has no contents to hand over. The damage source names the player for a punch, their arrow or a
-/// blast they caused; a fire or lava names nobody, and a creative player's break discards the
-/// vehicle the way it always does, so both leave the drops in the world.
 @Mixin(VehicleEntity.class)
 public abstract class VehicleEntityMixin {
     @WrapMethod(method = "hurtServer")

@@ -12,24 +12,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * The blocks connected to one block, as a vein miner or a tree feller finds them: a breadth-first
- * walk from the block through its neighbours that {@code member} accepts, nearest first. The walk
- * visits the neighbours of each block in one fixed order (x, then y, then z offsets, each from -1
- * to 1), so the same world always gives the same blocks in the same order, and a limit cuts the
- * same far end off.
- */
 public final class ConnectedBlocks {
-    /** Which neighbours of a block count as connected to it. */
     public enum EnumAdjacency {
-        /** The six blocks sharing a face. */
         FACES,
-        /** The six sharing a face and the twelve sharing an edge. */
         FACES_EDGES,
-        /** All 26 blocks around it, corners included. */
         FACES_EDGES_CORNERS;
 
-        /** Whether the block at this offset (not 0, 0, 0) is a neighbour. */
         public boolean includes(final int dx, final int dy, final int dz) {
             final int axes = (dx == 0 ? 0 : 1) + (dy == 0 ? 0 : 1) + (dz == 0 ? 0 : 1);
             return switch (this) {
@@ -42,12 +30,6 @@ public final class ConnectedBlocks {
 
     private ConnectedBlocks() {}
 
-    /**
-     * Up to {@code limit} positions connected to {@code origin} through positions {@code member}
-     * accepts, nearest first, {@code origin} itself left out. {@code member} is asked about each
-     * position at most once and reads the world itself, so it decides whether a chunk may be
-     * loaded; {@link #loaded} reads loaded chunks only.
-     */
     public static List<BlockPos> find(
             final BlockPos origin,
             final int limit,
@@ -85,13 +67,7 @@ public final class ConnectedBlocks {
         return found;
     }
 
-    /**
-     * A {@link #find} member that accepts a position whose block {@code state} accepts, read only
-     * from a chunk already loaded: a position in a chunk that is not, or outside the build height,
-     * is no member, and no chunk is loaded for it. It remembers the last chunk it read, so use it
-     * for one walk only. Call it on the server thread: getChunkNow returns null elsewhere
-     * (ServerChunkCache.java:176-178), so the walk would find nothing.
-     */
+    // Server thread only: getChunkNow returns null off-thread (ServerChunkCache.java:176-178).
     public static Predicate<BlockPos> loaded(
             final ServerLevel level, final Predicate<BlockState> state) {
         return new Predicate<>() {

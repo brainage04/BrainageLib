@@ -11,9 +11,6 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/// The punch that pops the item out of an item frame before the frame itself breaks drops it
-/// straight through the frame's private `dropItem`, which the frame break's own scope in
-/// `BlockAttachedEntityMixin` never sees.
 @Mixin(ItemFrame.class)
 public abstract class ItemFrameMixin {
     @WrapOperation(

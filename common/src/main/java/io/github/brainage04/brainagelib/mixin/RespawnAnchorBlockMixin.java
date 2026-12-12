@@ -13,9 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/// A charged respawn anchor used where anchors do not work explodes with no entity and a
-/// position-only damage source, like a bed ({@link AbstractBedBlockMixin}); the click is credited
-/// around the call the same way.
 @Mixin(RespawnAnchorBlock.class)
 public abstract class RespawnAnchorBlockMixin {
     @WrapOperation(

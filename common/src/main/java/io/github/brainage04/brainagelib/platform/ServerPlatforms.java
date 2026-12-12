@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
 
-/** Finds the {@link IServerPlatform} BrainageLib's loader module registers as a service. */
 final class ServerPlatforms {
     static final IServerPlatform INSTANCE =
             single(

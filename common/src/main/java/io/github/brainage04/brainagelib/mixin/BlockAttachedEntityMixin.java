@@ -11,10 +11,6 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/// Covers the hanging decorations a player breaks: item frames (their own item and the item they
-/// hold), glow item frames, paintings and cushions, which all drop through `dropItem`. The other
-/// callers of `dropItem` pass no cause (a decoration that lost its support, or one a piston moved
-/// away), and a blast names the player only when they caused it.
 @Mixin(BlockAttachedEntity.class)
 public abstract class BlockAttachedEntityMixin {
     @WrapOperation(

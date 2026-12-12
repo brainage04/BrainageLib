@@ -12,10 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
-    /// Wraps the call in `die` rather than the method, so overrides that drop items before calling
-    /// super (a fox's held item) are covered. On NeoForge the drops pass `LivingDropsEvent` and are
-    /// spawned inside the call too. `ServerPlayer.die` does not call this method;
-    /// `ServerPlayerMixin` covers players.
+    // Wrap dropAllDeathLoot inside die to cover overrides before super.
     @WrapOperation(
             method = "die",
             at =

@@ -10,7 +10,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 
-/** {@link IServerPlatform} on Fabric, registered as a service in {@code META-INF/services}. */
 public final class FabricServerPlatform implements IServerPlatform {
     @Override
     public String loaderName() {
@@ -41,11 +40,7 @@ public final class FabricServerPlatform implements IServerPlatform {
 
     @Override
     public void onServerStopping(final Consumer<MinecraftServer> listener) {
-        // SERVER_STOPPING runs at the head of stopServer, and its invoker does not catch, so an
-        // exception that got out would skip the listeners after it, saving the levels and unlocking
-        // the world (fabric-lifecycle-events-v1 4.1.9 MinecraftServerMixin.beforeShutdownServer,
-        // dec/server-26.3 MinecraftServer.java:620-675). Exception rather than RuntimeException,
-        // because a Kotlin listener or @SneakyThrows can throw a checked one through the Consumer.
+        // Catch Exception so SERVER_STOPPING still runs stopServer (MinecraftServer.java:620-675).
         ServerLifecycleEvents.SERVER_STOPPING.register(
                 server -> {
                     try {

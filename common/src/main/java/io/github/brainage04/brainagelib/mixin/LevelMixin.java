@@ -14,14 +14,6 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(Level.class)
 public abstract class LevelMixin {
-    /// A block destroyed with no breaker at a position whose tick a player's break scheduled: the
-    /// blocks that break a tick after their support goes ({@link SupportTicks}) pay the player who
-    /// took the support away. The scope covers the whole call, including the `setBlock` that
-    /// schedules the next block's tick, so a whole column or chorus tree carries the player up.
-    ///
-    /// <p>Only a destroy that actually happens is paid: the record is read here, not at the tick,
-    /// so a scheduled tick that falls or re-places its block instead of destroying it spends
-    /// nothing.
     @WrapMethod(
             method =
                     "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z")

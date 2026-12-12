@@ -20,16 +20,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.GameType;
 
-/**
- * A real player joined to a GameTest server through {@code PlayerList.placeNewPlayer}, with a
- * server-side packet listener on an in-memory connection. Commands go through the real chat-command
- * packet handler and every clientbound packet is kept, so tests see exactly what a client would
- * receive.
- *
- * <p>Close it (try-with-resources) when the test ends: closing removes the player from the server,
- * disconnects the listener and releases the channel. This class is test support only and is never
- * part of a mod's runtime JAR.
- */
 public final class GameTestPlayer implements AutoCloseable {
     private static final String MOCK_PLAYER_NAME = "test-mock-player";
 
@@ -51,20 +41,14 @@ public final class GameTestPlayer implements AutoCloseable {
         this.channel = channel;
     }
 
-    /** Joins a player with a random UUID and the given name. */
     public static GameTestPlayer join(final GameTestHelper helper, final String name) {
         return join(helper, new GameProfile(UUID.randomUUID(), name));
     }
 
-    /** Joins a player with the given profile, in the GameTest's level. */
     public static GameTestPlayer join(final GameTestHelper helper, final GameProfile profile) {
         return join(helper.getLevel(), profile);
     }
 
-    /**
-     * Joins a player with the given profile in {@code level}, for tests without a {@link
-     * GameTestHelper}, such as a client GameTest that needs a second player on its server.
-     */
     public static GameTestPlayer join(final ServerLevel level, final GameProfile profile) {
         final MinecraftServer server = level.getServer();
         final CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
@@ -81,17 +65,10 @@ public final class GameTestPlayer implements AutoCloseable {
         return new GameTestPlayer(server, player, connection, channel);
     }
 
-    /**
-     * Joins a mocked player in creative mode: a random UUID and the name {@code test-mock-player},
-     * which is how {@code GameTestHelper.makeMockServerPlayerInLevel()} joins one (26.3's copy of
-     * that method is deprecated for removal and never removes the player). Close the result like
-     * any other fixture.
-     */
     public static GameTestPlayer mock(final GameTestHelper helper) {
         return mock(helper, GameType.CREATIVE);
     }
 
-    /** Joins a mocked player in {@code gameMode}; see {@link #mock(GameTestHelper)}. */
     public static GameTestPlayer mock(final GameTestHelper helper, final GameType gameMode) {
         return join(helper, new GameProfile(UUID.randomUUID(), MOCK_PLAYER_NAME))
                 .gameMode(gameMode);
@@ -101,7 +78,6 @@ public final class GameTestPlayer implements AutoCloseable {
         return this.player;
     }
 
-    /** The server side of the player's in-memory connection. */
     public Connection connection() {
         return this.connection;
     }
@@ -110,50 +86,39 @@ public final class GameTestPlayer implements AutoCloseable {
         return this.channel;
     }
 
-    /** Sets the game mode through the server, as {@code /gamemode} would. */
     public GameTestPlayer gameMode(final GameType gameMode) {
         this.player.setGameMode(gameMode);
         return this;
     }
 
-    /**
-     * Sends the packet a client sends once it has loaded the world, so the player can be hurt and
-     * interact.
-     */
     public GameTestPlayer markLoaded() {
         this.player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         return this;
     }
 
-    /** Moves the player to the centre of the top of {@code relativePos} in the test structure. */
     public GameTestPlayer moveTo(final GameTestHelper helper, final BlockPos relativePos) {
         final BlockPos position = helper.absolutePos(relativePos);
         this.player.snapTo(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
         return this;
     }
 
-    /** Runs {@code command} (without the leading slash) through the chat-command packet handler. */
     public void command(final String command) {
         this.player.connection.handleChatCommand(new ServerboundChatCommandPacket(command));
     }
 
-    /** Every non-overlay system chat message the player has been sent so far, oldest first. */
     public List<Component> messages() {
         this.drainOutbound();
         return List.copyOf(this.messages);
     }
 
-    /** The plain text of {@link #messages()}. */
     public List<String> messageTexts() {
         return this.messages().stream().map(Component::getString).toList();
     }
 
-    /** Whether a message with exactly this plain text was sent. */
     public boolean received(final String text) {
         return this.messageTexts().contains(text);
     }
 
-    /** Forgets the messages received so far. */
     public void clearMessages() {
         this.drainOutbound();
         this.messages.clear();

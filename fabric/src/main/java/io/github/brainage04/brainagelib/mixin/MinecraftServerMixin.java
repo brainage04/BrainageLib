@@ -14,9 +14,7 @@ public abstract class MinecraftServerMixin {
         CurrentServer.serverThreadStarted((MinecraftServer) (Object) this);
     }
 
-    // A GameTestServer's onServerExit calls System.exit (GameTestServer.java:307-311), so the JVM
-    // ends inside runServer's finally and this never runs there. Shutdown hooks still run during
-    // that exit, so a mod's own hook can read the stale server; no BrainageLib code does.
+    // GameTestServer.onServerExit calls System.exit (GameTestServer.java:307-311).
     @Inject(method = "runServer", at = @At("RETURN"))
     private void runServer$stopBeingCurrent(final CallbackInfo callback) {
         CurrentServer.serverThreadEnded((MinecraftServer) (Object) this);
