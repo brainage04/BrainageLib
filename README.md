@@ -1,14 +1,14 @@
 # BrainageLib
 
-BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that provides consistent command feedback, one combined first-join help surface, a shared drop capture engine and a connected-block search for brainage04's server mods.
+BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that provides consistent command feedback, one combined first-join help surface, a shared drop capture engine and a connected-block search for brainage04's server-side mods.
 
 ## Features
 
 - **Consistent messages**: grey mod-name prefix, yellow/green/red body
 - **Combined help**: player help and operator config command lists for all registered mods
 - **One first-join notice**: one notice per world on a player's first join, naming every registered server mod (acknowledged per player UUID in `brainagelib-first-join-help.json` in the world folder)
-- **Drop capture**: shared by Telekinesis and Skyport Minigames, sends drops and experience to the responsible player (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, their explosions incl. beds and respawn anchors, leaves of trees they fell, columns losing support), does nothing alone
-- **Connected-block search**: shared by VeinMiner and Skyport Minigames, connected blocks nearest first (loaded chunks only)
+- **Drop capture**: shared by Telekinesis and others - sends drops and experience to the responsible player (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, their explosions including beds and respawn anchors, leaves of trees they fell, columns losing support), does nothing alone
+- **Connected-block search**: shared by VeinMiner and others - connected blocks nearest first (loaded chunks only)
 - **Name lookup and rate limits**: uncached player names asked of Mojang off the server thread, commands limited per player to 1/second, 20/minute, 400/hour
 
 ## Requirements
@@ -19,14 +19,8 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 
 ## Commands
 
-- `/servermods`, `/servermods help` - lists registered mods, their descriptions and player help commands
+- `/servermods [help]` - lists registered mods, their descriptions and player help commands
 - `/servermods config` - lists operator configuration commands, and requires operator permission level 2
-
-## Compatibility
-
-Use the Fabric or NeoForge JAR for your server's loader. A client that installs a mod requiring BrainageLib, such as Skyport Minigames, installs it too, so its Modrinth listing marks it required on the client as well.
-
-Telekinesis before 1.2.0 carries its own drop capture on the same game hooks, and BrainageLib 2.0.0 refuses to load beside it (Fabric `breaks`, NeoForge `incompatible`), so update Telekinesis together with BrainageLib.
 
 ## Documentation
 
