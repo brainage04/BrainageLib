@@ -4,13 +4,12 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 
 ## Features
 
-- **Consistent messages**: messages receive a grey mod-name prefix and a consistent yellow, green or red body
-- **Combined help**: combined player help and operator configuration command lists for registered mods
-- **One first-join notice**: on a player's first join to a world, BrainageLib sends one combined notice naming every registered server mod instead of a separate message from each, and the acknowledgement is stored by player UUID in `brainagelib-first-join-help.json` in that world's folder, so it persists across restarts and remains independent between worlds
-- **Drop capture**: shared by Telekinesis and Skyport Minigames, drops and experience from blocks a player breaks, mobs the game credits them with killing, item frames, glow item frames, paintings, cushions and armour stands they break, boats and minecarts they break with their contents, explosions they cause (including beds and respawn anchors they use), the decaying leaves of trees they fell and the columns that break a tick after their support goes go to that player, as the installed mods' rules decide, and on its own BrainageLib delivers nothing
-- **Connected-block search**: shared by VeinMiner and Skyport Minigames, the blocks connected to a broken block, nearest first, read from loaded chunks only
-- **Name lookup and rate limits**: for mods that take a player name, a name the server has not cached is asked of Mojang off the server thread, and one player's command use is bounded to once a second, 20 a minute and 400 an hour
-- **Server only**: vanilla clients do not install it
+- **Consistent messages**: grey mod-name prefix, yellow/green/red body
+- **Combined help**: player help and operator config command lists for all registered mods
+- **One first-join notice**: one notice per world on a player's first join, naming every registered server mod (acknowledged per player UUID in `brainagelib-first-join-help.json` in the world folder)
+- **Drop capture**: shared by Telekinesis and Skyport Minigames, sends drops and experience to the player responsible (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, explosions they cause incl. beds and respawn anchors, decaying leaves of trees they fell, columns that break a tick after their support goes), delivers nothing without those mods
+- **Connected-block search**: shared by VeinMiner and Skyport Minigames, connected blocks nearest first (loaded chunks only)
+- **Name lookup and rate limits**: uncached player names asked of Mojang off the server thread, commands limited per player to 1/second, 20/minute, 400/hour
 
 ## Requirements
 
