@@ -7,7 +7,7 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 - **Consistent messages**: grey mod-name prefix, yellow/green/red body
 - **Combined help**: player help and operator config command lists for all registered mods
 - **One first-join notice**: one notice per world on a player's first join, naming every registered server mod (acknowledged per player UUID in `brainagelib-first-join-help.json` in the world folder)
-- **Drop capture**: shared by Telekinesis and Skyport Minigames, sends drops and experience to the player responsible (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, explosions they cause incl. beds and respawn anchors, decaying leaves of trees they fell, columns that break a tick after their support goes), delivers nothing without those mods
+- **Drop capture**: shared by Telekinesis and Skyport Minigames, sends drops and experience to the responsible player (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, their explosions incl. beds and respawn anchors, leaves of trees they fell, columns losing support), does nothing alone
 - **Connected-block search**: shared by VeinMiner and Skyport Minigames, connected blocks nearest first (loaded chunks only)
 - **Name lookup and rate limits**: uncached player names asked of Mojang off the server thread, commands limited per player to 1/second, 20/minute, 400/hour
 
