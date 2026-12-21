@@ -7,10 +7,10 @@ import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
-public final class ServerModsCommand {
-    public static final String COMMAND_NAME = "servermods";
+public final class BrainageLibCommand {
+    public static final String COMMAND_NAME = "brainagelib";
 
-    private ServerModsCommand() {}
+    private BrainageLibCommand() {}
 
     public static void initialize(final CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(

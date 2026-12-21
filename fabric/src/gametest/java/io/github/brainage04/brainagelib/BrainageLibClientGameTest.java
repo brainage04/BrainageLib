@@ -57,7 +57,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 });
                         // Synchronize a later response before checking that no duplicate notice
                         // arrived.
-                        sendCommand(context, "servermods help");
+                        sendCommand(context, "brainagelib help");
                         awaitChat(
                                 context,
                                 "Client Player Tools: Client player commands. /clientplayer help",
@@ -74,10 +74,10 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 context,
                                 "brainagelib.help",
                                 "One notice, one help list",
-                                "The first-join notice names every server mod once; /servermods help lists them");
+                                "The first-join notice names every mod once; /brainagelib help lists them");
 
                         clearChat(context);
-                        sendCommand(context, "servermods config");
+                        sendCommand(context, "brainagelib config");
                         awaitChat(context, "Incorrect argument for command", "config<--[HERE]");
                         if (chat(context).stream()
                                 .anyMatch(line -> line.contains("/clientoperator config"))) {
@@ -88,7 +88,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 context,
                                 "brainagelib.config.denied",
                                 "Configuration needs operator",
-                                "/servermods config is refused for a player without operator permission");
+                                "/brainagelib config is refused for a player without operator permission");
 
                         server.runOnServer(
                                 minecraftServer ->
@@ -102,7 +102,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                                                         .getFirst()
                                                                         .getGameProfile())));
                         clearChat(context);
-                        sendCommand(context, "servermods config");
+                        sendCommand(context, "brainagelib config");
                         awaitChat(context, "Client Operator Tools: /clientoperator config");
                         if (chat(context).stream()
                                 .anyMatch(line -> line.contains("Client Player Tools"))) {
@@ -113,7 +113,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 context,
                                 "brainagelib.config",
                                 "Operator configuration commands",
-                                "/servermods config lists only the mods that have configuration commands");
+                                "/brainagelib config lists only the mods that have configuration commands");
 
                         clearChat(context);
                         server.runOnServer(

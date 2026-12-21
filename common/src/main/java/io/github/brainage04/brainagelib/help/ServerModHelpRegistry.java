@@ -43,14 +43,13 @@ public final class ServerModHelpRegistry {
             source.sendSuccess(
                     () ->
                             prefixed(
-                                    Component.literal("No server mods have registered help."),
+                                    Component.literal("No mods have registered help."),
                                     ChatFormatting.YELLOW),
                     false);
             return 1;
         }
         source.sendSuccess(
-                () -> prefixed(Component.literal("Installed server mods:"), ChatFormatting.YELLOW),
-                false);
+                () -> prefixed(Component.literal("Installed mods:"), ChatFormatting.YELLOW), false);
         for (ServerModHelpEntry entry : entries) {
             source.sendSuccess(
                     () ->
@@ -78,7 +77,7 @@ public final class ServerModHelpRegistry {
                     () ->
                             prefixed(
                                     Component.literal(
-                                            "No installed server mods expose an admin config command."),
+                                            "No installed mods expose an admin config command."),
                                     ChatFormatting.YELLOW),
                     false);
             return 1;
@@ -108,7 +107,7 @@ public final class ServerModHelpRegistry {
     public static Component firstJoinMessage(final boolean operator) {
         final List<ServerModHelpEntry> entries = entries();
         final MutableComponent message =
-                Component.literal("[Server Mods] ")
+                Component.literal("[BrainageLib] ")
                         .withStyle(ChatFormatting.GRAY)
                         .append(
                                 Component.literal("This server uses ")
@@ -124,11 +123,11 @@ public final class ServerModHelpRegistry {
                             .withStyle(ChatFormatting.AQUA));
         }
         message.append(
-                Component.literal(". Run /servermods help to learn more.")
+                Component.literal(". Run /brainagelib help to learn more.")
                         .withStyle(ChatFormatting.YELLOW));
         if (operator && entries.stream().anyMatch(entry -> entry.adminConfigCommand() != null)) {
             message.append(
-                    Component.literal(" Operators can run /servermods config.")
+                    Component.literal(" Operators can run /brainagelib config.")
                             .withStyle(ChatFormatting.GOLD));
         }
         return message;
@@ -136,7 +135,7 @@ public final class ServerModHelpRegistry {
 
     private static MutableComponent prefixed(
             final Component body, final ChatFormatting formatting) {
-        return Component.literal("[Server Mods] ")
+        return Component.literal("[BrainageLib] ")
                 .withStyle(ChatFormatting.GRAY)
                 .append(body.copy().withStyle(formatting));
     }

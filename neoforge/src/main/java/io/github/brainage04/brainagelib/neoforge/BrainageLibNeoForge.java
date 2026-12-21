@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagelib.neoforge;
 
 import io.github.brainage04.brainagelib.BrainageLib;
-import io.github.brainage04.brainagelib.command.ServerModsCommand;
+import io.github.brainage04.brainagelib.command.BrainageLibCommand;
 import io.github.brainage04.brainagelib.drops.LeafOwners;
 import io.github.brainage04.brainagelib.drops.SupportTicks;
 import io.github.brainage04.brainagelib.help.FirstJoinHelpState;
@@ -28,7 +28,7 @@ public final class BrainageLibNeoForge {
     }
 
     private void registerCommands(final RegisterCommandsEvent event) {
-        ServerModsCommand.initialize(event.getDispatcher());
+        BrainageLibCommand.initialize(event.getDispatcher());
     }
 
     private void serverStarted(final ServerStartedEvent event) {

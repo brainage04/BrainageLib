@@ -120,7 +120,7 @@ if (player == null) return 0;
 
 ## Combined server help
 
-Register each installed server mod during initialization:
+Register each installed mod during initialization:
 
 ```java
 ServerModHelpRegistry.register(new ServerModHelpEntry(

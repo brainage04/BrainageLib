@@ -19,6 +19,12 @@ BrainageLib 3.0.0 renames public types to follow the project's Java conventions.
 - `ServerPlatform` → `IServerPlatform`
 - `ServerPlatform.CommandRegistrar` → `IServerPlatform.ICommandRegistrar`
 - `ExperienceOrbAccessor` → `ExperienceOrbInvokerMixin`
+- `ServerModsCommand` → `BrainageLibCommand`
+
+### Command and messages
+
+- The combined help command is `/brainagelib` (previously `/servermods`), with no alias for the old name
+- BrainageLib chat messages use the `[BrainageLib]` prefix (previously `[Server Mods]`) and name `/brainagelib` in the first-join notice
 
 ### Build
 

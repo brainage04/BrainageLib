@@ -51,7 +51,7 @@ public final class BrainageLibGameTests {
             final var source = output.source(server).withPermission(PermissionSet.NO_PERMISSIONS);
             final var dispatcher = server.getCommands().getDispatcher();
             context.assertValueEqual(
-                    dispatcher.execute("servermods", source), 1, "Root command result");
+                    dispatcher.execute("brainagelib", source), 1, "Root command result");
             final var rootMessages = output.text();
             context.assertTrue(
                     rootMessages.contains("Alpha Test Tools: Player tools. /alpha help"),
@@ -61,12 +61,12 @@ public final class BrainageLibGameTests {
                             < rootMessages.indexOf("Zeta Test Tools"),
                     "Help must be sorted by display name");
             output.clear();
-            dispatcher.execute("servermods help", source);
+            dispatcher.execute("brainagelib help", source);
             context.assertValueEqual(
                     output.text(), rootMessages, "Root and help must produce the same output");
             output.clear();
             try {
-                dispatcher.execute("servermods config", source);
+                dispatcher.execute("brainagelib config", source);
                 context.fail("Non-operators must not execute the config command");
             } catch (CommandSyntaxException expected) {
                 context.assertTrue(
@@ -74,7 +74,7 @@ public final class BrainageLibGameTests {
                         "Denied config must not leak command listings");
             }
             dispatcher.execute(
-                    "servermods config", source.withPermission(PermissionSet.ALL_PERMISSIONS));
+                    "brainagelib config", source.withPermission(PermissionSet.ALL_PERMISSIONS));
             context.assertTrue(
                     output.text().contains("Zeta Test Tools: /zeta config"),
                     "Operators must see configuration commands");
@@ -170,7 +170,7 @@ public final class BrainageLibGameTests {
                     player.gameMode() == GameType.SPECTATOR,
                     "Game mode changes go through the server");
             fixture.clearMessages();
-            fixture.command("servermods");
+            fixture.command("brainagelib");
             context.assertTrue(
                     fixture.messageTexts().stream()
                             .anyMatch(

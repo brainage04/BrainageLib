@@ -56,9 +56,9 @@ class ServerModHelpContractTest {
             final String player = ServerModHelpRegistry.firstJoinMessage(false).getString();
             final String operator = ServerModHelpRegistry.firstJoinMessage(true).getString();
             assertTrue(player.contains("Contract Tools"));
-            assertTrue(player.contains("/servermods help"));
-            assertFalse(player.contains("/servermods config"));
-            assertTrue(operator.contains("/servermods config"));
+            assertTrue(player.contains("/brainagelib help"));
+            assertFalse(player.contains("/brainagelib config"));
+            assertTrue(operator.contains("/brainagelib config"));
         } finally {
             ServerModHelpRegistry.unregister(entry);
         }

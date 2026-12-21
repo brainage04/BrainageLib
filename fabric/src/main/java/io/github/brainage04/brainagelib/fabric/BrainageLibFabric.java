@@ -1,6 +1,6 @@
 package io.github.brainage04.brainagelib.fabric;
 
-import io.github.brainage04.brainagelib.command.ServerModsCommand;
+import io.github.brainage04.brainagelib.command.BrainageLibCommand;
 import io.github.brainage04.brainagelib.drops.LeafOwners;
 import io.github.brainage04.brainagelib.drops.SupportTicks;
 import io.github.brainage04.brainagelib.help.FirstJoinHelpState;
@@ -14,7 +14,7 @@ public final class BrainageLibFabric implements ModInitializer {
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, registryAccess, environment) ->
-                        ServerModsCommand.initialize(dispatcher));
+                        BrainageLibCommand.initialize(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(FirstJoinHelpState::serverStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(FirstJoinHelpState::serverStopping);
         ServerLifecycleEvents.SERVER_STOPPED.register(
