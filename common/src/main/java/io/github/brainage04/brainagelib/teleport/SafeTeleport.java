@@ -282,6 +282,9 @@ public final class SafeTeleport {
         final AABB body =
                 player.getLocalBoundsForPose(Pose.STANDING).move(landing).deflate(Shapes.EPSILON);
         final double toVoid = level.getMinY() - body.minY;
+        if (toVoid > 0.0D) {
+            return "over the void";
+        }
         final double fall =
                 Shapes.collide(
                         Direction.Axis.Y,

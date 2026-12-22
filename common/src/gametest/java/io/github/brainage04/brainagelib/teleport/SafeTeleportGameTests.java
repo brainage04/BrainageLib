@@ -401,7 +401,8 @@ public final class SafeTeleportGameTests {
                         Vec3.atBottomCenterOf(helper.absolutePos(lava)), "in lava",
                         Vec3.atBottomCenterOf(overVoid), "over the void",
                         Vec3.atBottomCenterOf(helper.absolutePos(buried)), "obstructed",
-                        Vec3.atBottomCenterOf(bottom), "obstructed");
+                        Vec3.atBottomCenterOf(bottom), "obstructed",
+                        Vec3.atBottomCenterOf(bottom.below(5)), "over the void");
         try (GameTestPlayer joined = GameTestPlayer.join(helper, "TeleDangerous")) {
             final ServerPlayer player = joined.player();
             joined.moveTo(helper, new BlockPos(7, 1, 7));
@@ -531,15 +532,20 @@ public final class SafeTeleportGameTests {
         final long started = System.nanoTime();
         helper.succeedWhen(
                 () -> {
-                    assertStillLoading(helper, started);
-                    helper.assertTrue(
+                    final boolean arrived =
                             player.position().equals(target)
                                     && joined.received(
-                                            "[TeleportTest] Teleported to the test spot."),
-                            "The player must arrive and be told, landed on "
-                                    + player.position()
-                                    + " with "
-                                    + joined.messageTexts());
+                                            "[TeleportTest] Teleported to the test spot.");
+                    if (!arrived && System.nanoTime() - started > LOAD_TIMEOUT_NANOS) {
+                        helper.fail(
+                                "Not arrived within 2 min: at %s instead of %s, chunk full %s, told %s"
+                                        .formatted(
+                                                player.position(),
+                                                target,
+                                                isFull(level, far),
+                                                joined.messageTexts()));
+                    }
+                    helper.assertTrue(arrived, "The player must arrive and be told");
                     joined.close();
                 });
     }
