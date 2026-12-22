@@ -273,8 +273,8 @@ public final class SafeTeleport {
 
     /**
      * What would kill the player at {@code landing}: lava they touch there or on the way down to
-     * the floor below, or the void when there is no floor or water, or null.
-     * Vanilla's /spreadplayers asks the same of the one block column under a destination
+     * the floor below, or the void when there is no floor or water, or null. Vanilla's
+     * /spreadplayers asks the same of the one block column under a destination
      * (SpreadPlayersCommand.java:344-368).
      */
     private static @Nullable String dangerAt(
