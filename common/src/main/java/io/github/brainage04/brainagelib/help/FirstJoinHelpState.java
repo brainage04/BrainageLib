@@ -76,7 +76,8 @@ public final class FirstJoinHelpState {
 
     private static synchronized void save() {
         if (file == null) {
-            // A start that fails stops a server that never started: nothing was loaded to write back.
+            // A start that fails stops a server that never started: nothing was loaded to write
+            // back.
             return;
         }
         final List<String> playerIds =
