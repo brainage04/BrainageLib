@@ -30,7 +30,7 @@ public final class FirstJoinHelpState {
     }
 
     public static void serverStopping(final MinecraftServer server) {
-        save(server);
+        save();
     }
 
     public static void serverStopped() {
@@ -50,7 +50,7 @@ public final class FirstJoinHelpState {
                 Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
                         .test(player.createCommandSourceStack());
         player.sendSystemMessage(ServerModHelpRegistry.firstJoinMessage(operator));
-        save(server);
+        save();
     }
 
     private static synchronized void load(final MinecraftServer server) {
@@ -74,9 +74,10 @@ public final class FirstJoinHelpState {
         }
     }
 
-    private static synchronized void save(final MinecraftServer server) {
+    private static synchronized void save() {
         if (file == null) {
-            file = stateFile(server);
+            // A start that fails stops a server that never started: nothing was loaded to write back.
+            return;
         }
         final List<String> playerIds =
                 NOTIFIED_PLAYERS.stream()
