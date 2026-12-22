@@ -55,6 +55,9 @@ public final class BrainageLibNeoForgeGameTests {
                             "dangerous_or_obstructed_targets_do_not_move_the_player",
                             SafeTeleportGameTests::dangerousOrObstructedTargetsDoNotMoveThePlayer),
                     new TestFunction(
+                            "lava_touched_or_fallen_into_is_refused",
+                            SafeTeleportGameTests::lavaTouchedOrFallenIntoIsRefused),
+                    new TestFunction(
                             "a_respawn_target_is_refused_only_for_danger",
                             SafeTeleportGameTests::aRespawnTargetIsRefusedOnlyForDanger),
                     new TestFunction(

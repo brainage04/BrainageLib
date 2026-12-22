@@ -6,8 +6,8 @@ BrainageLib is on Maven Central from 1.3.0 onward: `io.github.brainage04:brainag
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib:3.0.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib:3.0.0"
+    implementation "io.github.brainage04:brainagelib:3.1.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib:3.1.0"
 }
 ```
 
@@ -15,7 +15,7 @@ For NeoForge, use the loader-specific artifact:
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib-neoforge:3.0.0"
+    implementation "io.github.brainage04:brainagelib-neoforge:3.1.0"
 }
 ```
 
@@ -24,7 +24,7 @@ Declare the runtime requirement in `fabric.mod.json`, capped below the next majo
 ```json
 {
   "depends": {
-    "brainagelib": ">=3.0.0 <4.0.0"
+    "brainagelib": ">=3.1.0 <4.0.0"
   }
 }
 ```
@@ -49,7 +49,7 @@ For workspace development, MinecraftModConventions' `workspaceDependencies` comp
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLib') {
-        coordinate.set("io.github.brainage04:brainagelib:3.0.0")
+        coordinate.set("io.github.brainage04:brainagelib:3.1.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
@@ -61,7 +61,7 @@ In CI, set `ci_prepare_siblings=BrainageLib` in `gradle.properties`, which the M
 
 `IServerPlatform.get()` (in `io.github.brainage04.brainagelib.platform`) gives common code the config directory, command registration and the server's lifecycle and tick, with the same meaning on Fabric and NeoForge, so a mod needs one implementation per loader only for the services this interface does not have:
 
-A mod that calls `IServerPlatform` needs `">=3.0.0 <4.0.0"` in `fabric.mod.json` and `versionRange="[3.0.0,4.0.0)"` in `neoforge.mods.toml`.
+A mod that calls `IServerPlatform` needs `">=3.0.0 <4.0.0"` in `fabric.mod.json` and `versionRange="[3.0.0,4.0.0)"` in `neoforge.mods.toml`. `onPlayerJoined` needs 3.1.0.
 
 ```java
 public static void initialize() {
@@ -84,6 +84,7 @@ Call it from each loader's entry point (Fabric `onInitialize`, the NeoForge mod 
 | `onServerStopping` | when the server stops, before it saves and shuts down: after the last tick, and also after a crash or a failed start | `SERVER_STOPPING` | `ServerStoppingEvent`, or the start of `stopServer` when NeoForge did not post it |
 | `onServerStopped` | after the server has shut down | `SERVER_STOPPED` | `ServerStoppedEvent` |
 | `onEndServerTick` | at the end of every server tick | `END_SERVER_TICK` | `ServerTickEvent.Post` |
+| `onPlayerJoined` | when a player has joined, with that player | `ServerPlayConnectionEvents.JOIN` | `PlayerLoggedInEvent` |
 
 The command selection says which kind of server the tree is for: add dedicated-only commands when `selection != Commands.CommandSelection.INTEGRATED`, singleplayer-only ones when `selection != Commands.CommandSelection.DEDICATED`. Those two comparisons are exactly the enum's own `includeDedicated` and `includeIntegrated` fields, which are private in vanilla and readable only through Fabric's command API, so comparing the enum is the form that compiles on both loaders. `ALL` counts as both, and in a development environment the game builds one `ALL` tree at startup to check the command syntax, which a mod's registrar also sees.
 
@@ -354,6 +355,29 @@ if (wait != 0) {
 }
 ```
 
+## Offline players in commands
+
+`CachedPlayerArgument` (in `io.github.brainage04.brainagelib.command`, since 3.1.0) reads a `GameProfileArgument` that names players the mod already knows by UUID, such as the guests of a home. A typed name is looked up only among those players, in the server's name cache, and never at Mojang.
+
+```java
+argument("player", GameProfileArgument.gameProfile())
+        .suggests((context, builder) -> CachedPlayerArgument.suggest(context, builder, guests(context)))
+        .executes(context -> revoke(context, CachedPlayerArgument.resolve(context, "player", guests(context))))
+```
+
+`CachedPlayerArgument.typed(context, "player")` returns the text as typed, for the message about a name nobody has.
+
+## Teleports
+
+`SafeTeleport` (in `io.github.brainage04.brainagelib.teleport`, since 3.1.0) sends a player to a saved spot and answers through the mod's `ModFeedback`. Call it on the server thread.
+
+```java
+SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.at(level, position, yaw, pitch), "home 'base'");
+SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.onFloorOf(level, block, yaw, pitch), "world spawn");
+```
+
+A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, or not fit. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
+
 ## GameTest support
 
 `io.github.brainage04:brainagelib-gametest` is a test-only artifact. Never ship it or depend on it from main code. It is a small mod on both loaders, so GameTest runs load it next to the test mod:
@@ -361,14 +385,14 @@ if (wait != 0) {
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLibGameTest') {
-        coordinate.set("io.github.brainage04:brainagelib-gametest:3.0.0")
+        coordinate.set("io.github.brainage04:brainagelib-gametest:3.1.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
 
 dependencies {
-    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.0.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.0.0"
+    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.1.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.1.0"
 }
 ```
 

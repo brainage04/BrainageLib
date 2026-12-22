@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import java.util.Collection;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -47,7 +48,8 @@ public final class CachedPlayerArgument {
     public static String typed(
             final CommandContext<CommandSourceStack> context, final String argument) {
         for (ParsedCommandNode<CommandSourceStack> node : context.getNodes()) {
-            if (node.getNode().getName().equals(argument)) {
+            if (node.getNode() instanceof ArgumentCommandNode<?, ?>
+                    && node.getNode().getName().equals(argument)) {
                 return node.getRange().get(context.getInput());
             }
         }

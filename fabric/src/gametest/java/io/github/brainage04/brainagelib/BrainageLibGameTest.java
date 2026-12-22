@@ -281,6 +281,11 @@ public final class BrainageLibGameTest {
     }
 
     @GameTest
+    public void lavaTouchedOrFallenIntoIsRefused(final GameTestHelper context) {
+        SafeTeleportGameTests.lavaTouchedOrFallenIntoIsRefused(context);
+    }
+
+    @GameTest
     public void aRespawnTargetIsRefusedOnlyForDanger(final GameTestHelper context) {
         SafeTeleportGameTests.aRespawnTargetIsRefusedOnlyForDanger(context);
     }

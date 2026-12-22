@@ -33,7 +33,7 @@ public final class CachedPlayerArgumentGameTests {
         final List<UUID> resolved = new ArrayList<>();
         final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         dispatcher.register(
-                literal("cached")
+                literal("player")
                         .then(
                                 argument("player", GameProfileArgument.gameProfile())
                                         .suggests(
@@ -53,21 +53,21 @@ public final class CachedPlayerArgumentGameTests {
         final var source = helper.getLevel().getServer().createCommandSourceStack();
         try {
             helper.assertTrue(
-                    dispatcher.execute("cached cachedknown", source) == 1
+                    dispatcher.execute("player cachedknown", source) == 1
                             && resolved.equals(List.of(known)),
                     "A candidate must be found by their cached name in any case, got " + resolved);
             helper.assertTrue(
-                    dispatcher.execute("cached CachedOther", source) == 0,
+                    dispatcher.execute("player CachedOther", source) == 0,
                     "A cached player who is no candidate must not be found: " + other);
             helper.assertTrue(
-                    dispatcher.execute("cached CachedNeverSeen", source) == 0,
+                    dispatcher.execute("player CachedNeverSeen", source) == 0,
                     "A name the server has not cached must not be looked up");
         } catch (CommandSyntaxException exception) {
             throw new AssertionError(exception);
         }
         final List<String> suggested =
                 dispatcher
-                        .getCompletionSuggestions(dispatcher.parse("cached ", source))
+                        .getCompletionSuggestions(dispatcher.parse("player ", source))
                         .join()
                         .getList()
                         .stream()

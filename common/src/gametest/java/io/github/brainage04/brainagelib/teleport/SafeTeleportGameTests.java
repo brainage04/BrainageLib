@@ -431,6 +431,30 @@ public final class SafeTeleportGameTests {
         helper.succeed();
     }
 
+    public static void lavaTouchedOrFallenIntoIsRefused(final GameTestHelper helper) {
+        helper.setBlock(new BlockPos(3, 1, 1), Blocks.LAVA);
+        helper.setBlock(new BlockPos(1, 1, 4), Blocks.LAVA);
+        helper.setBlock(new BlockPos(1, 3, 4), Blocks.COBWEB);
+        helper.setBlock(new BlockPos(5, 1, 4), Blocks.LAVA);
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 2, 4), Blocks.STONE);
+        final Map<Vec3, Integer> results =
+                Map.of(
+                        helper.absoluteVec(new Vec3(2.8D, 1.0D, 1.5D)), 0,
+                        helper.absoluteVec(new Vec3(1.5D, 3.0D, 4.5D)), 0,
+                        helper.absoluteVec(new Vec3(4.9D, 3.0D, 4.5D)), 1);
+        try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
+            results.forEach(
+                    (target, result) ->
+                            helper.assertTrue(
+                                    teleport(helper, mock.player(), target) == result,
+                                    "Beside lava and in a cobweb above it must be refused, the edge"
+                                            + " of a block above it must not: "
+                                            + target));
+        }
+        helper.succeed();
+    }
+
     public static void aRespawnTargetIsRefusedOnlyForDanger(final GameTestHelper helper) {
         final BlockPos lava = new BlockPos(2, 1, 2);
         helper.setBlock(lava, Blocks.LAVA);
