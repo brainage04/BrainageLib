@@ -105,6 +105,7 @@ jobs:
 
   modrinth-fabric:
     needs: prepare
+    if: vars.PUBLISH_STORES == 'true'
     permissions:
       contents: read
     uses: brainage04/MinecraftModConventions/.github/workflows/reusable-publish-modrinth.yml@v3.8.5
@@ -136,6 +137,7 @@ jobs:
 
   curseforge-fabric:
     needs: prepare
+    if: vars.PUBLISH_STORES == 'true'
     permissions:
       contents: read
     uses: brainage04/MinecraftModConventions/.github/workflows/reusable-publish-curseforge.yml@v3.8.5
