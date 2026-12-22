@@ -35,7 +35,7 @@ For NeoForge, declare `brainagelib` as a required dependency in `META-INF/neofor
 [[dependencies.examplemod]]
 modId="brainagelib"
 type="required"
-versionRange="[3.0.0,4.0.0)"
+versionRange="[3.1.0,4.0.0)"
 ordering="AFTER"
 side="BOTH"
 ```

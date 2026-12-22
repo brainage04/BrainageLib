@@ -388,6 +388,7 @@ public final class SafeTeleportGameTests {
         helper.setBlock(water, Blocks.WATER);
         final BlockPos buried = new BlockPos(5, 1, 2);
         helper.setBlock(buried, Blocks.STONE);
+        final BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 2)).atY(level.getMinY());
         final BlockPos gap = new BlockPos(5, 1, 5);
         helper.setBlock(gap.above(), Blocks.STONE);
         final BlockPos overVoid = helper.absolutePos(gap).offset(2_000, 0, 2_000);
@@ -399,7 +400,8 @@ public final class SafeTeleportGameTests {
                 Map.of(
                         Vec3.atBottomCenterOf(helper.absolutePos(lava)), "in lava",
                         Vec3.atBottomCenterOf(overVoid), "over the void",
-                        Vec3.atBottomCenterOf(helper.absolutePos(buried)), "obstructed");
+                        Vec3.atBottomCenterOf(helper.absolutePos(buried)), "obstructed",
+                        Vec3.atBottomCenterOf(bottom), "obstructed");
         try (GameTestPlayer joined = GameTestPlayer.join(helper, "TeleDangerous")) {
             final ServerPlayer player = joined.player();
             joined.moveTo(helper, new BlockPos(7, 1, 7));
@@ -435,21 +437,28 @@ public final class SafeTeleportGameTests {
         helper.setBlock(new BlockPos(3, 1, 1), Blocks.LAVA);
         helper.setBlock(new BlockPos(1, 1, 4), Blocks.LAVA);
         helper.setBlock(new BlockPos(1, 3, 4), Blocks.COBWEB);
-        helper.setBlock(new BlockPos(5, 1, 4), Blocks.LAVA);
+        helper.setBlock(new BlockPos(5, 2, 4), Blocks.LAVA);
         helper.setBlock(new BlockPos(4, 1, 4), Blocks.STONE);
         helper.setBlock(new BlockPos(4, 2, 4), Blocks.STONE);
+        helper.setBlock(new BlockPos(6, 1, 1), Blocks.STONE_SLAB);
+        helper.setBlock(new BlockPos(7, 1, 1), Blocks.LAVA);
+        helper.setBlock(new BlockPos(1, 1, 7), Blocks.LAVA);
+        helper.setBlock(new BlockPos(1, 3, 7), Blocks.LADDER);
         final Map<Vec3, Integer> results =
                 Map.of(
                         helper.absoluteVec(new Vec3(2.8D, 1.0D, 1.5D)), 0,
                         helper.absoluteVec(new Vec3(1.5D, 3.0D, 4.5D)), 0,
+                        helper.absoluteVec(new Vec3(6.8D, 1.5D, 1.5D)), 0,
+                        helper.absoluteVec(new Vec3(1.5D, 3.0D, 7.5D)), 0,
                         helper.absoluteVec(new Vec3(4.9D, 3.0D, 4.5D)), 1);
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
             results.forEach(
                     (target, result) ->
                             helper.assertTrue(
                                     teleport(helper, mock.player(), target) == result,
-                                    "Beside lava and in a cobweb above it must be refused, the edge"
-                                            + " of a block above it must not: "
+                                    "Beside lava, on a slab beside it, and in a cobweb or ladder"
+                                            + " above it must be refused, the edge of a full block"
+                                            + " beside it must not: "
                                             + target));
         }
         helper.succeed();

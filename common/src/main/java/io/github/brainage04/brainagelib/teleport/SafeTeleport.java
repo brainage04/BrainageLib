@@ -9,15 +9,13 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -96,10 +94,10 @@ public final class SafeTeleport {
             final String label,
             final boolean checkRoom) {
         final Vec3 landing = target.landing();
-        String refusal = dangerAt(target.level(), player, landing);
-        if (refusal == null && checkRoom && !fits(target.level(), player, landing)) {
-            refusal = "obstructed";
-        }
+        final String refusal =
+                checkRoom && !fits(target.level(), player, landing)
+                        ? "obstructed"
+                        : dangerAt(target.level(), player, landing);
         if (refusal != null) {
             feedback.error(player, "Could not teleport to %s because it is %s.", label, refusal);
             return 0;
@@ -274,57 +272,41 @@ public final class SafeTeleport {
     }
 
     /**
-     * What would kill the player at {@code landing}: lava they touch there or fall into, or the
-     * void when nothing holds them down to the minimum build height, or null. Vanilla's
-     * /spreadplayers asks the same of the one column under a destination
-     * (SpreadPlayersCommand.java:344-368). Water and climbable blocks hold a player.
+     * What would kill the player at {@code landing}: lava they touch there or on the way down to
+     * the floor below, or the void when there is no floor, or null. Water breaks the fall.
+     * Vanilla's /spreadplayers asks the same of the one block column under a destination
+     * (SpreadPlayersCommand.java:344-368).
      */
     private static @Nullable String dangerAt(
             final ServerLevel level, final ServerPlayer player, final Vec3 landing) {
-        // Lava beside the block they stand on burns them too, so every block the body is in counts.
         final AABB body =
                 player.getLocalBoundsForPose(Pose.STANDING).move(landing).deflate(Shapes.EPSILON);
-        for (BlockPos pos : BlockPos.betweenClosed(body)) {
+        final double toVoid = level.getMinY() - body.minY;
+        final double fall =
+                Shapes.collide(
+                        Direction.Axis.Y,
+                        body,
+                        level.getBlockCollisionsFromContext(
+                                CollisionContext.positionContext(landing.y()),
+                                body.expandTowards(0.0D, toVoid, 0.0D)),
+                        toVoid);
+        double lava = Double.NEGATIVE_INFINITY;
+        double water = Double.NEGATIVE_INFINITY;
+        for (BlockPos pos : BlockPos.betweenClosed(body.expandTowards(0.0D, fall, 0.0D))) {
             final FluidState fluid = level.getFluidState(pos);
-            if (fluid.is(FluidTags.LAVA) && pos.getY() + fluid.getHeight(level, pos) > body.minY) {
-                return "in lava";
+            if (fluid.isEmpty()) {
+                continue;
+            }
+            final double surface = pos.getY() + fluid.getHeight(level, pos);
+            if (fluid.is(FluidTags.LAVA)) {
+                lava = Math.max(lava, surface);
+            } else {
+                water = Math.max(water, surface);
             }
         }
-        // Falls with the player's full width until something holds them. A block without collision,
-        // such as a cobweb or a torch, does not.
-        final CollisionContext falling = CollisionContext.positionContext(landing.y());
-        for (int y = Mth.floor(body.minY); y >= level.getMinY(); y--) {
-            final AABB row =
-                    new AABB(
-                            body.minX,
-                            y,
-                            body.minZ,
-                            body.maxX,
-                            Math.min(y + 1, body.minY),
-                            body.maxZ);
-            if (!noBlockCollision(level, falling, row)) {
-                return null;
-            }
-            boolean lava = false;
-            for (BlockPos pos :
-                    BlockPos.betweenClosed(
-                            Mth.floor(body.minX),
-                            y,
-                            Mth.floor(body.minZ),
-                            Mth.floor(body.maxX),
-                            y,
-                            Mth.floor(body.maxZ))) {
-                final BlockState state = level.getBlockState(pos);
-                if (state.getFluidState().is(FluidTags.LAVA)) {
-                    lava = true;
-                } else if (!state.getFluidState().isEmpty() || state.is(BlockTags.CLIMBABLE)) {
-                    return null;
-                }
-            }
-            if (lava) {
-                return "in lava";
-            }
+        if (lava > body.minY || lava > Math.max(body.minY + fall, water)) {
+            return "in lava";
         }
-        return "over the void";
+        return fall <= toVoid && water == Double.NEGATIVE_INFINITY ? "over the void" : null;
     }
 }
