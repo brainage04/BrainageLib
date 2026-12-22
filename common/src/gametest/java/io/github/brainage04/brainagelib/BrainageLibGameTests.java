@@ -259,6 +259,12 @@ public final class BrainageLibGameTests {
                         notices(fixture, "Join Test Tools"),
                         1,
                         "Reload must not repeat an acknowledged notice");
+                FirstJoinHelpState.serverStopped();
+                // A server that fails to start reaches stopping without ever reaching started.
+                FirstJoinHelpState.serverStopping(server);
+                context.assertTrue(
+                        Files.readString(path).contains(player.getUUID().toString()),
+                        "A failed start must keep the acknowledged players");
                 Files.delete(path);
                 FirstJoinHelpState.serverStopped();
                 FirstJoinHelpState.serverStarted(server);
