@@ -536,7 +536,7 @@ public final class SafeTeleportGameTests {
                             player.position().equals(target)
                                     && joined.received(
                                             "[TeleportTest] Teleported to the test spot.");
-                    if (!arrived && System.nanoTime() - started > LOAD_TIMEOUT_NANOS) {
+                    if (System.nanoTime() - started > LOAD_TIMEOUT_NANOS) {
                         helper.fail(
                                 "Not arrived within 2 min: at %s instead of %s, chunk full %s, told %s"
                                         .formatted(
