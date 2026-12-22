@@ -444,11 +444,17 @@ public final class SafeTeleportGameTests {
         helper.setBlock(new BlockPos(7, 1, 1), Blocks.LAVA);
         helper.setBlock(new BlockPos(1, 1, 7), Blocks.LAVA);
         helper.setBlock(new BlockPos(1, 3, 7), Blocks.LADDER);
+        helper.setBlock(new BlockPos(6, 1, 6), Blocks.WATER);
+        helper.setBlock(new BlockPos(7, 1, 7), Blocks.LAVA);
+        helper.setBlock(new BlockPos(6, 1, 7), Blocks.STONE_SLAB);
+        helper.setBlock(new BlockPos(7, 1, 6), Blocks.STONE_SLAB);
         final Map<Vec3, Integer> results =
                 Map.of(
                         helper.absoluteVec(new Vec3(2.8D, 1.0D, 1.5D)), 0,
                         helper.absoluteVec(new Vec3(1.5D, 3.0D, 4.5D)), 0,
                         helper.absoluteVec(new Vec3(6.8D, 1.5D, 1.5D)), 0,
+                        helper.absoluteVec(new Vec3(6.8D, 3.0D, 1.5D)), 0,
+                        helper.absoluteVec(new Vec3(7.0D, 3.0D, 7.0D)), 0,
                         helper.absoluteVec(new Vec3(1.5D, 3.0D, 7.5D)), 0,
                         helper.absoluteVec(new Vec3(4.9D, 3.0D, 4.5D)), 1);
         try (GameTestPlayer mock = GameTestPlayer.mock(helper)) {
@@ -456,9 +462,9 @@ public final class SafeTeleportGameTests {
                     (target, result) ->
                             helper.assertTrue(
                                     teleport(helper, mock.player(), target) == result,
-                                    "Beside lava, on a slab beside it, and in a cobweb or ladder"
-                                            + " above it must be refused, the edge of a full block"
-                                            + " beside it must not: "
+                                    "Beside lava, on or above a slab beside it, in a cobweb or"
+                                            + " ladder above it, and above water beside it must be"
+                                            + " refused, the edge of a full block must not: "
                                             + target));
         }
         helper.succeed();

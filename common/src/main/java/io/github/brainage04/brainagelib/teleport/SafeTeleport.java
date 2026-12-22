@@ -273,7 +273,7 @@ public final class SafeTeleport {
 
     /**
      * What would kill the player at {@code landing}: lava they touch there or on the way down to
-     * the floor below, or the void when there is no floor, or null. Water breaks the fall.
+     * the floor below, or the void when there is no floor or water, or null.
      * Vanilla's /spreadplayers asks the same of the one block column under a destination
      * (SpreadPlayersCommand.java:344-368).
      */
@@ -290,23 +290,15 @@ public final class SafeTeleport {
                                 CollisionContext.positionContext(landing.y()),
                                 body.expandTowards(0.0D, toVoid, 0.0D)),
                         toVoid);
-        double lava = Double.NEGATIVE_INFINITY;
-        double water = Double.NEGATIVE_INFINITY;
+        boolean water = false;
         for (BlockPos pos : BlockPos.betweenClosed(body.expandTowards(0.0D, fall, 0.0D))) {
             final FluidState fluid = level.getFluidState(pos);
-            if (fluid.isEmpty()) {
-                continue;
+            if (fluid.is(FluidTags.LAVA)
+                    && pos.getY() + fluid.getHeight(level, pos) > body.minY + fall) {
+                return "in lava";
             }
-            final double surface = pos.getY() + fluid.getHeight(level, pos);
-            if (fluid.is(FluidTags.LAVA)) {
-                lava = Math.max(lava, surface);
-            } else {
-                water = Math.max(water, surface);
-            }
+            water |= fluid.is(FluidTags.WATER);
         }
-        if (lava > body.minY || lava > Math.max(body.minY + fall, water)) {
-            return "in lava";
-        }
-        return fall <= toVoid && water == Double.NEGATIVE_INFINITY ? "over the void" : null;
+        return fall <= toVoid && !water ? "over the void" : null;
     }
 }
