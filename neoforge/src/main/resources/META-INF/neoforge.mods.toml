@@ -8,7 +8,7 @@ modId="brainagelib"
 version="${version}"
 displayName="BrainageLib"
 iconFile="assets/brainagelib/icon.png"
-description='''Shared server-side command feedback and mod discovery for brainage04 Minecraft mods.'''
+description='''Provides shared command feedback, help, drop capture and connected-block search for brainage04's server projects'''
 authors="brainage04"
 displayURL="https://github.com/brainage04/BrainageLib"
 

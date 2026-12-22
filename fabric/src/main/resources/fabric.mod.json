@@ -3,7 +3,7 @@
 	"id": "${mod_id}",
 	"version": "${mod_version}",
 	"name": "${mod_name}",
-	"description": "Shared server-side command feedback and mod discovery for brainage04 Minecraft mods.",
+	"description": "Provides shared command feedback, help, drop capture and connected-block search for brainage04's server projects",
 	"authors": ["brainage04"],
 	"contact": {"homepage": "https://github.com/brainage04/BrainageLib", "sources": "https://github.com/brainage04/BrainageLib"},
 	"license": "MIT", "icon": "assets/brainagelib/icon.png", "environment": "*",
