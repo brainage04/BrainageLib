@@ -8,7 +8,9 @@ import io.github.brainage04.brainagelib.DropCaptureGameTests;
 import io.github.brainage04.brainagelib.GameRuleSetGameTests;
 import io.github.brainage04.brainagelib.ServerPlatformGameTests;
 import io.github.brainage04.brainagelib.SupportBreakGameTests;
+import io.github.brainage04.brainagelib.command.CachedPlayerArgumentGameTests;
 import io.github.brainage04.brainagelib.lookup.LookupGameTests;
+import io.github.brainage04.brainagelib.teleport.SafeTeleportGameTests;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +27,44 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class BrainageLibNeoForgeGameTests {
     private static final List<TestFunction> TEST_FUNCTIONS =
             List.of(
+                    new TestFunction(
+                            "a_finished_load_leaves_the_ticket_another_load_still_needs",
+                            SafeTeleportGameTests
+                                    ::aFinishedLoadLeavesTheTicketAnotherLoadStillNeeds),
+                    new TestFunction(
+                            "a_ticket_another_mod_took_away_is_taken_again_before_arriving",
+                            SafeTeleportGameTests
+                                    ::aTicketAnotherModTookAwayIsTakenAgainBeforeArriving),
+                    new TestFunction(
+                            "a_failed_arrival_is_reported_and_gives_the_ticket_back",
+                            SafeTeleportGameTests::aFailedArrivalIsReportedAndGivesTheTicketBack),
+                    new TestFunction(
+                            "a_spot_over_two_chunks_loads_both_again_when_another_mod_takes_one",
+                            SafeTeleportGameTests
+                                    ::aSpotOverTwoChunksLoadsBothAgainWhenAnotherModTakesOne),
+                    new TestFunction(
+                            "a_player_who_leaves_during_the_load_gives_the_ticket_back",
+                            SafeTeleportGameTests::aPlayerWhoLeavesDuringTheLoadGivesTheTicketBack),
+                    new TestFunction(
+                            "a_block_target_lands_on_its_floor",
+                            SafeTeleportGameTests::aBlockTargetLandsOnItsFloor),
+                    new TestFunction(
+                            "scaffolding_and_powder_snow_are_judged_at_the_target",
+                            SafeTeleportGameTests::scaffoldingAndPowderSnowAreJudgedAtTheTarget),
+                    new TestFunction(
+                            "dangerous_or_obstructed_targets_do_not_move_the_player",
+                            SafeTeleportGameTests::dangerousOrObstructedTargetsDoNotMoveThePlayer),
+                    new TestFunction(
+                            "a_respawn_target_is_refused_only_for_danger",
+                            SafeTeleportGameTests::aRespawnTargetIsRefusedOnlyForDanger),
+                    new TestFunction(
+                            "two_requests_for_an_unloaded_target_both_wait_for_the_load",
+                            SafeTeleportGameTests
+                                    ::twoRequestsForAnUnloadedTargetBothWaitForTheLoad),
+                    new TestFunction(
+                            "typed_names_are_only_looked_up_among_the_candidates",
+                            CachedPlayerArgumentGameTests
+                                    ::typedNamesAreOnlyLookedUpAmongTheCandidates),
                     new TestFunction(
                             "help_commands_execute_and_restrict_configuration",
                             BrainageLibGameTests::helpCommandsExecuteAndRestrictConfiguration),

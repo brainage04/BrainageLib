@@ -7,6 +7,7 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 public interface IServerPlatform {
     static IServerPlatform get() {
@@ -28,6 +29,8 @@ public interface IServerPlatform {
     void onServerStopped(Consumer<MinecraftServer> listener);
 
     void onEndServerTick(Consumer<MinecraftServer> listener);
+
+    void onPlayerJoined(Consumer<ServerPlayer> listener);
 
     @FunctionalInterface
     interface ICommandRegistrar {

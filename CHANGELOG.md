@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0
+
+BrainageLib 3.1.0 adds the teleport and name lookup code that SimpleHomes and SpawnCommands each carried.
+
+- `SafeTeleport` and `TeleportTarget` load a destination off the server thread, refuse lava, the void and blocked spots, and answer the player through `ModFeedback`. Teleports of all mods now share one count of chunk tickets, so one mod no longer unloads a chunk another mod's teleport is waiting for
+- `IServerPlatform.onPlayerJoined` runs a listener when a player joins, on every loader
+- `CachedPlayerArgument` resolves and suggests offline players from the server's name cache, never through Mojang
+
 ## 3.0.0
 
 BrainageLib 3.0.0 renames public types to follow the project's Java conventions. Mods using these types must update their source and rebuild against 3.0.0.

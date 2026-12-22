@@ -7,10 +7,12 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -100,5 +102,12 @@ public final class NeoForgeServerPlatform implements IServerPlatform {
     @Override
     public void onEndServerTick(final Consumer<MinecraftServer> listener) {
         this.bus.addListener((ServerTickEvent.Post event) -> listener.accept(event.getServer()));
+    }
+
+    @Override
+    public void onPlayerJoined(final Consumer<ServerPlayer> listener) {
+        this.bus.addListener(
+                (PlayerEvent.PlayerLoggedInEvent event) ->
+                        listener.accept((ServerPlayer) event.getEntity()));
     }
 }

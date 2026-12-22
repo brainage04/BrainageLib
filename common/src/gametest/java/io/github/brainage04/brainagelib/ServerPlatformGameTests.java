@@ -2,12 +2,14 @@ package io.github.brainage04.brainagelib;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
+import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.commands.Commands;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Listeners a mod registers through {@link IServerPlatform} while it initializes run on the
@@ -22,6 +24,7 @@ public final class ServerPlatformGameTests {
     private static volatile MinecraftServer startedServer;
     private static volatile boolean levelsLoadedWhenStarted;
     private static volatile Commands.CommandSelection commandSelection;
+    private static volatile ServerPlayer lastJoined;
 
     private ServerPlatformGameTests() {}
 
@@ -39,6 +42,7 @@ public final class ServerPlatformGameTests {
                     levelsLoadedWhenStarted = server.getAllLevels().iterator().hasNext();
                 });
         platform.onEndServerTick(server -> END_TICKS.incrementAndGet());
+        platform.onPlayerJoined(player -> lastJoined = player);
         platform.onRegisterCommands(
                 (dispatcher, context, selection) -> {
                     commandSelection = selection;
@@ -70,6 +74,11 @@ public final class ServerPlatformGameTests {
         context.assertTrue(
                 commandSelection == Commands.CommandSelection.DEDICATED,
                 "Command registrars get the server's command selection, got " + commandSelection);
+
+        try (GameTestPlayer joined = GameTestPlayer.join(context, "PlatformJoiner")) {
+            context.assertTrue(
+                    lastJoined == joined.player(), "Join listeners get the player who joined");
+        }
 
         final var output = new CapturedCommandOutput();
         try {

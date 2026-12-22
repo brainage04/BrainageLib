@@ -1,6 +1,8 @@
 package io.github.brainage04.brainagelib;
 
+import io.github.brainage04.brainagelib.command.CachedPlayerArgumentGameTests;
 import io.github.brainage04.brainagelib.lookup.LookupGameTests;
+import io.github.brainage04.brainagelib.teleport.SafeTeleportGameTests;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
@@ -235,5 +237,61 @@ public final class BrainageLibGameTest {
     @GameTest
     public void aServersAllowancesAreSharedAndChargedApart(final GameTestHelper context) {
         LookupGameTests.aServersAllowancesAreSharedAndChargedApart(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void aFinishedLoadLeavesTheTicketAnotherLoadStillNeeds(final GameTestHelper context) {
+        SafeTeleportGameTests.aFinishedLoadLeavesTheTicketAnotherLoadStillNeeds(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void aTicketAnotherModTookAwayIsTakenAgainBeforeArriving(final GameTestHelper context) {
+        SafeTeleportGameTests.aTicketAnotherModTookAwayIsTakenAgainBeforeArriving(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void aFailedArrivalIsReportedAndGivesTheTicketBack(final GameTestHelper context) {
+        SafeTeleportGameTests.aFailedArrivalIsReportedAndGivesTheTicketBack(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void aSpotOverTwoChunksLoadsBothAgainWhenAnotherModTakesOne(
+            final GameTestHelper context) {
+        SafeTeleportGameTests.aSpotOverTwoChunksLoadsBothAgainWhenAnotherModTakesOne(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void aPlayerWhoLeavesDuringTheLoadGivesTheTicketBack(final GameTestHelper context) {
+        SafeTeleportGameTests.aPlayerWhoLeavesDuringTheLoadGivesTheTicketBack(context);
+    }
+
+    @GameTest
+    public void aBlockTargetLandsOnItsFloor(final GameTestHelper context) {
+        SafeTeleportGameTests.aBlockTargetLandsOnItsFloor(context);
+    }
+
+    @GameTest
+    public void scaffoldingAndPowderSnowAreJudgedAtTheTarget(final GameTestHelper context) {
+        SafeTeleportGameTests.scaffoldingAndPowderSnowAreJudgedAtTheTarget(context);
+    }
+
+    @GameTest
+    public void dangerousOrObstructedTargetsDoNotMoveThePlayer(final GameTestHelper context) {
+        SafeTeleportGameTests.dangerousOrObstructedTargetsDoNotMoveThePlayer(context);
+    }
+
+    @GameTest
+    public void aRespawnTargetIsRefusedOnlyForDanger(final GameTestHelper context) {
+        SafeTeleportGameTests.aRespawnTargetIsRefusedOnlyForDanger(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void twoRequestsForAnUnloadedTargetBothWaitForTheLoad(final GameTestHelper context) {
+        SafeTeleportGameTests.twoRequestsForAnUnloadedTargetBothWaitForTheLoad(context);
+    }
+
+    @GameTest
+    public void typedNamesAreOnlyLookedUpAmongTheCandidates(final GameTestHelper context) {
+        CachedPlayerArgumentGameTests.typedNamesAreOnlyLookedUpAmongTheCandidates(context);
     }
 }

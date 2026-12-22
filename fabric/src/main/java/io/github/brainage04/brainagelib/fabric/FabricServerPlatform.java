@@ -7,8 +7,10 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class FabricServerPlatform implements IServerPlatform {
     @Override
@@ -59,5 +61,11 @@ public final class FabricServerPlatform implements IServerPlatform {
     @Override
     public void onEndServerTick(final Consumer<MinecraftServer> listener) {
         ServerTickEvents.END_SERVER_TICK.register(listener::accept);
+    }
+
+    @Override
+    public void onPlayerJoined(final Consumer<ServerPlayer> listener) {
+        ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> listener.accept(handler.player));
     }
 }
