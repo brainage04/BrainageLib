@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1
+
+- `ConfigCommand` also refuses functions on a server that sets `function-permission-level` to 4
+
 ## 3.1.0
 
 BrainageLib 3.1.0 adds the teleport and name lookup code that SimpleHomes and SpawnCommands each carried, and the config command that SimpleTPA, SimpleHomes and AdminToolkit each carried.

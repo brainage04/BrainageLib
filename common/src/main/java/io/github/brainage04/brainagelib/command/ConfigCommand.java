@@ -96,7 +96,10 @@ public final class ConfigCommand {
         // The console and RCON have the highest level (MinecraftServer.createCommandSourceStack,
         // RconConsoleSource.java:29-34), a command block never more than level 2
         // (CommandBlockEntity.java:45-55).
-        return Commands.hasPermission(Commands.LEVEL_OWNERS).test(source);
+        // A function is compiled without a server, at function-permission-level of server.properties
+        // (Commands.createCompilationContext).
+        return source.getServer() != null
+                && Commands.hasPermission(Commands.LEVEL_OWNERS).test(source);
     }
 
     /**

@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.commands.FunctionCommand;
@@ -75,7 +76,8 @@ public final class ConfigCommandGameTests {
                             commandBlock,
                             commandBlock.withEntity(player),
                             FunctionCommand.modifySenderForExecution(fixture.operator),
-                            FunctionCommand.modifySenderForExecution(console));
+                            FunctionCommand.modifySenderForExecution(console),
+                            Commands.createCompilationContext(LevelBasedPermissionSet.OWNER));
             for (String command :
                     List.of("config", "config reload", "config enabled enable", "config limit 5")) {
                 refused.forEach(source -> fixture.expectRefused(source, command));
