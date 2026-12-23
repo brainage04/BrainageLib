@@ -91,16 +91,24 @@ public final class ConfigCommandGameTests {
 
     public static void anUnwritableConfigIsReported(final GameTestHelper helper) {
         try (Fixture fixture = new Fixture(helper, "ConfigUnwritable", null)) {
-            // A folder that is not empty cannot be replaced by a file, whoever runs the test.
+            // Nothing can be written below a file, whoever runs the test.
             Files.delete(fixture.path);
-            Files.createDirectory(fixture.path);
-            final Path inside = Files.createFile(fixture.path.resolve("inside"));
-            fixture.expect(
-                    0,
-                    "config limit 5",
-                    "limit is 5 for this session, but example.json could not be saved.");
-            helper.assertTrue(fixture.file.value().limit == 5, "The change must apply anyway");
-            Files.delete(inside);
+            Files.delete(fixture.directory);
+            Files.createFile(fixture.directory);
+            try {
+                fixture.expect(
+                        0,
+                        "config limit 5",
+                        "limit is 5 for this session, but example.json could not be saved.");
+                helper.assertTrue(fixture.file.value().limit == 5, "The change must apply anyway");
+                fixture.expect(
+                        0,
+                        "config reload",
+                        "example.json was missing and could not be recreated. The defaults apply for this session.");
+                helper.assertTrue(fixture.file.value().limit == 10, "The defaults must apply");
+            } finally {
+                Files.delete(fixture.directory);
+            }
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }

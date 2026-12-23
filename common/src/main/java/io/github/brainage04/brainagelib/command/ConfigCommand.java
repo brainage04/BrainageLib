@@ -38,7 +38,6 @@ public final class ConfigCommand {
     private ConfigCommand(final ModFeedback feedback, final ConfigFile<?> file) {
         this.feedback = Objects.requireNonNull(feedback, "feedback");
         this.file = Objects.requireNonNull(file, "file");
-        this.reloads.put(file.fileName(), file::loadOrCreate);
         this.root =
                 literal("config")
                         .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
@@ -118,7 +117,10 @@ public final class ConfigCommand {
         return this;
     }
 
-    /** Makes {@code reload} read another file of the mod too, such as its player preferences. */
+    /**
+     * Makes {@code reload} read another file of the mod too, such as its player preferences. The
+     * reload must recreate a missing file.
+     */
     public ConfigCommand alsoReload(
             final String fileName, final Supplier<JsonFile.ILoadResult<?>> reload) {
         this.reloads.put(fileName, reload);
@@ -169,7 +171,15 @@ public final class ConfigCommand {
     }
 
     private int reload(final CommandSourceStack source) {
-        int result = 1;
+        final JsonFile.ILoadResult<?> loaded = this.file.loadOrCreate();
+        // loadOrCreate only logs a failed write of the defaults, so save again to know.
+        int result =
+                loaded instanceof JsonFile.ILoadResult.Missing<?> && !this.file.save()
+                        ? this.feedback.failure(
+                                source,
+                                "%s was missing and could not be recreated. The defaults apply for this session.",
+                                this.file.fileName())
+                        : this.reloaded(source, this.file.fileName(), loaded);
         for (Map.Entry<String, Supplier<JsonFile.ILoadResult<?>>> entry : this.reloads.entrySet()) {
             result =
                     Math.min(result, this.reloaded(source, entry.getKey(), entry.getValue().get()));
