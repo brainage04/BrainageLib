@@ -87,14 +87,15 @@ public final class JsonFile<T> {
         this.lastLoad = result;
         if (result.failed()) {
             this.logger.error(
-                    "Failed to load {} from {}; {}",
+                    "Failed to load {} from {}; {}: {}",
                     this.description,
                     this.path,
                     this.failedLoadPolicy == EnumFailedLoadPolicy.KEEP_ORIGINAL
                             ? "the file will not be overwritten and changes apply for this session"
                                     + " only"
                             : "it will be replaced by the next save",
-                    result.cause());
+                    // As text: a stack trace would bury the reason.
+                    String.valueOf(result.cause()));
         }
         return result;
     }

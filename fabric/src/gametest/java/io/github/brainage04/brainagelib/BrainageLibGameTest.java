@@ -1,6 +1,7 @@
 package io.github.brainage04.brainagelib;
 
 import io.github.brainage04.brainagelib.command.CachedPlayerArgumentGameTests;
+import io.github.brainage04.brainagelib.command.ConfigCommandGameTests;
 import io.github.brainage04.brainagelib.lookup.LookupGameTests;
 import io.github.brainage04.brainagelib.teleport.SafeTeleportGameTests;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -298,5 +299,20 @@ public final class BrainageLibGameTest {
     @GameTest
     public void typedNamesAreOnlyLookedUpAmongTheCandidates(final GameTestHelper context) {
         CachedPlayerArgumentGameTests.typedNamesAreOnlyLookedUpAmongTheCandidates(context);
+    }
+
+    @GameTest
+    public void anOperatorChangesSettingsAndACommandBlockCannot(final GameTestHelper context) {
+        ConfigCommandGameTests.anOperatorChangesSettingsAndACommandBlockCannot(context);
+    }
+
+    @GameTest
+    public void aBrokenConfigUsesTheDefaultsAndIsKept(final GameTestHelper context) {
+        ConfigCommandGameTests.aBrokenConfigUsesTheDefaultsAndIsKept(context);
+    }
+
+    @GameTest
+    public void anUnwritableConfigIsReported(final GameTestHelper context) {
+        ConfigCommandGameTests.anUnwritableConfigIsReported(context);
     }
 }

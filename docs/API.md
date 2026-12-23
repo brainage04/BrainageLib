@@ -367,6 +367,28 @@ argument("player", GameProfileArgument.gameProfile())
 
 `CachedPlayerArgument.typed(context, "player")` returns the text as typed, for the message about a name nobody has.
 
+## Config commands
+
+`ConfigCommand` builds the `config` branch of `/<mod>` for one `ConfigFile`. It needs permission level 3, so operators can use it and command blocks cannot:
+
+```java
+dispatcher.register(
+        literal("example")
+                .then(
+                        ConfigCommand.create(FEEDBACK, file)
+                                .toggle("enabled", () -> file.value().enabled, on -> file.value().enabled = on)
+                                .wholeNumber("limit", 1, () -> file.value().limit, count -> file.value().limit = count)
+                                .node()));
+```
+
+- `/example config [status]` shows every setting, and `/example config <key> [status]` shows one
+- `/example config enabled <enable|disable|toggle>` and `/example config limit <count>` change a setting, save the file and report a failed save
+- `/example config reload` reads the file again. A broken file keeps the current values and is not overwritten, and a missing one is recreated with the defaults. `alsoReload` adds another file of the mod
+
+`node()` returns a Brigadier builder, so a mod can add its own branches. The answers name the raw keys, because this command's purpose is to change them.
+
+A decoder calls `ConfigFile.readBoolean(document, key, fallback)` to refuse a value that is not true or false.
+
 ## Teleports
 
 `SafeTeleport` (in `io.github.brainage04.brainagelib.teleport`, since 3.1.0) sends a player to a saved spot and answers through the mod's `ModFeedback`. Call it on the server thread.

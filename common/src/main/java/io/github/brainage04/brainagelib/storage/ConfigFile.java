@@ -1,6 +1,10 @@
 package io.github.brainage04.brainagelib.storage;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonPrimitive;
 import io.github.brainage04.brainagelib.BrainageLib;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -34,6 +38,30 @@ public final class ConfigFile<T> {
     public static <T> Builder<T> builder(
             final Path path, final Gson gson, final Class<T> type, final T defaultValue) {
         return new Builder<>(path, gson, type, defaultValue);
+    }
+
+    /**
+     * Reads one on/off setting in a decoder. Gson alone reads any text but {@code "true"} as false.
+     *
+     * @throws JsonParseException if the document is no object or the value is not true or false
+     */
+    public static boolean readBoolean(
+            final JsonElement document, final String key, final boolean fallback) {
+        if (!(document instanceof JsonObject object)) {
+            throw new JsonParseException("Expected a JSON object");
+        }
+        final JsonElement value = object.get(key);
+        if (value == null) {
+            return fallback;
+        }
+        if (!(value instanceof JsonPrimitive primitive) || !primitive.isBoolean()) {
+            throw new JsonParseException(key + " must be true or false");
+        }
+        return primitive.getAsBoolean();
+    }
+
+    public String fileName() {
+        return this.file.path().getFileName().toString();
     }
 
     public synchronized T value() {

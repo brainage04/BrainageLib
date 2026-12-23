@@ -9,6 +9,7 @@ import io.github.brainage04.brainagelib.GameRuleSetGameTests;
 import io.github.brainage04.brainagelib.ServerPlatformGameTests;
 import io.github.brainage04.brainagelib.SupportBreakGameTests;
 import io.github.brainage04.brainagelib.command.CachedPlayerArgumentGameTests;
+import io.github.brainage04.brainagelib.command.ConfigCommandGameTests;
 import io.github.brainage04.brainagelib.lookup.LookupGameTests;
 import io.github.brainage04.brainagelib.teleport.SafeTeleportGameTests;
 import java.util.List;
@@ -68,6 +69,16 @@ public final class BrainageLibNeoForgeGameTests {
                             "typed_names_are_only_looked_up_among_the_candidates",
                             CachedPlayerArgumentGameTests
                                     ::typedNamesAreOnlyLookedUpAmongTheCandidates),
+                    new TestFunction(
+                            "an_operator_changes_settings_and_a_command_block_cannot",
+                            ConfigCommandGameTests
+                                    ::anOperatorChangesSettingsAndACommandBlockCannot),
+                    new TestFunction(
+                            "a_broken_config_uses_the_defaults_and_is_kept",
+                            ConfigCommandGameTests::aBrokenConfigUsesTheDefaultsAndIsKept),
+                    new TestFunction(
+                            "an_unwritable_config_is_reported",
+                            ConfigCommandGameTests::anUnwritableConfigIsReported),
                     new TestFunction(
                             "help_commands_execute_and_restrict_configuration",
                             BrainageLibGameTests::helpCommandsExecuteAndRestrictConfiguration),
