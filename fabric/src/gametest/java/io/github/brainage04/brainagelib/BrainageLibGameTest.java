@@ -315,4 +315,19 @@ public final class BrainageLibGameTest {
     public void anUnwritableConfigIsReported(final GameTestHelper context) {
         ConfigCommandGameTests.anUnwritableConfigIsReported(context);
     }
+
+    @GameTest
+    public void theSameRequestAgainForcesARefusedTargetOnce(final GameTestHelper context) {
+        SafeTeleportGameTests.theSameRequestAgainForcesARefusedTargetOnce(context);
+    }
+
+    @GameTest(maxTicks = 700)
+    public void aWarningIsOverAfterThirtySeconds(final GameTestHelper context) {
+        SafeTeleportGameTests.aWarningIsOverAfterThirtySeconds(context);
+    }
+
+    @GameTest(maxTicks = 1000000)
+    public void anAnswerBeforeTheWarningForcesNothing(final GameTestHelper context) {
+        SafeTeleportGameTests.anAnswerBeforeTheWarningForcesNothing(context);
+    }
 }

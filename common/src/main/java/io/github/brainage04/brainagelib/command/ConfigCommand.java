@@ -19,24 +19,30 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The {@code config} branch of a mod's {@code /<mod>} command: it shows, changes, saves and reloads
- * the settings of one {@link ConfigFile}, for those {@link #mayChangeSettings} allows.
+ * the settings of one {@link ConfigFile}, for those {@link #mayChangeSettings} allows. Chat shows
+ * each setting's name, {@code config.<mod id>.<key>} in the mod's en_us.json.
  */
 public final class ConfigCommand {
     private static final String STATUS = "status";
 
     private final ModFeedback feedback;
+    private final String modId;
     private final ConfigFile<?> file;
     private final List<Setting> settings = new ArrayList<>();
     private final Map<String, Supplier<ConfigFile.EnumReloadResult>> reloads =
             new LinkedHashMap<>();
     private final LiteralArgumentBuilder<CommandSourceStack> root;
 
-    private ConfigCommand(final ModFeedback feedback, final ConfigFile<?> file) {
+    private ConfigCommand(
+            final ModFeedback feedback, final String modId, final ConfigFile<?> file) {
         this.feedback = Objects.requireNonNull(feedback, "feedback");
+        this.modId = Objects.requireNonNull(modId, "modId");
         this.file = Objects.requireNonNull(file, "file");
         this.reloads.put(file.fileName(), file::reloadOrCreate);
         this.root =
@@ -69,15 +75,17 @@ public final class ConfigCommand {
                 && !source.isSilent();
     }
 
-    public static ConfigCommand create(final ModFeedback feedback, final ConfigFile<?> file) {
-        return new ConfigCommand(feedback, file);
+    public static ConfigCommand create(
+            final ModFeedback feedback, final String modId, final ConfigFile<?> file) {
+        return new ConfigCommand(feedback, modId, file);
     }
 
     /** Adds {@code <key> [status|enable|disable|toggle]}. The setter changes the file's value. */
     public ConfigCommand toggle(
             final String key, final BooleanSupplier value, final Consumer<Boolean> setter) {
         final Setting setting =
-                new Setting(key, () -> value.getAsBoolean() ? "enabled" : "disabled");
+                new Setting(
+                        key, this.name(key), () -> value.getAsBoolean() ? "enabled" : "disabled");
         this.add(
                 setting,
                 this.show(setting)
@@ -117,7 +125,8 @@ public final class ConfigCommand {
             final int minimum,
             final IntSupplier value,
             final IntConsumer setter) {
-        final Setting setting = new Setting(key, () -> Integer.toString(value.getAsInt()));
+        final Setting setting =
+                new Setting(key, this.name(key), () -> Integer.toString(value.getAsInt()));
         this.add(
                 setting,
                 this.show(setting)
@@ -147,6 +156,22 @@ public final class ConfigCommand {
         return this.root;
     }
 
+    /** The setting's name from the mod's en_us.json, for players without the mod too. */
+    private Component name(final String key) {
+        final String translationKey = "config." + this.modId + "." + key;
+        final Language language = Language.getInstance();
+        if (!language.has(translationKey)) {
+            throw new IllegalArgumentException(
+                    "The setting "
+                            + key
+                            + " needs a name: add "
+                            + translationKey
+                            + " to en_us.json");
+        }
+        return Component.translatableWithFallback(
+                translationKey, language.getOrDefault(translationKey));
+    }
+
     private void add(final Setting setting, final LiteralArgumentBuilder<CommandSourceStack> node) {
         this.settings.add(setting);
         this.root.then(node);
@@ -161,14 +186,16 @@ public final class ConfigCommand {
     }
 
     private int showAll(final CommandSourceStack source) {
-        for (Setting setting : this.settings) {
-            this.feedback.neutral(source, "%s: %s", setting.key(), setting.value().get());
-        }
-        return 1;
+        return this.feedback.neutralLines(
+                source,
+                this.settings.stream()
+                        .map(setting -> setting.sentence(": " + setting.value().get()))
+                        .toList());
     }
 
     private int showOne(final CommandSourceStack source, final Setting setting) {
-        return this.feedback.neutral(source, "%s is %s.", setting.key(), setting.value().get());
+        return this.feedback.neutral(
+                source, setting.sentence(" is " + setting.value().get() + "."));
     }
 
     private int change(
@@ -177,17 +204,20 @@ public final class ConfigCommand {
         if (!this.file.save()) {
             return this.feedback.failure(
                     source,
-                    "%s is %s for this session, but %s could not be saved.",
-                    setting.key(),
-                    setting.value().get(),
-                    this.file.fileName());
+                    setting.sentence(
+                            " is "
+                                    + setting.value().get()
+                                    + " for this session, but "
+                                    + this.file.fileName()
+                                    + " could not be saved."));
         }
         return this.feedback.success(
-                source, "%s is now %s.", true, setting.key(), setting.value().get());
+                source, setting.sentence(" is now " + setting.value().get() + "."), true);
     }
 
     private int reload(final CommandSourceStack source) {
         int result = 1;
+        ModFeedback line = this.feedback;
         for (Map.Entry<String, Supplier<ConfigFile.EnumReloadResult>> entry :
                 this.reloads.entrySet()) {
             final String fileName = entry.getKey();
@@ -196,23 +226,27 @@ public final class ConfigCommand {
                             result,
                             switch (entry.getValue().get()) {
                                 case LOADED ->
-                                        this.feedback.success(
-                                                source, "Reloaded %s.", false, fileName);
+                                        line.success(source, "Reloaded %s.", false, fileName);
                                 case RECREATED ->
-                                        this.feedback.success(
+                                        line.success(
                                                 source,
                                                 "%s was missing and has been recreated.",
                                                 false,
                                                 fileName);
                                 case FAILED ->
-                                        this.feedback.failure(
+                                        line.failure(
                                                 source,
                                                 "Could not reload %s. The current values were kept.",
                                                 fileName);
                             });
+            line = line.withoutPrefix();
         }
         return result;
     }
 
-    private record Setting(String key, Supplier<String> value) {}
+    private record Setting(String key, Component name, Supplier<String> value) {
+        private Component sentence(final String rest) {
+            return Component.empty().append(this.name).append(rest);
+        }
+    }
 }

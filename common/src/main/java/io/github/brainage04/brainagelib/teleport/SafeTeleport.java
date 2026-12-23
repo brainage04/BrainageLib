@@ -1,21 +1,28 @@
 package io.github.brainage04.brainagelib.teleport;
 
+import com.mojang.datafixers.util.Either;
 import io.github.brainage04.brainagelib.BrainageLib;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +33,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Teleports a player to a saved spot unless it is in lava, over the void or built over. The answer
- * goes to the player through the mod's {@link ModFeedback}. Server thread only.
+ * goes to the player through the mod's {@link ModFeedback}. A player who asks for the same refused
+ * spot again within {@link #FORCE_SECONDS} seconds is taken there anyway. Server thread only.
  */
 public final class SafeTeleport {
     /**
@@ -39,6 +47,11 @@ public final class SafeTeleport {
 
     /** How many times a teleport loads its chunks before it gives up on them staying loaded. */
     private static final int LOAD_ATTEMPTS = 3;
+
+    /** How long a player may answer a warning by asking for the same spot again. */
+    private static final int FORCE_SECONDS = 30;
+
+    private static final Map<MinecraftServer, Map<Request, Warning>> WARNINGS = new WeakHashMap<>();
 
     private SafeTeleport() {}
 
@@ -54,9 +67,10 @@ public final class SafeTeleport {
             final ServerPlayer player,
             final TeleportTarget target,
             final String label) {
+        final String accepted = takeWarning(player, target, label);
         final Vec3 nearby = target.withoutWorld();
         if (isLoaded(target.level(), chunksUnder(player, nearby))) {
-            return arrive(feedback, player, target, label, true);
+            return arrive(feedback, player, target, label, true, accepted);
         }
         // The checks in arrive read blocks, which would generate the chunk on the server thread. A
         // ticket loads it off the server thread, as vanilla's own spawn search does for a chunk it
@@ -69,7 +83,7 @@ public final class SafeTeleport {
                 nearby,
                 label,
                 1,
-                () -> arrive(feedback, player, target, label, true));
+                () -> arrive(feedback, player, target, label, true, accepted));
         return 1;
     }
 
@@ -84,7 +98,7 @@ public final class SafeTeleport {
             final ServerPlayer player,
             final TeleportTarget target,
             final String label) {
-        return arrive(feedback, player, target, label, false);
+        return arrive(feedback, player, target, label, false, takeWarning(player, target, label));
     }
 
     private static int arrive(
@@ -92,15 +106,31 @@ public final class SafeTeleport {
             final ServerPlayer player,
             final TeleportTarget target,
             final String label,
-            final boolean checkRoom) {
+            final boolean checkRoom,
+            final @Nullable String accepted) {
         final Vec3 landing = target.landing();
         final String refusal =
                 checkRoom && !fits(target.level(), player, landing)
                         ? "obstructed"
                         : dangerAt(target.level(), player, landing);
         if (refusal != null) {
-            feedback.error(player, "Could not teleport to %s because it is %s.", label, refusal);
-            return 0;
+            final String outside = outsideTheWorld(target.level(), player, landing);
+            if (outside != null) {
+                feedback.error(
+                        player, "Could not teleport to %s because it is %s.", label, outside);
+                return 0;
+            }
+            if (!refusal.equals(accepted)) {
+                warn(player, target, label, refusal);
+                feedback.error(
+                        player,
+                        "Could not teleport to %s because it is %s. Run the command again within %d"
+                                + " seconds to teleport anyway.",
+                        label,
+                        refusal,
+                        FORCE_SECONDS);
+                return 0;
+            }
         }
         if (!player.teleportTo(
                 target.level(),
@@ -116,6 +146,45 @@ public final class SafeTeleport {
         }
         feedback.success(player, "Teleported to %s.", label);
         return 1;
+    }
+
+    /**
+     * Takes back the warning this request answers, so that it counts once, and returns the danger
+     * it named. It is taken when the player asks and not after the chunk has loaded: an answer sent
+     * before the warning was shown is none.
+     */
+    private static @Nullable String takeWarning(
+            final ServerPlayer player, final TeleportTarget target, final String label) {
+        final MinecraftServer server = target.level().getServer();
+        final Map<Request, Warning> warnings = WARNINGS.get(server);
+        final Warning warning =
+                warnings == null ? null : warnings.remove(Request.of(player, target, label));
+        return warning == null || warning.isOver(server.getTickCount()) ? null : warning.danger();
+    }
+
+    private static void warn(
+            final ServerPlayer player,
+            final TeleportTarget target,
+            final String label,
+            final String danger) {
+        final MinecraftServer server = target.level().getServer();
+        final int now = server.getTickCount();
+        final Map<Request, Warning> warnings =
+                WARNINGS.computeIfAbsent(server, ignored -> new HashMap<>());
+        warnings.values().removeIf(warning -> warning.isOver(now));
+        warnings.put(Request.of(player, target, label), new Warning(danger, now));
+    }
+
+    /** Why nobody may be sent to {@code landing} even when they insist, or null. */
+    private static @Nullable String outsideTheWorld(
+            final ServerLevel level, final ServerPlayer player, final Vec3 landing) {
+        if (!level.getWorldBorder()
+                .isWithinBounds(player.getLocalBoundsForPose(Pose.STANDING).move(landing))) {
+            return "outside the world border";
+        }
+        return level.isInsideBuildHeight(Mth.floor(landing.y()))
+                ? null
+                : "outside the build height";
     }
 
     /**
@@ -303,5 +372,31 @@ public final class SafeTeleport {
             water |= fluid.is(FluidTags.WATER);
         }
         return fall <= toVoid && !water ? "over the void" : null;
+    }
+
+    /** One player's request for one spot. The level is named, since keeping it would leak it. */
+    private record Request(
+            UUID player,
+            ResourceKey<Level> dimension,
+            Either<Vec3, BlockPos> position,
+            float yaw,
+            float pitch,
+            String label) {
+        private static Request of(
+                final ServerPlayer player, final TeleportTarget target, final String label) {
+            return new Request(
+                    player.getUUID(),
+                    target.level().dimension(),
+                    target.position(),
+                    target.yaw(),
+                    target.pitch(),
+                    label);
+        }
+    }
+
+    private record Warning(String danger, int tick) {
+        private boolean isOver(final int now) {
+            return now - this.tick > FORCE_SECONDS * SharedConstants.TICKS_PER_SECOND;
+        }
     }
 }

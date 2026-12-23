@@ -1,0 +1,7 @@
+{
+  "environment": "minecraft:default",
+  "structure": "minecraftmodconventions:empty",
+  "max_ticks": 700,
+  "type": "minecraft:function",
+  "function": "brainagelib:a_warning_is_over_after_thirty_seconds"
+}

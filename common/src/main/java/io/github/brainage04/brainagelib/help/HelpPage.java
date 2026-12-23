@@ -54,8 +54,9 @@ public final class HelpPage {
 
     public int show(final CommandSourceStack source) {
         this.feedback.neutral(source, this.heading);
+        final ModFeedback rest = this.feedback.withoutPrefix();
         for (Line line : this.lines) {
-            this.feedback.neutral(source, line.message(), line.arguments());
+            rest.neutral(source, line.message(), line.arguments());
         }
         return 1;
     }

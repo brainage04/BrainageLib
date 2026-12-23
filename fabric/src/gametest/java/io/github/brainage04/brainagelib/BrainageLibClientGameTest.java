@@ -186,6 +186,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                                         ConfigCommand.create(
                                                                         ModFeedback.create(
                                                                                 "Owner Test"),
+                                                                        BrainageLib.MOD_ID,
                                                                         file)
                                                                 .toggle(
                                                                         "enabled",
@@ -197,7 +198,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                         .adjustSettings(settings -> settings.setAllowCommands(false))
                         .create()) {
             sendCommand(context, "ownertest config enabled enable");
-            awaitChat(context, "[Owner Test] enabled is now enabled.");
+            awaitChat(context, "[Owner Test] Test Switch is now enabled.");
             world.getServer()
                     .runOnServer(
                             server -> {

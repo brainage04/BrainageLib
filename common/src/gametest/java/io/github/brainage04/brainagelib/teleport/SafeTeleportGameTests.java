@@ -26,6 +26,9 @@ import net.minecraft.world.phys.Vec3;
 
 public final class SafeTeleportGameTests {
     private static final ModFeedback FEEDBACK = ModFeedback.create("TeleportTest");
+    private static final String ARRIVED = "[TeleportTest] Teleported to the test spot.";
+    private static final String FORCE_HINT =
+            " Run the command again within 30 seconds to teleport anyway.";
 
     private SafeTeleportGameTests() {}
 
@@ -402,7 +405,7 @@ public final class SafeTeleportGameTests {
                         Vec3.atBottomCenterOf(overVoid), "over the void",
                         Vec3.atBottomCenterOf(helper.absolutePos(buried)), "obstructed",
                         Vec3.atBottomCenterOf(bottom), "obstructed",
-                        Vec3.atBottomCenterOf(bottom.below(5)), "over the void");
+                        Vec3.atBottomCenterOf(bottom.below(5)), "outside the build height");
         try (GameTestPlayer joined = GameTestPlayer.join(helper, "TeleDangerous")) {
             final ServerPlayer player = joined.player();
             joined.moveTo(helper, new BlockPos(7, 1, 7));
@@ -418,10 +421,9 @@ public final class SafeTeleportGameTests {
                                 joined.messageTexts()
                                         .equals(
                                                 List.of(
-                                                        "[TeleportTest] Could not teleport to the"
-                                                                + " test spot because it is "
-                                                                + reason
-                                                                + ".")),
+                                                        reason.startsWith("outside")
+                                                                ? refused(reason)
+                                                                : refused(reason) + FORCE_HINT)),
                                 "The player must be told why, got " + joined.messageTexts());
                     });
             for (BlockPos allowed : List.of(water, gap)) {
@@ -432,6 +434,120 @@ public final class SafeTeleportGameTests {
             }
         }
         helper.succeed();
+    }
+
+    public static void theSameRequestAgainForcesARefusedTargetOnce(final GameTestHelper helper) {
+        final BlockPos lavaBlock = new BlockPos(2, 1, 2);
+        helper.setBlock(lavaBlock, Blocks.LAVA);
+        final BlockPos filledBlock = new BlockPos(5, 1, 2);
+        helper.setBlock(filledBlock, Blocks.STONE);
+        final Vec3 lava = Vec3.atBottomCenterOf(helper.absolutePos(lavaBlock));
+        final Vec3 filled = Vec3.atBottomCenterOf(helper.absolutePos(filledBlock));
+        try (GameTestPlayer first = GameTestPlayer.join(helper, "ForceFirst");
+                GameTestPlayer second = GameTestPlayer.join(helper, "ForceSecond")) {
+            first.moveTo(helper, new BlockPos(7, 1, 7));
+            final Map<Vec3, String> reasons = Map.of(lava, "in lava", filled, "obstructed");
+            reasons.forEach(
+                    (target, reason) -> {
+                        expect(helper, first, target, refused(reason) + FORCE_HINT);
+                        expect(helper, second, target, refused(reason) + FORCE_HINT);
+                        expect(helper, first, target, ARRIVED);
+                        helper.assertTrue(
+                                first.player().position().equals(target),
+                                "A forced teleport must use the exact spot");
+                        expect(helper, first, target, refused(reason) + FORCE_HINT);
+                    });
+            // The spot moved after the warning.
+            expect(helper, second, lava.add(0.1D, 0.0D, 0.0D), refused("in lava") + FORCE_HINT);
+            // The danger changed after the warning.
+            helper.setBlock(filledBlock, Blocks.LAVA);
+            expect(helper, second, filled, refused("in lava") + FORCE_HINT);
+
+            final ServerLevel level = helper.getLevel();
+            final double beyondBorder = level.getWorldBorder().getMaxX() + 10.0D;
+            final Map<Vec3, String> never =
+                    Map.of(
+                            lava.with(Direction.Axis.Y, level.getMinY() - 5.0D),
+                            "outside the build height",
+                            lava.with(Direction.Axis.X, beyondBorder),
+                            "outside the world border");
+            level.getChunk(BlockPos.containing(lava.with(Direction.Axis.X, beyondBorder)));
+            never.forEach(
+                    (target, reason) -> {
+                        for (int request = 1; request <= 3; request++) {
+                            expect(helper, first, target, refused(reason));
+                        }
+                    });
+        }
+        helper.succeed();
+    }
+
+    public static void aWarningIsOverAfterThirtySeconds(final GameTestHelper helper) {
+        final BlockPos lavaBlock = new BlockPos(2, 1, 2);
+        helper.setBlock(lavaBlock, Blocks.LAVA);
+        final Vec3 early = Vec3.atBottomCenterOf(helper.absolutePos(lavaBlock));
+        final Vec3 late = early.add(0.1D, 0.0D, 0.0D);
+        // Closed at the end of the last step, which runs after this method has returned.
+        final GameTestPlayer joined = GameTestPlayer.mock(helper);
+        joined.moveTo(helper, new BlockPos(7, 1, 7));
+        for (Vec3 target : List.of(early, late)) {
+            expect(helper, joined, target, refused("in lava") + FORCE_HINT);
+        }
+        helper.startSequence()
+                .thenIdle(590)
+                .thenExecute(() -> expect(helper, joined, early, ARRIVED))
+                .thenIdle(20)
+                .thenExecute(() -> expect(helper, joined, late, refused("in lava") + FORCE_HINT))
+                .thenExecute(joined::close)
+                .thenSucceed();
+    }
+
+    public static void anAnswerBeforeTheWarningForcesNothing(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        // Closed inside the final assertion, which runs after this method has returned.
+        final GameTestPlayer joined = GameTestPlayer.join(helper, "ForceEarly");
+        final ServerPlayer player = joined.player();
+        joined.moveTo(helper, new BlockPos(5, 1, 5));
+        final ChunkPos far = farChunk(helper, 56_000);
+        helper.assertTrue(!isFull(level, far), "The chunk must not be loaded before the test");
+        // Inside the ground of the flat GameTest world.
+        final Vec3 target = middleOf(far).with(Direction.Axis.Y, level.getMinY());
+        final Vec3 before = player.position();
+        joined.clearMessages();
+        for (int request = 1; request <= 2; request++) {
+            teleport(helper, player, target);
+        }
+        final long started = System.nanoTime();
+        helper.succeedWhen(
+                () -> {
+                    assertStillLoading(helper, started);
+                    helper.assertTrue(
+                            joined.messageTexts().stream()
+                                            .filter((refused("obstructed") + FORCE_HINT)::equals)
+                                            .count()
+                                    == 2,
+                            "Both requests must be warned, got " + joined.messageTexts());
+                    helper.assertTrue(
+                            player.position().equals(before), "Neither request may force");
+                    joined.close();
+                });
+    }
+
+    private static String refused(final String reason) {
+        return "[TeleportTest] Could not teleport to the test spot because it is " + reason + ".";
+    }
+
+    private static void expect(
+            final GameTestHelper helper,
+            final GameTestPlayer player,
+            final Vec3 target,
+            final String answer) {
+        player.clearMessages();
+        final int result = teleport(helper, player.player(), target);
+        helper.assertTrue(
+                player.messageTexts().equals(List.of(answer))
+                        && result == (answer.equals(ARRIVED) ? 1 : 0),
+                "Expected \"" + answer + "\", got " + result + " " + player.messageTexts());
     }
 
     public static void lavaTouchedOrFallenIntoIsRefused(final GameTestHelper helper) {

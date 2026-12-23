@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagelib.feedback;
 
+import java.util.List;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -16,14 +17,22 @@ public final class ModFeedback {
 
     private static final float CLICK_VOLUME = 0.7F;
 
-    private final String modName;
+    private final String prefix;
 
-    private ModFeedback(final String modName) {
-        this.modName = requireText(modName, "modName");
+    private ModFeedback(final String prefix) {
+        this.prefix = prefix;
     }
 
     public static ModFeedback create(final String modName) {
-        return new ModFeedback(modName);
+        return new ModFeedback("[" + requireText(modName, "modName") + "] ");
+    }
+
+    /**
+     * The same feedback without the mod's name, for every line after the first of one answer.
+     * {@link #neutralLines} does this for lines that are all neutral.
+     */
+    public ModFeedback withoutPrefix() {
+        return new ModFeedback("");
     }
 
     public void neutral(final ServerPlayer player, final Component message) {
@@ -60,6 +69,17 @@ public final class ModFeedback {
     public int neutral(
             final CommandSourceStack source, final String message, final Object... arguments) {
         return this.neutral(source, literal(message, arguments));
+    }
+
+    /** Answers with several lines, of which only the first names the mod. */
+    public int neutralLines(
+            final CommandSourceStack source, final List<? extends Component> lines) {
+        ModFeedback feedback = this;
+        for (Component line : lines) {
+            feedback.neutral(source, line);
+            feedback = feedback.withoutPrefix();
+        }
+        return 1;
     }
 
     public int success(
@@ -116,7 +136,7 @@ public final class ModFeedback {
     MutableComponent decorate(final ChatFormatting bodyFormatting, final Component message) {
         Objects.requireNonNull(bodyFormatting, "bodyFormatting");
         Objects.requireNonNull(message, "message");
-        return Component.literal("[" + this.modName + "] ")
+        return Component.literal(this.prefix)
                 .withStyle(ChatFormatting.GRAY)
                 .append(message.copy().withStyle(bodyFormatting));
     }

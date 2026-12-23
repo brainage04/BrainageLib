@@ -80,6 +80,15 @@ public final class BrainageLibNeoForgeGameTests {
                             "an_unwritable_config_is_reported",
                             ConfigCommandGameTests::anUnwritableConfigIsReported),
                     new TestFunction(
+                            "the_same_request_again_forces_a_refused_target_once",
+                            SafeTeleportGameTests::theSameRequestAgainForcesARefusedTargetOnce),
+                    new TestFunction(
+                            "a_warning_is_over_after_thirty_seconds",
+                            SafeTeleportGameTests::aWarningIsOverAfterThirtySeconds),
+                    new TestFunction(
+                            "an_answer_before_the_warning_forces_nothing",
+                            SafeTeleportGameTests::anAnswerBeforeTheWarningForcesNothing),
+                    new TestFunction(
                             "help_commands_execute_and_restrict_configuration",
                             BrainageLibGameTests::helpCommandsExecuteAndRestrictConfiguration),
                     new TestFunction(

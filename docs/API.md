@@ -119,6 +119,8 @@ ServerPlayer player = FEEDBACK.requirePlayer(source);
 if (player == null) return 0;
 ```
 
+An answer with several lines names the mod only on the first one: pass them to `neutralLines(source, lines)`, or send the later ones through `withoutPrefix()` when they differ in kind. `HelpPage` does this itself.
+
 ## Combined server help
 
 Register each installed mod during initialization:
@@ -375,7 +377,7 @@ argument("player", GameProfileArgument.gameProfile())
 dispatcher.register(
         literal("example")
                 .then(
-                        ConfigCommand.create(FEEDBACK, file)
+                        ConfigCommand.create(FEEDBACK, MOD_ID, file)
                                 .toggle("enabled", () -> file.value().enabled, on -> file.value().enabled = on)
                                 .wholeNumber("limit", 1, () -> file.value().limit, count -> file.value().limit = count)
                                 .node()));
@@ -385,7 +387,7 @@ dispatcher.register(
 - `/example config enabled <enable|disable|toggle>` and `/example config limit <count>` change a setting, save the file and report a failed save
 - `/example config reload` reads the file again. A broken file keeps the current values and is not overwritten, and a missing one is recreated with the defaults. `alsoReload` adds another file of the mod, whose reload returns a `ConfigFile.EnumReloadResult`
 
-`node()` returns a Brigadier builder, so a mod can add its own branches. The answers name the raw keys, because this command's purpose is to change them.
+`node()` returns a Brigadier builder, so a mod can add its own branches. Chat shows each setting by its name, never by its key: put `"config.<mod id>.<key>": "Readable Name"` in the mod's `en_us.json`. Players without the mod see the English name. A setting without a name throws when it is registered.
 
 A decoder calls `ConfigFile.readBoolean(document, key, fallback)` to refuse a value that is not true or false.
 
@@ -398,7 +400,7 @@ SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.at(level, position, yaw, 
 SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.onFloorOf(level, block, yaw, pitch), "world spawn");
 ```
 
-A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, or not fit. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
+A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, or not fit. The answer says why, and the same request again within 30 seconds takes the player there anyway. That counts once, and another player, a moved spot, another label or a new danger gets its own warning. A spot outside the world border or the build height is never forced. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
 
 ## GameTest support
 

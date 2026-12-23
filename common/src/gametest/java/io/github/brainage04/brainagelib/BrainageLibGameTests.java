@@ -89,8 +89,8 @@ public final class BrainageLibGameTests {
             final List<String> page =
                     List.of(
                             "[Help Tools] Player commands:",
-                            "[Help Tools] /helppagetest - show this page",
-                            "[Help Tools] You can have up to 2 lines.");
+                            "/helppagetest - show this page",
+                            "You can have up to 2 lines.");
             output.clear();
             context.assertValueEqual(
                     helpPage.execute("helppagetest", source), 1, "Help page root result");

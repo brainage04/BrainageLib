@@ -5,6 +5,7 @@ import static net.minecraft.commands.Commands.literal;
 import com.google.gson.Gson;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.BrainageLib;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.storage.ConfigFile;
@@ -26,18 +27,28 @@ public final class ConfigCommandGameTests {
             final GameTestHelper helper) {
         try (Fixture fixture = new Fixture(helper, "ConfigOperator", null)) {
             for (String query : List.of("config", "config status")) {
-                fixture.expect(1, query, "enabled: disabled", "limit: 10");
+                fixture.expect(1, query, "Test Switch: disabled", "Test Limit: 10");
             }
-            fixture.expect(1, "config enabled enable", "enabled is now enabled.");
-            fixture.expect(1, "config limit 3", "limit is now 3.");
+            fixture.expect(1, "config enabled enable", "Test Switch is now enabled.");
+            fixture.expect(1, "config limit 3", "Test Limit is now 3.");
             final Settings saved = config(fixture.path).value();
             helper.assertTrue(saved.enabled && saved.limit == 3, "The changes must be saved");
-            fixture.expect(1, "config enabled", "enabled is enabled.");
-            fixture.expect(1, "config limit status", "limit is 3.");
-            fixture.expect(1, "config enabled toggle", "enabled is now disabled.");
-            fixture.expect(1, "config enabled toggle", "enabled is now enabled.");
-            fixture.expect(1, "config enabled disable", "enabled is now disabled.");
+            fixture.expect(1, "config enabled", "Test Switch is enabled.");
+            fixture.expect(1, "config limit status", "Test Limit is 3.");
+            fixture.expect(1, "config enabled toggle", "Test Switch is now disabled.");
+            fixture.expect(1, "config enabled toggle", "Test Switch is now enabled.");
+            fixture.expect(1, "config enabled disable", "Test Switch is now disabled.");
             fixture.expectRefused(fixture.operator, "config limit 0");
+            try {
+                ConfigCommand.create(
+                                ModFeedback.create("Example"), BrainageLib.MOD_ID, fixture.file)
+                        .toggle("unnamed", () -> true, value -> {});
+                throw new AssertionError("A setting without a name must not register");
+            } catch (IllegalArgumentException expected) {
+                helper.assertTrue(
+                        expected.getMessage().contains("config.brainagelib.unnamed"),
+                        "The error must name the missing key: " + expected.getMessage());
+            }
 
             final CommandSourceStack commandBlock =
                     fixture.operator.withPermission(LevelBasedPermissionSet.GAMEMASTER);
@@ -57,11 +68,11 @@ public final class ConfigCommandGameTests {
     public static void aBrokenConfigUsesTheDefaultsAndIsKept(final GameTestHelper helper) {
         final String broken = "{\"enabled\":\"yes\",\"limit\":3}";
         try (Fixture fixture = new Fixture(helper, "ConfigBroken", broken)) {
-            fixture.expect(1, "config", "enabled: disabled", "limit: 10");
+            fixture.expect(1, "config", "Test Switch: disabled", "Test Limit: 10");
             fixture.expect(
                     0,
                     "config enabled enable",
-                    "enabled is enabled for this session, but example.json could not be saved.");
+                    "Test Switch is enabled for this session, but example.json could not be saved.");
             fixture.expect(
                     0,
                     "config reload",
@@ -73,14 +84,14 @@ public final class ConfigCommandGameTests {
 
             Files.writeString(fixture.path, "{\"limit\":4}");
             fixture.expect(1, "config reload", "Reloaded example.json.", "Reloaded other.json.");
-            fixture.expect(1, "config", "enabled: disabled", "limit: 4");
+            fixture.expect(1, "config", "Test Switch: disabled", "Test Limit: 4");
             Files.delete(fixture.path);
             fixture.expect(
                     1,
                     "config reload",
                     "example.json was missing and has been recreated.",
                     "Reloaded other.json.");
-            fixture.expect(1, "config", "enabled: disabled", "limit: 10");
+            fixture.expect(1, "config", "Test Switch: disabled", "Test Limit: 10");
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
@@ -97,7 +108,7 @@ public final class ConfigCommandGameTests {
                 fixture.expect(
                         0,
                         "config limit 5",
-                        "limit is 5 for this session, but example.json could not be saved.");
+                        "Test Limit is 5 for this session, but example.json could not be saved.");
                 helper.assertTrue(fixture.file.value().limit == 5, "The change must apply anyway");
                 fixture.expect(
                         0,
@@ -161,7 +172,10 @@ public final class ConfigCommandGameTests {
             this.dispatcher.register(
                     literal("example")
                             .then(
-                                    ConfigCommand.create(ModFeedback.create("Example"), this.file)
+                                    ConfigCommand.create(
+                                                    ModFeedback.create("Example"),
+                                                    BrainageLib.MOD_ID,
+                                                    this.file)
                                             .toggle(
                                                     "enabled",
                                                     () -> this.file.value().enabled,
@@ -186,9 +200,11 @@ public final class ConfigCommandGameTests {
             } catch (CommandSyntaxException exception) {
                 throw new AssertionError("/example " + command + " failed", exception);
             }
-            for (String answer : answers) {
+            for (int index = 0; index < answers.length; index++) {
+                final String answer = answers[index];
+                final String line = index == 0 ? "[Example] " + answer : answer;
                 this.helper.assertTrue(
-                        this.player.received("[Example] " + answer),
+                        this.player.messageTexts().contains(line),
                         "/example "
                                 + command
                                 + " must answer \""
