@@ -114,7 +114,7 @@ public final class SafeTeleport {
                         ? "obstructed"
                         : dangerAt(target.level(), player, landing);
         if (refusal != null) {
-            final String outside = outsideTheWorld(target.level(), player, landing);
+            final String outside = notForceable(target.level(), player, landing);
             if (outside != null) {
                 feedback.error(
                         player, "Could not teleport to %s because it is %s.", label, outside);
@@ -175,8 +175,11 @@ public final class SafeTeleport {
         warnings.put(Request.of(player, target, label), new Warning(danger, now));
     }
 
-    /** Why nobody may be sent to {@code landing} even when they insist, or null. */
-    private static @Nullable String outsideTheWorld(
+    /**
+     * Why a refused {@code landing} cannot be forced, or null. A safe one needs no force: a player
+     * may stand on the highest block, which is just above the build height.
+     */
+    private static @Nullable String notForceable(
             final ServerLevel level, final ServerPlayer player, final Vec3 landing) {
         if (!level.getWorldBorder()
                 .isWithinBounds(player.getLocalBoundsForPose(Pose.STANDING).move(landing))) {

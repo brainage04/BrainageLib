@@ -5,10 +5,10 @@
 BrainageLib 3.1.0 adds the teleport and name lookup code that SimpleHomes and SpawnCommands each carried, and the config command that SimpleTPA, SimpleHomes and AdminToolkit each carried.
 
 - `SafeTeleport` and `TeleportTarget` load a destination off the server thread, refuse lava, the void and blocked spots, and answer the player through `ModFeedback`. Teleports of all mods now share one count of chunk tickets, so one mod no longer unloads a chunk another mod's teleport is waiting for
-- A player who asks for the same refused spot again within 30 seconds is teleported there anyway, once. Spots outside the world border or build height stay refused
+- A player who asks for the same refused spot again within 30 seconds is teleported there anyway, once. A refused spot outside the world border or build height is never forced
 - `IServerPlatform.onPlayerJoined` runs a listener when a player joins, on every loader
 - `CachedPlayerArgument` resolves and suggests offline players from the server's name cache, never through Mojang
-- `ConfigCommand` builds the `/<mod> config` commands that show, change, save and reload a `ConfigFile`, for operators with permission level 3 and the owner of a single-player world
+- `ConfigCommand` builds the `/<mod> config` commands that show, change, save and reload a `ConfigFile`, for operators (level 2 or higher), the owner of a single-player world and the server console
 - Chat shows each setting by its name, `config.<mod id>.<key>` in the mod's en_us.json, and a setting without a name does not register
 - `ModFeedback.neutralLines` and `ModFeedback.withoutPrefix` name the mod only on the first line of an answer, and `HelpPage` does the same
 - `ConfigFile.reloadOrCreate` reloads a config, recreates a missing one, and keeps the values in effect when either fails

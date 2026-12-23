@@ -371,13 +371,13 @@ argument("player", GameProfileArgument.gameProfile())
 
 ## Config commands
 
-`ConfigCommand` builds the `config` branch of `/<mod>` for one `ConfigFile`. Operators with permission level 3 can use it, and so can the owner of a single-player world, with cheats off too. Command blocks, functions and LAN guests cannot. `ConfigCommand.mayChangeSettings` is that check, for a mod whose command is built another way:
+`ConfigCommand` builds the `config` branch of `/<mod>` for one `ConfigFile`. Operators (level 2 or higher) can use it, and so can the owner of a single-player world, with cheats off too, and the server console. Command blocks, functions and LAN guests cannot. `ConfigCommand.mayChangeSettings` is that check, for a mod whose command is built another way:
 
 ```java
 dispatcher.register(
         literal("example")
                 .then(
-                        ConfigCommand.create(FEEDBACK, MOD_ID, file)
+                        ConfigCommand.create(FEEDBACK, MOD_ID, Example.class, file)
                                 .toggle("enabled", () -> file.value().enabled, on -> file.value().enabled = on)
                                 .wholeNumber("limit", 1, () -> file.value().limit, count -> file.value().limit = count)
                                 .node()));
@@ -400,7 +400,7 @@ SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.at(level, position, yaw, 
 SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.onFloorOf(level, block, yaw, pitch), "world spawn");
 ```
 
-A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, or not fit. The answer says why, and the same request again within 30 seconds takes the player there anyway. That counts once, and another player, a moved spot, another label or a new danger gets its own warning. A spot outside the world border or the build height is never forced. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
+A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, or not fit. The answer says why, and the same request again within 30 seconds takes the player there anyway. That counts once, and another player, a moved spot, another label or a new danger gets its own warning. A refused spot outside the world border or the build height is never forced. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
 
 ## GameTest support
 

@@ -472,6 +472,10 @@ public final class SafeTeleportGameTests {
                             lava.with(Direction.Axis.X, beyondBorder),
                             "outside the world border");
             level.getChunk(BlockPos.containing(lava.with(Direction.Axis.X, beyondBorder)));
+            final BlockPos highest = helper.absolutePos(filledBlock).atY(level.getMaxY());
+            level.setBlockAndUpdate(highest, Blocks.STONE.defaultBlockState());
+            expect(helper, first, Vec3.atBottomCenterOf(highest.above()), ARRIVED);
+            level.removeBlock(highest, false);
             never.forEach(
                     (target, reason) -> {
                         for (int request = 1; request <= 3; request++) {

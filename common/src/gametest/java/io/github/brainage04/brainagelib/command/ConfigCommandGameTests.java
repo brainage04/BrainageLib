@@ -14,9 +14,15 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.commands.FunctionCommand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.CommandBlockEntity;
 
 public final class ConfigCommandGameTests {
     private static final String FILE_NAME = "example.json";
@@ -41,7 +47,10 @@ public final class ConfigCommandGameTests {
             fixture.expectRefused(fixture.operator, "config limit 0");
             try {
                 ConfigCommand.create(
-                                ModFeedback.create("Example"), BrainageLib.MOD_ID, fixture.file)
+                                ModFeedback.create("Example"),
+                                BrainageLib.MOD_ID,
+                                ConfigCommandGameTests.class,
+                                fixture.file)
                         .toggle("unnamed", () -> true, value -> {});
                 throw new AssertionError("A setting without a name must not register");
             } catch (IllegalArgumentException expected) {
@@ -50,15 +59,33 @@ public final class ConfigCommandGameTests {
                         "The error must name the missing key: " + expected.getMessage());
             }
 
+            final BlockPos position = new BlockPos(2, 1, 2);
+            helper.setBlock(position, Blocks.COMMAND_BLOCK);
             final CommandSourceStack commandBlock =
-                    fixture.operator.withPermission(LevelBasedPermissionSet.GAMEMASTER);
+                    helper.getBlockEntity(position, CommandBlockEntity.class)
+                            .getCommandBlock()
+                            .createCommandSourceStack(helper.getLevel(), CommandSource.NULL);
+            final ServerPlayer player = fixture.player.player();
+            final CommandSourceStack console =
+                    helper.getLevel().getServer().createCommandSourceStack();
+            final List<CommandSourceStack> refused =
+                    List.of(
+                            player.createCommandSourceStack()
+                                    .withPermission(LevelBasedPermissionSet.MODERATOR),
+                            commandBlock,
+                            commandBlock.withEntity(player),
+                            FunctionCommand.modifySenderForExecution(fixture.operator),
+                            FunctionCommand.modifySenderForExecution(console));
             for (String command :
                     List.of("config", "config reload", "config enabled enable", "config limit 5")) {
-                fixture.expectRefused(commandBlock, command);
+                refused.forEach(source -> fixture.expectRefused(source, command));
             }
             helper.assertTrue(
                     !fixture.file.value().enabled && fixture.file.value().limit == 3,
                     "A refused command must change nothing");
+            helper.assertTrue(
+                    ConfigCommand.mayChangeSettings(console),
+                    "The server console may change settings");
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
@@ -168,13 +195,14 @@ public final class ConfigCommandGameTests {
                     this.player
                             .player()
                             .createCommandSourceStack()
-                            .withPermission(LevelBasedPermissionSet.ADMIN);
+                            .withPermission(LevelBasedPermissionSet.GAMEMASTER);
             this.dispatcher.register(
                     literal("example")
                             .then(
                                     ConfigCommand.create(
                                                     ModFeedback.create("Example"),
                                                     BrainageLib.MOD_ID,
+                                                    ConfigCommandGameTests.class,
                                                     this.file)
                                             .toggle(
                                                     "enabled",

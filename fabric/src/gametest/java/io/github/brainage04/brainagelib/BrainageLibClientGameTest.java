@@ -187,6 +187,8 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                                                         ModFeedback.create(
                                                                                 "Owner Test"),
                                                                         BrainageLib.MOD_ID,
+                                                                        BrainageLibClientGameTest
+                                                                                .class,
                                                                         file)
                                                                 .toggle(
                                                                         "enabled",
