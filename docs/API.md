@@ -383,7 +383,7 @@ dispatcher.register(
 
 - `/example config [status]` shows every setting, and `/example config <key> [status]` shows one
 - `/example config enabled <enable|disable|toggle>` and `/example config limit <count>` change a setting, save the file and report a failed save
-- `/example config reload` reads the file again. A broken file keeps the current values and is not overwritten, and a missing one is recreated with the defaults. `alsoReload` adds another file of the mod
+- `/example config reload` reads the file again. A broken file keeps the current values and is not overwritten, and a missing one is recreated with the defaults. `alsoReload` adds another file of the mod, whose reload returns a `ConfigFile.EnumReloadResult`
 
 `node()` returns a Brigadier builder, so a mod can add its own branches. The answers name the raw keys, because this command's purpose is to change them.
 

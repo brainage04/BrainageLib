@@ -8,7 +8,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.storage.ConfigFile;
-import io.github.brainage04.brainagelib.storage.JsonFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -67,7 +66,7 @@ public final class ConfigCommandGameTests {
             fixture.expect(
                     0,
                     "config reload",
-                    "Could not reload example.json. The current values were kept and the file is not saved until a reload succeeds.",
+                    "Could not reload example.json. The current values were kept.",
                     "Reloaded other.json.");
             helper.assertTrue(
                     fixture.file.value().enabled && Files.readString(fixture.path).equals(broken),
@@ -104,8 +103,8 @@ public final class ConfigCommandGameTests {
                 fixture.expect(
                         0,
                         "config reload",
-                        "example.json was missing and could not be recreated. The defaults apply for this session.");
-                helper.assertTrue(fixture.file.value().limit == 10, "The defaults must apply");
+                        "Could not reload example.json. The current values were kept.");
+                helper.assertTrue(fixture.file.value().limit == 5, "The value must stay");
             } finally {
                 Files.delete(fixture.directory);
             }
@@ -175,7 +174,7 @@ public final class ConfigCommandGameTests {
                                                     value -> this.file.value().limit = value)
                                             .alsoReload(
                                                     "other.json",
-                                                    () -> new JsonFile.ILoadResult.Loaded<>(""))
+                                                    () -> ConfigFile.EnumReloadResult.LOADED)
                                             .node()));
         }
 

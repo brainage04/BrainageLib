@@ -89,6 +89,28 @@ public final class ConfigFile<T> {
         return false;
     }
 
+    /**
+     * Reads the file again, or writes the defaults when it is missing. The value in effect stays
+     * when the file is broken or the defaults cannot be written.
+     */
+    public synchronized EnumReloadResult reloadOrCreate() {
+        return switch (this.file.load()) {
+            case JsonFile.ILoadResult.Loaded<T>(T loaded) -> {
+                this.value = loaded;
+                yield EnumReloadResult.LOADED;
+            }
+            case JsonFile.ILoadResult.Missing<T> missing -> {
+                final T defaults = this.copyOfDefault();
+                if (!this.file.save(defaults).saved()) {
+                    yield EnumReloadResult.FAILED;
+                }
+                this.value = defaults;
+                yield EnumReloadResult.RECREATED;
+            }
+            default -> EnumReloadResult.FAILED;
+        };
+    }
+
     public synchronized boolean save() {
         if (this.file.lastLoad() == null) {
             this.logger.warn(
@@ -101,6 +123,12 @@ public final class ConfigFile<T> {
 
     private T copyOfDefault() {
         return this.gson.fromJson(this.gson.toJsonTree(this.defaultValue, this.type), this.type);
+    }
+
+    public enum EnumReloadResult {
+        LOADED,
+        RECREATED,
+        FAILED
     }
 
     public static final class Builder<T> {

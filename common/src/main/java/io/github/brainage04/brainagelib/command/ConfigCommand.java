@@ -7,7 +7,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.storage.ConfigFile;
-import io.github.brainage04.brainagelib.storage.JsonFile;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,12 +31,14 @@ public final class ConfigCommand {
     private final ModFeedback feedback;
     private final ConfigFile<?> file;
     private final List<Setting> settings = new ArrayList<>();
-    private final Map<String, Supplier<JsonFile.ILoadResult<?>>> reloads = new LinkedHashMap<>();
+    private final Map<String, Supplier<ConfigFile.EnumReloadResult>> reloads =
+            new LinkedHashMap<>();
     private final LiteralArgumentBuilder<CommandSourceStack> root;
 
     private ConfigCommand(final ModFeedback feedback, final ConfigFile<?> file) {
         this.feedback = Objects.requireNonNull(feedback, "feedback");
         this.file = Objects.requireNonNull(file, "file");
+        this.reloads.put(file.fileName(), file::reloadOrCreate);
         this.root =
                 literal("config")
                         .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
@@ -117,12 +118,9 @@ public final class ConfigCommand {
         return this;
     }
 
-    /**
-     * Makes {@code reload} read another file of the mod too, such as its player preferences. The
-     * reload must recreate a missing file.
-     */
+    /** Makes {@code reload} read another file of the mod too, such as its player preferences. */
     public ConfigCommand alsoReload(
-            final String fileName, final Supplier<JsonFile.ILoadResult<?>> reload) {
+            final String fileName, final Supplier<ConfigFile.EnumReloadResult> reload) {
         this.reloads.put(fileName, reload);
         return this;
     }
@@ -171,39 +169,31 @@ public final class ConfigCommand {
     }
 
     private int reload(final CommandSourceStack source) {
-        final JsonFile.ILoadResult<?> loaded = this.file.loadOrCreate();
-        // loadOrCreate only logs a failed write of the defaults, so save again to know.
-        int result =
-                loaded instanceof JsonFile.ILoadResult.Missing<?> && !this.file.save()
-                        ? this.feedback.failure(
-                                source,
-                                "%s was missing and could not be recreated. The defaults apply for this session.",
-                                this.file.fileName())
-                        : this.reloaded(source, this.file.fileName(), loaded);
-        for (Map.Entry<String, Supplier<JsonFile.ILoadResult<?>>> entry : this.reloads.entrySet()) {
+        int result = 1;
+        for (Map.Entry<String, Supplier<ConfigFile.EnumReloadResult>> entry :
+                this.reloads.entrySet()) {
+            final String fileName = entry.getKey();
             result =
-                    Math.min(result, this.reloaded(source, entry.getKey(), entry.getValue().get()));
+                    Math.min(
+                            result,
+                            switch (entry.getValue().get()) {
+                                case LOADED ->
+                                        this.feedback.success(
+                                                source, "Reloaded %s.", false, fileName);
+                                case RECREATED ->
+                                        this.feedback.success(
+                                                source,
+                                                "%s was missing and has been recreated.",
+                                                false,
+                                                fileName);
+                                case FAILED ->
+                                        this.feedback.failure(
+                                                source,
+                                                "Could not reload %s. The current values were kept.",
+                                                fileName);
+                            });
         }
         return result;
-    }
-
-    private int reloaded(
-            final CommandSourceStack source,
-            final String fileName,
-            final JsonFile.ILoadResult<?> result) {
-        if (result.failed()) {
-            return this.feedback.failure(
-                    source,
-                    "Could not reload %s. The current values were kept and the file is not saved until a reload succeeds.",
-                    fileName);
-        }
-        return this.feedback.success(
-                source,
-                result instanceof JsonFile.ILoadResult.Missing<?>
-                        ? "%s was missing and has been recreated."
-                        : "Reloaded %s.",
-                false,
-                fileName);
     }
 
     private record Setting(String key, Supplier<String> value) {}
