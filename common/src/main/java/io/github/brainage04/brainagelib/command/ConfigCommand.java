@@ -19,11 +19,11 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The {@code config} branch of a mod's {@code /<mod>} command: it shows, changes, saves and reloads
- * the settings of one {@link ConfigFile}. Only admins may use it, since one file applies to every
- * world and a command block has the game master level.
+ * the settings of one {@link ConfigFile}, for those {@link #mayChangeSettings} allows.
  */
 public final class ConfigCommand {
     private static final String STATUS = "status";
@@ -41,7 +41,7 @@ public final class ConfigCommand {
         this.reloads.put(file.fileName(), file::reloadOrCreate);
         this.root =
                 literal("config")
-                        .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                        .requires(ConfigCommand::mayChangeSettings)
                         .executes(context -> this.showAll(context.getSource()))
                         .then(
                                 literal(STATUS)
@@ -49,6 +49,22 @@ public final class ConfigCommand {
                         .then(
                                 literal("reload")
                                         .executes(context -> this.reload(context.getSource())));
+    }
+
+    /**
+     * Admins and the owner of a single-player world, with cheats off too. Not command blocks, which
+     * have the game master level, since one file applies to every world.
+     */
+    public static boolean mayChangeSettings(final CommandSourceStack source) {
+        if (Commands.hasPermission(Commands.LEVEL_ADMINS).test(source)) {
+            return true;
+        }
+        final ServerPlayer player = source.getPlayer();
+        // "execute as" gives a command block's command the owner as its player, but keeps the
+        // command block's permissions.
+        return player != null
+                && source.getServer().isSingleplayerOwner(player.nameAndId())
+                && source.permissions() == player.permissions();
     }
 
     public static ConfigCommand create(final ModFeedback feedback, final ConfigFile<?> file) {

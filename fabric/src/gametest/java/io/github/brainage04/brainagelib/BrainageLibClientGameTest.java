@@ -1,18 +1,33 @@
 package io.github.brainage04.brainagelib;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.mojang.authlib.GameProfile;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
+import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.FirstJoinHelpState;
 import io.github.brainage04.brainagelib.help.ServerModHelpEntry;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
+import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.brainagelib.server.CurrentServer;
+import io.github.brainage04.brainagelib.storage.ConfigFile;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.NameAndId;
 
 @SuppressWarnings("UnstableApiUsage")
@@ -143,9 +158,79 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                     });
             // The test's dedicated server runs in this game instance, so its end must clear it.
             context.waitFor(client -> CurrentServer.get() == null);
+            theOwnerChangesSettingsWithCheatsOff(context);
         } finally {
             ServerModHelpRegistry.unregister(OPERATOR_CONFIG);
             ServerModHelpRegistry.unregister(PLAYER_HELP);
+        }
+    }
+
+    private static void theOwnerChangesSettingsWithCheatsOff(final ClientGameTestContext context) {
+        final Path path;
+        try {
+            path = Files.createTempDirectory("brainagelib-owner").resolve("owner.json");
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        final AtomicBoolean enabled = new AtomicBoolean();
+        final ConfigFile<JsonObject> file =
+                ConfigFile.builder(path, new Gson(), JsonObject.class, new JsonObject()).build();
+        file.loadOrCreate();
+        IServerPlatform.get()
+                .onRegisterCommands(
+                        (dispatcher, buildContext, selection) ->
+                                dispatcher.register(
+                                        Commands.literal("ownertest")
+                                                .then(
+                                                        ConfigCommand.create(
+                                                                        ModFeedback.create(
+                                                                                "Owner Test"),
+                                                                        file)
+                                                                .toggle(
+                                                                        "enabled",
+                                                                        enabled::get,
+                                                                        enabled::set)
+                                                                .node())));
+        try (var world =
+                context.worldBuilder()
+                        .adjustSettings(settings -> settings.setAllowCommands(false))
+                        .create()) {
+            sendCommand(context, "ownertest config enabled enable");
+            awaitChat(context, "[Owner Test] enabled is now enabled.");
+            world.getServer()
+                    .runOnServer(
+                            server -> {
+                                final var owner = server.getPlayerList().getPlayers().getFirst();
+                                final var source = owner.createCommandSourceStack();
+                                if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
+                                        .test(source)) {
+                                    throw new AssertionError("Cheats must be off");
+                                }
+                                // What "execute as" in a command block runs its command with.
+                                if (ConfigCommand.mayChangeSettings(
+                                        source.withPermission(
+                                                LevelBasedPermissionSet.GAMEMASTER))) {
+                                    throw new AssertionError(
+                                            "A command block must not act as the owner");
+                                }
+                                try (GameTestPlayer guest =
+                                        GameTestPlayer.join(
+                                                server.overworld(),
+                                                new GameProfile(UUID.randomUUID(), "LanGuest"))) {
+                                    if (ConfigCommand.mayChangeSettings(
+                                            guest.player().createCommandSourceStack())) {
+                                        throw new AssertionError(
+                                                "A LAN guest must not change settings");
+                                    }
+                                }
+                            });
+        } finally {
+            try {
+                Files.deleteIfExists(path);
+                Files.deleteIfExists(path.getParent());
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
         }
     }
 
