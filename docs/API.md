@@ -369,7 +369,7 @@ argument("player", GameProfileArgument.gameProfile())
 
 ## Config commands
 
-`ConfigCommand` builds the `config` branch of `/<mod>` for one `ConfigFile`. Operators with permission level 3 can use it, and so can the owner of a single-player world, with cheats off too. Command blocks and LAN guests cannot. `ConfigCommand.mayChangeSettings` is that check, for a mod whose command is built another way:
+`ConfigCommand` builds the `config` branch of `/<mod>` for one `ConfigFile`. Operators with permission level 3 can use it, and so can the owner of a single-player world, with cheats off too. Command blocks, functions and LAN guests cannot. `ConfigCommand.mayChangeSettings` is that check, for a mod whose command is built another way:
 
 ```java
 dispatcher.register(

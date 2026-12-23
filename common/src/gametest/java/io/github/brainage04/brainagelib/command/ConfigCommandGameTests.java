@@ -30,7 +30,6 @@ public final class ConfigCommandGameTests {
             }
             fixture.expect(1, "config enabled enable", "enabled is now enabled.");
             fixture.expect(1, "config limit 3", "limit is now 3.");
-            // A restart reads the same file.
             final Settings saved = config(fixture.path).value();
             helper.assertTrue(saved.enabled && saved.limit == 3, "The changes must be saved");
             fixture.expect(1, "config enabled", "enabled is enabled.");

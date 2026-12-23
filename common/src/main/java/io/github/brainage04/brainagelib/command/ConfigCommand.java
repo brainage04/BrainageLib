@@ -60,11 +60,13 @@ public final class ConfigCommand {
             return true;
         }
         final ServerPlayer player = source.getPlayer();
-        // "execute as" gives a command block's command the owner as its player, but keeps the
-        // command block's permissions.
+        // The owner must have sent the command. "execute as" keeps the command block as the sender
+        // (CommandSourceStack.withEntity), and a function always runs silent
+        // (FunctionCommand.modifySenderForExecution).
         return player != null
                 && source.getServer().isSingleplayerOwner(player.nameAndId())
-                && source.permissions() == player.permissions();
+                && source.withSource(player.commandSource()) == source
+                && !source.isSilent();
     }
 
     public static ConfigCommand create(final ModFeedback feedback, final ConfigFile<?> file) {

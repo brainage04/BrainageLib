@@ -27,6 +27,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.commands.Commands;
+import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.NameAndId;
 
@@ -206,12 +207,18 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                         .test(source)) {
                                     throw new AssertionError("Cheats must be off");
                                 }
-                                // What "execute as" in a command block runs its command with.
+                                // "execute as" the owner in a command block.
                                 if (ConfigCommand.mayChangeSettings(
-                                        source.withPermission(
-                                                LevelBasedPermissionSet.GAMEMASTER))) {
+                                        server.createCommandSourceStack()
+                                                .withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                                                .withEntity(owner))) {
                                     throw new AssertionError(
                                             "A command block must not act as the owner");
+                                }
+                                if (ConfigCommand.mayChangeSettings(
+                                        FunctionCommand.modifySenderForExecution(source))) {
+                                    throw new AssertionError(
+                                            "A function must not act as the owner");
                                 }
                                 try (GameTestPlayer guest =
                                         GameTestPlayer.join(
