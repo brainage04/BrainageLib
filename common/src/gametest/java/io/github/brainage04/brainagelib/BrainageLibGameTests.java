@@ -239,6 +239,17 @@ public final class BrainageLibGameTests {
                 Map.of(
                         "red On", grey.copy().append(AnswerRows.onOff(true).copy().withStyle(ChatFormatting.RED)),
                         "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
+                        "green row",
+                                Component.literal("Ore Limit: -1").withStyle(ChatFormatting.GREEN),
+                        "purple entry",
+                                Component.literal("- ")
+                                        .withStyle(ChatFormatting.GRAY)
+                                        .append(
+                                                Component.literal("Home: ")
+                                                        .withStyle(ChatFormatting.WHITE))
+                                        .append(
+                                                Component.literal("Base")
+                                                        .withStyle(ChatFormatting.LIGHT_PURPLE)),
                         "red row",
                                 Component.literal("Ore Limit: 128").withStyle(ChatFormatting.RED),
                         "aqua row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.AQUA),

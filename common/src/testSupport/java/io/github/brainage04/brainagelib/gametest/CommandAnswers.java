@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -32,7 +33,7 @@ public final class CommandAnswers {
 
     /** A row that cannot be a sentence such as {@code Enchanted a sword: Sharpness V}. */
     private static final Pattern SETTING =
-            Pattern.compile("[^:.]+: (On|Off|enabled|disabled|[0-9.]+)( .*)?");
+            Pattern.compile("(\\S+ ){0,3}[^\\s:]+: \\S+( \\(.*\\))?");
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
@@ -105,11 +106,12 @@ public final class CommandAnswers {
 
     /** A line of chat with the colour of each of its characters. */
     private record Line(StringBuilder text, List<Optional<TextColor>> colours) {
-        private boolean is(final int from, final int to, final ChatFormatting colour) {
-            final TextColor expected = TextColor.fromLegacyFormat(colour);
+        private boolean is(final int from, final int to, final ChatFormatting... colours) {
+            final List<TextColor> expected =
+                    Stream.of(colours).map(TextColor::fromLegacyFormat).toList();
             for (int index = from; index < to; index++) {
                 if (this.text.charAt(index) != ' '
-                        && !this.colours.get(index).filter(expected::equals).isPresent()) {
+                        && !this.colours.get(index).filter(expected::contains).isPresent()) {
                     return false;
                 }
             }
@@ -150,8 +152,9 @@ public final class CommandAnswers {
             return !SETTING.matcher(body).matches();
         }
         if (body.startsWith("- ")) {
+            // An ID behind a name is grey.
             return line.is(start, start + 1, ChatFormatting.GRAY)
-                    && line.is(start + 2, start + 3, ChatFormatting.WHITE);
+                    && line.is(start + 2, end, ChatFormatting.WHITE, ChatFormatting.GRAY);
         }
         if (LINKS.matcher(body).matches()) {
             return line.is(start, end, ChatFormatting.AQUA);
