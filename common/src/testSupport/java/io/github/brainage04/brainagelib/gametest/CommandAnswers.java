@@ -30,6 +30,10 @@ public final class CommandAnswers {
 
     private static final String CELL_GAP = "   ";
 
+    /** A row that cannot be a sentence such as {@code Enchanted a sword: Sharpness V}. */
+    private static final Pattern SETTING =
+            Pattern.compile("[^:.]+: (On|Off|enabled|disabled|[0-9.]+)( .*)?");
+
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
@@ -138,11 +142,16 @@ public final class CommandAnswers {
                 prefix.find() && line.is(0, prefix.end(), ChatFormatting.GRAY) ? prefix.end() : 0;
         final int end = line.text().length();
         final String body = line.text().substring(start);
-        // One-line answers stay whole: green for a success, red for an error.
-        if (body.isEmpty()
-                || line.is(start, start + 1, ChatFormatting.GREEN)
-                || line.is(start, start + 1, ChatFormatting.RED)) {
+        if (body.isEmpty()) {
             return true;
+        }
+        if (line.is(start, start + 1, ChatFormatting.GREEN)
+                || line.is(start, start + 1, ChatFormatting.RED)) {
+            return !SETTING.matcher(body).matches();
+        }
+        if (body.startsWith("- ")) {
+            return line.is(start, start + 1, ChatFormatting.GRAY)
+                    && line.is(start + 2, start + 3, ChatFormatting.WHITE);
         }
         if (LINKS.matcher(body).matches()) {
             return line.is(start, end, ChatFormatting.AQUA);

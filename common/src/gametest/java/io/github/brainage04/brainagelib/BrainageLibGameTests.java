@@ -174,7 +174,8 @@ public final class BrainageLibGameTests {
                         "two lines",
                                 source -> {
                                     feedback.failure(source, "Cannot save");
-                                    feedback.withoutPrefix().neutral(source, "Mode: safe");
+                                    feedback.neutral(source, "Mode: safe");
+                                    feedback.withoutPrefix().success(source, "Saved", false);
                                 },
                         "player-only",
                                 source ->
@@ -188,12 +189,9 @@ public final class BrainageLibGameTests {
                 });
         final CommandSourceStack source = player.player().createCommandSourceStack();
         player.clearMessages();
-        for (int command = 0; command < 2; command++) {
-            feedback.failure(source, "Cannot save");
-            feedback.requirePlayer(source);
-            feedback.success(source, "Saved", false);
-        }
-        context.assertValueEqual(player.clicks(), 4, "Clicks of four answers to one source");
+        player.command("brainagelib");
+        player.command("brainagelib");
+        context.assertValueEqual(player.clicks(), 2, "The same command clicks again");
         assertLinksFollowTheReader(context, feedback, player);
         try (var other = GameTestPlayer.join(context, "FeedbackOther")) {
             player.clearMessages();
@@ -241,6 +239,8 @@ public final class BrainageLibGameTests {
                 Map.of(
                         "red On", grey.copy().append(AnswerRows.onOff(true).copy().withStyle(ChatFormatting.RED)),
                         "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
+                        "red row",
+                                Component.literal("Ore Limit: 128").withStyle(ChatFormatting.RED),
                         "aqua row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.AQUA),
                         "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE),
                         "yellow row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.YELLOW),
@@ -266,6 +266,7 @@ public final class BrainageLibGameTests {
                                     .row(AnswerRows.Cell.of(name, "A limit. Of ores").link("/limit"))
                                     .heading("Limits:")
                                     .entry(Component.literal("Ore"))
+                                    .entry(Component.literal("Home: Base"))
                                     .text("Pick one.")
                                     .command("/limit [ore] <count>", "set it: at once")
                                     .links(List.of(AnswerRows.Link.run("Reset", "/reset"))));
