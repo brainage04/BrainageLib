@@ -131,7 +131,7 @@ FEEDBACK.rows(source, AnswerRows.create()
 
 - `Cell.command(command)` puts the command in the chat box when a player clicks the value, and `Cell.hint(text)` explains the value when a player points at it. `Cell.note(text)` adds white text in brackets.
 - `links` is a line of clickable words that only a player gets. The console gets the other lines.
-- `heading`, `entry` and `command` write a title, a list entry and a line of a help page.
+- `heading`, `text`, `entry` and `command` write a title, a sentence, a list entry and a line of a help page.
 
 A mod colours none of this itself. Lines that differ in kind, such as a success and an error, go through `withoutPrefix()` from the second one on.
 

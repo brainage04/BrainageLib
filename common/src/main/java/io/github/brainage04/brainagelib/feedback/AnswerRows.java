@@ -47,6 +47,15 @@ public final class AnswerRows {
         return this.heading(Component.literal(text));
     }
 
+    /** A sentence, such as what follows from the lines above it. */
+    public AnswerRows text(final Component text) {
+        return this.add(Component.empty().append(text).withStyle(ChatFormatting.WHITE), false);
+    }
+
+    public AnswerRows text(final String text) {
+        return this.text(Component.literal(text));
+    }
+
     /** One entry of a list. */
     public AnswerRows entry(final Component text) {
         return this.add(
@@ -179,9 +188,13 @@ public final class AnswerRows {
         }
 
         /** Explains the value when a player points at it. */
-        public Cell hint(final String hint) {
-            this.hint = Component.literal(hint);
+        public Cell hint(final Component hint) {
+            this.hint = hint;
             return this;
+        }
+
+        public Cell hint(final String hint) {
+            return this.hint(Component.literal(hint));
         }
 
         /** Puts {@code command}, which changes the value, in the chat box on a click. */
