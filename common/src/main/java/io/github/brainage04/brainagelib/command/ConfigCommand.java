@@ -126,7 +126,7 @@ public final class ConfigCommand {
                 new Setting(
                         key,
                         this.name(key),
-                        () -> value.getAsBoolean() ? "enabled" : "disabled",
+                        () -> AnswerRows.onOff(value.getAsBoolean()),
                         name -> AnswerRows.Cell.onOff(name, value.getAsBoolean()));
         this.add(
                 setting,
@@ -171,7 +171,7 @@ public final class ConfigCommand {
                 new Setting(
                         key,
                         this.name(key),
-                        () -> Integer.toString(value.getAsInt()),
+                        () -> Component.literal(Integer.toString(value.getAsInt())),
                         name -> AnswerRows.Cell.of(name, value.getAsInt()));
         this.add(
                 setting,
@@ -260,14 +260,13 @@ public final class ConfigCommand {
             return this.feedback.failure(
                     source,
                     setting.sentence(
-                            " is "
-                                    + setting.value().get()
-                                    + " for this session, but "
+                            " is ",
+                            " for this session, but "
                                     + this.file.fileName()
                                     + " could not be saved."));
         }
         return this.feedback.success(
-                source, setting.sentence(" is now " + setting.value().get() + "."), true);
+                source, setting.sentence(" is now ", "."), true);
     }
 
     private int reload(final CommandSourceStack source) {
@@ -302,14 +301,18 @@ public final class ConfigCommand {
     private record Setting(
             String key,
             Component name,
-            Supplier<String> value,
+            Supplier<Component> value,
             Function<Component, AnswerRows.Cell> cell) {
         private AnswerRows.Cell shown(final String path) {
             return this.cell.apply(this.name).command(path + this.key + " ");
         }
 
-        private Component sentence(final String rest) {
-            return Component.empty().append(this.name).append(rest);
+        private Component sentence(final String verb, final String rest) {
+            return Component.empty()
+                    .append(this.name)
+                    .append(verb)
+                    .append(this.value.get())
+                    .append(rest);
         }
     }
 }

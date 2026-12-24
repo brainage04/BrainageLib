@@ -149,17 +149,21 @@ public final class HelpPage {
             rows.command(this.usage, this.description, this.details);
         }
 
-        /** Asks the server's command tree, up to the first argument of the usage. */
+        /** Asks the server's command tree, up to and with the first argument that is needed. */
         private boolean canUse(final CommandSourceStack source) {
             CommandNode<CommandSourceStack> node =
                     source.getServer().getCommands().getDispatcher().getRoot();
             for (String word : this.usage.substring(1).split(" ")) {
-                if (word.startsWith("<") || word.startsWith("[")) {
-                    break;
+                if (word.startsWith("[")) {
+                    return true;
+                }
+                if (word.startsWith("<")) {
+                    return node.getChildren().stream().anyMatch(child -> child.canUse(source));
                 }
                 node = node.getChild(word);
                 if (node == null) {
-                    throw new IllegalStateException("The help names an unknown command: " + this.usage);
+                    throw new IllegalStateException(
+                            "The help names an unknown command: " + this.usage);
                 }
                 if (!node.canUse(source)) {
                     return false;

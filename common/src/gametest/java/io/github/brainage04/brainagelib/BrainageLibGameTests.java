@@ -2,6 +2,7 @@ package io.github.brainage04.brainagelib;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -90,11 +92,20 @@ public final class BrainageLibGameTests {
                     output.text().contains("Alpha Test Tools"),
                     "Player-only mods must not appear in config output");
             final var helpPage = new CommandDispatcher<CommandSourceStack>();
+            dispatcher.register(
+                    Commands.literal("helppageargument")
+                            .then(
+                                    Commands.argument("page", IntegerArgumentType.integer())
+                                            .requires(
+                                                    Commands.hasPermission(
+                                                            Commands.LEVEL_GAMEMASTERS))
+                                            .executes(_ -> 1)));
             HelpPage.create(ModFeedback.create("Help Tools"), "helppagetest")
                     .line("/helppagetest - show this page")
                     .command("/helppagetest <page>", "show a page", "Pages count from 1.")
                     .line("You can have up to %d lines.", 2)
                     .operatorCommand("/brainagelib config", "show the settings")
+                    .operatorCommand("/helppageargument <page>", "guarded by its argument")
                     .operatorCommand("/brainagelib help [page]", "for everyone")
                     .register(helpPage);
             final List<String> page =
@@ -285,6 +296,16 @@ public final class BrainageLibGameTests {
                                         .append(
                                                 Component.literal("Alex [Accept]")
                                                         .withStyle(ChatFormatting.WHITE)));
+        wrong.put(
+                "white setting with a dot",
+                Component.translatableWithFallback("config.brainagelib.distance", "Max. Distance")
+                        .append(": 128")
+                        .withStyle(ChatFormatting.WHITE));
+        wrong.put(
+                "sentence in other colours",
+                Component.literal("Limit ")
+                        .withStyle(ChatFormatting.GREEN)
+                        .append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
@@ -296,6 +317,11 @@ public final class BrainageLibGameTests {
                                 Component.literal("Unknown player: Alex")
                                         .withStyle(ChatFormatting.RED),
                                 Component.literal("Teleported to: Alex")
+                                        .withStyle(ChatFormatting.GREEN),
+                                AnswerRows.nowOnOff(
+                                                Component.translatable(
+                                                        "config.brainagelib.enabled"),
+                                                false)
                                         .withStyle(ChatFormatting.GREEN))),
                 List.of(),
                 "Sentences with a colon");

@@ -246,6 +246,11 @@ public final class AnswerRows {
         }
     }
 
+    /** A sentence such as {@code Hunger is now Off.}, with the word in its colour. */
+    public static MutableComponent nowOnOff(final Component name, final boolean on) {
+        return Component.empty().append(name).append(" is now ").append(onOff(on)).append(".");
+    }
+
     /** The word for a setting that is on or off. */
     public static Component onOff(final boolean on) {
         return on

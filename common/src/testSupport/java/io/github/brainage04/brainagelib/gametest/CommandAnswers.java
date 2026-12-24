@@ -151,9 +151,17 @@ public final class CommandAnswers {
         if (body.isEmpty()) {
             return true;
         }
+        final boolean setting = settings.stream().anyMatch(name -> body.startsWith(name + ":"));
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
-            return settings.stream().noneMatch(name -> body.startsWith(name + ":"));
+            // A sentence may hold On, Off or a grey ID.
+            return !setting
+                    && line.is(
+                            start,
+                            end,
+                            ChatFormatting.GREEN,
+                            ChatFormatting.RED,
+                            ChatFormatting.GRAY);
         }
         final Matcher entry = ENTRY.matcher(body);
         if (entry.matches()) {
@@ -172,7 +180,7 @@ public final class CommandAnswers {
             return line.is(start, start + description, ChatFormatting.AQUA)
                     && line.is(start + description, end, ChatFormatting.WHITE);
         }
-        if (ROW.matcher(body).matches()) {
+        if (setting || ROW.matcher(body).matches()) {
             int cell = start;
             for (String text : body.split(CELL_GAP, -1)) {
                 if (!hasCellColours(line, cell, text)) {

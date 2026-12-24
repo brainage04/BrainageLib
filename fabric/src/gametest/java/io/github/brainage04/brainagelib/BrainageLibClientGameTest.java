@@ -200,7 +200,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                         .adjustSettings(settings -> settings.setAllowCommands(false))
                         .create()) {
             sendCommand(context, "ownertest config enabled enable");
-            awaitChat(context, "[Owner Test] Test Switch is now enabled.");
+            awaitChat(context, "[Owner Test] Test Switch is now On.");
             world.getServer()
                     .runOnServer(
                             server -> {

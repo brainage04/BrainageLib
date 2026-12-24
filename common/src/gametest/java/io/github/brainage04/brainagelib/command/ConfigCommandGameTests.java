@@ -36,15 +36,15 @@ public final class ConfigCommandGameTests {
             for (String query : List.of("config", "config status")) {
                 fixture.expect(1, query, "Test Switch: Off", "Test Limit: 10");
             }
-            fixture.expect(1, "config enabled enable", "Test Switch is now enabled.");
+            fixture.expect(1, "config enabled enable", "Test Switch is now On.");
             fixture.expect(1, "config limit 3", "Test Limit is now 3.");
             final Settings saved = config(fixture.path).value();
             helper.assertTrue(saved.enabled && saved.limit == 3, "The changes must be saved");
             fixture.expect(1, "config enabled", "Test Switch: On");
             fixture.expect(1, "config limit status", "Test Limit: 3");
-            fixture.expect(1, "config enabled toggle", "Test Switch is now disabled.");
-            fixture.expect(1, "config enabled toggle", "Test Switch is now enabled.");
-            fixture.expect(1, "config enabled disable", "Test Switch is now disabled.");
+            fixture.expect(1, "config enabled toggle", "Test Switch is now Off.");
+            fixture.expect(1, "config enabled toggle", "Test Switch is now On.");
+            fixture.expect(1, "config enabled disable", "Test Switch is now Off.");
             fixture.expectRefused(fixture.operator, "config limit 0");
             try {
                 ConfigCommand.create(
@@ -101,7 +101,7 @@ public final class ConfigCommandGameTests {
             fixture.expect(
                     0,
                     "config enabled enable",
-                    "Test Switch is enabled for this session, but example.json could not be saved.");
+                    "Test Switch is On for this session, but example.json could not be saved.");
             fixture.expect(
                     0,
                     "config reload",

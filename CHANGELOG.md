@@ -6,6 +6,7 @@
 - `ModFeedback.notificationSound(player)` plays the click for something that happens to a player without a command of their own, such as a request from somebody else
 - `ModFeedback.click` is deprecated. It goes once every mod that uses BrainageLib builds on 3.2.0
 - `AnswerRows` with `ModFeedback.rows` writes answers of several lines, or of names and values, in the same colours for every mod: names grey, values white, On green, Off red and clickable text aqua. `ConfigCommand`, `HelpPage` and `/brainagelib` use it, and a click on a setting or a command puts it in the chat box
+- After a change `ConfigCommand` says `Test Switch is now Off.`, in the words and colours of the list, and `AnswerRows.nowOnOff` writes the same sentence for a mod's own switches
 - `HelpPage.command` keeps a command on one line and puts longer details in its hover text, and `HelpPage.operatorCommand` shows a command only to those who may use it. `ChatFit` in the GameTest artifact checks that an answer fits the chat
 - `CommandAnswers.check` in the GameTest artifact runs every command of a mod once and fails unless each clicks once and shows its names and values through `AnswerRows`. `GameTestPlayer.clicks()` counts the clicks
 - `ConfigCommand` also refuses functions on a server that sets `function-permission-level` to 4

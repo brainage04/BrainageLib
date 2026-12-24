@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.gametest;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.PermissionSet;
 
@@ -13,14 +14,20 @@ public final class ChatFit {
 
     private ChatFit() {}
 
-    /** The lines that a player with every permission gets for {@code command}. Server thread. */
+    /** The lines that a joined player with every permission gets for {@code command}. Server thread. */
     public static List<String> answer(final MinecraftServer server, final String command) {
-        final CapturedCommandOutput output = new CapturedCommandOutput();
-        server.getCommands()
-                .performPrefixedCommand(
-                        output.source(server).withPermission(PermissionSet.ALL_PERMISSIONS),
-                        command);
-        return output.messageTexts();
+        try (GameTestPlayer reader =
+                GameTestPlayer.join(
+                        server.overworld(), UUIDUtil.createOfflineProfile("ChatReader"))) {
+            reader.clearMessages();
+            server.getCommands()
+                    .performPrefixedCommand(
+                            reader.player()
+                                    .createCommandSourceStack()
+                                    .withPermission(PermissionSet.ALL_PERMISSIONS),
+                            command);
+            return reader.messageTexts().stream().flatMap(String::lines).toList();
+        }
     }
 
     /** Fails when a line wraps or the lines do not fit, at the default chat size. Client thread. */
