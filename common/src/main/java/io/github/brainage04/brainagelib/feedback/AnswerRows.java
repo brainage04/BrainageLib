@@ -73,6 +73,10 @@ public final class AnswerRows {
     /** The same, with {@code details} when a player points at the command. */
     public AnswerRows command(
             final String usage, final String description, final @Nullable String details) {
+        final String row = usage + description;
+        if (row.indexOf('\n') >= 0 || row.indexOf('\r') >= 0) {
+            throw new IllegalArgumentException("a command row is one line: " + row);
+        }
         final String typed = typed(usage);
         final MutableComponent command = suggest(usage, typed);
         if (details != null) {

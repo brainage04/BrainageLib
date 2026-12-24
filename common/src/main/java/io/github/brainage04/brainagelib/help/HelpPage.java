@@ -140,12 +140,9 @@ public final class HelpPage {
     private record Command(String usage, String description, @Nullable String details)
             implements ILine {
         private Command {
-            if (!usage.startsWith("/")
-                    || description.isBlank()
-                    || (usage + description).lines().count() > 1) {
+            if (!usage.startsWith("/") || description.isBlank()) {
                 throw new IllegalArgumentException(
-                        "a help line needs a command with '/' and a description on one line: "
-                                + usage);
+                        "a help line needs a command with '/' and a description: " + usage);
             }
         }
 

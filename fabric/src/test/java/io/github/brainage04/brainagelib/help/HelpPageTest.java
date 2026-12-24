@@ -3,7 +3,9 @@ package io.github.brainage04.brainagelib.help;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class HelpPageTest {
@@ -22,7 +24,15 @@ class HelpPageTest {
         assertThrows(IllegalArgumentException.class, () -> this.page.command("example", "show it"));
         assertThrows(
                 IllegalArgumentException.class, () -> this.page.operatorCommand("/example", " "));
-        assertThrows(
-                IllegalArgumentException.class, () -> this.page.command("/example", "one\ntwo"));
+    }
+
+    @Test
+    void aCommandRowIsOneLine() {
+        final AnswerRows rows = new AnswerRows();
+        for (final String description : List.of("one\ntwo", "one\n", "one\rtwo")) {
+            assertThrows(
+                    IllegalArgumentException.class, () -> rows.command("/example", description));
+        }
+        assertDoesNotThrow(() -> rows.command("/example", "one", "one\ntwo"));
     }
 }
