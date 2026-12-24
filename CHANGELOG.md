@@ -3,6 +3,8 @@
 ## 3.2.0
 
 - Every answer that `ModFeedback` sends to a command source clicks once for the player who ran the command: success, neutral and failure, however many lines it has. Messages to a player and output of the console, functions and command blocks stay silent
+- `ModFeedback.notificationSound(player)` plays the click for something that happens to a player without a command of their own, such as a request from somebody else
+- `ModFeedback.click` is deprecated. It goes once every mod that uses BrainageLib builds on 3.2.0
 - `AnswerRows` with `ModFeedback.rows` writes answers of several lines, or of names and values, in the same colours for every mod: names grey, values white, On green, Off red and clickable text aqua. `ConfigCommand`, `HelpPage` and `/brainagelib` use it, and a click on a setting or a command puts it in the chat box
 - `CommandAnswers.check` in the GameTest artifact runs every command of a mod once and fails unless each clicks once and shows its names and values through `AnswerRows`. `GameTestPlayer.clicks()` counts the clicks
 - `ConfigCommand` also refuses functions on a server that sets `function-permission-level` to 4

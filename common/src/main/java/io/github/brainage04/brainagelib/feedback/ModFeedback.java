@@ -143,7 +143,24 @@ public final class ModFeedback {
         return this.failure(source, literal(message, arguments));
     }
 
+    /**
+     * The sound for something that happens to {@code player} without a command of their own, such as
+     * another player's request. The answer to a command already clicks.
+     */
+    public void notificationSound(final ServerPlayer player) {
+        playClick(player);
+    }
+
+    /**
+     * @deprecated an answer to a command source clicks by itself, and {@link #notificationSound} is
+     *     for everything else
+     */
+    @Deprecated(forRemoval = true)
     public void click(final ServerPlayer player) {
+        playClick(player);
+    }
+
+    private static void playClick(final ServerPlayer player) {
         player.connection.send(
                 new ClientboundSoundPacket(
                         SoundEvents.UI_BUTTON_CLICK,
@@ -174,7 +191,7 @@ public final class ModFeedback {
         }
         final ServerPlayer runner = runner(source);
         if (runner != null && accepts.test(runner.commandSource()) && CLICKED.add(source)) {
-            this.click(runner);
+            playClick(runner);
         }
     }
 

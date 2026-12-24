@@ -197,6 +197,8 @@ public final class BrainageLibGameTests {
                     player.player().createCommandSourceStack().withSuppressedOutput(), "Safe");
             context.assertValueEqual(other.clicks(), 0, "Nobody else hears an answer");
             context.assertValueEqual(player.clicks(), 1, "Only the player's own command clicks");
+            feedback.notificationSound(other.player());
+            context.assertValueEqual(other.clicks(), 1, "A notification has its own sound");
         }
     }
 
