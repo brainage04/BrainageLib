@@ -167,7 +167,11 @@ public final class CommandAnswers {
         if (body.isEmpty()) {
             return true;
         }
-        final boolean setting = settings.stream().anyMatch(name -> body.startsWith(name + ": "));
+        final boolean setting = settings.stream()
+                        .anyMatch(
+                                name ->
+                                        body.startsWith(name + ":")
+                                                && body.length() > name.length() + 1);
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
             return !setting && hasSentenceColours(line, start, end, gameNames);
