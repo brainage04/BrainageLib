@@ -35,6 +35,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
@@ -224,6 +226,11 @@ public final class BrainageLibGameTests {
                     player.player().createCommandSourceStack().withSuppressedOutput(), "Safe");
             context.assertValueEqual(other.clicks(), 0, "Nobody else hears an answer");
             context.assertValueEqual(player.clicks(), 1, "Only the player's own command clicks");
+            final var thrown =
+                    feedback.exception(player.player().createCommandSourceStack(), "Nothing held");
+            context.assertValueEqual(player.clicks(), 2, "An error to throw clicks too");
+            context.assertValueEqual(
+                    thrown.getRawMessage().getString(), "[Test Tools] Nothing held", "Error text");
             feedback.notificationSound(other.player());
             context.assertValueEqual(other.clicks(), 1, "A notification has its own sound");
         }
@@ -317,6 +324,9 @@ public final class BrainageLibGameTests {
                                 Component.literal("Unknown player: Alex")
                                         .withStyle(ChatFormatting.RED),
                                 Component.literal("Teleported to: Alex")
+                                        .withStyle(ChatFormatting.GREEN),
+                                Component.literal("Enchanted ")
+                                        .append(new ItemStack(Items.NETHER_STAR).getDisplayName())
                                         .withStyle(ChatFormatting.GREEN),
                                 AnswerRows.nowOnOff(
                                                 Component.translatable(

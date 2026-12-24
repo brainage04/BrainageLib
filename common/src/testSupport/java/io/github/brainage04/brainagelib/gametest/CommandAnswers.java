@@ -41,6 +41,8 @@ public final class CommandAnswers {
     private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");
 
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");
+    /** An item, as {@code ItemStack.getDisplayName} writes it. */
+    private static final Pattern BRACKETED = Pattern.compile("\\[[^]]+]");
     private static final Pattern LINKS = Pattern.compile("\\[[^]]+]( \\[[^]]+])*");
 
     private CommandAnswers() {}
@@ -154,14 +156,7 @@ public final class CommandAnswers {
         final boolean setting = settings.stream().anyMatch(name -> body.startsWith(name + ":"));
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
-            // A sentence may hold On, Off or a grey ID.
-            return !setting
-                    && line.is(
-                            start,
-                            end,
-                            ChatFormatting.GREEN,
-                            ChatFormatting.RED,
-                            ChatFormatting.GRAY);
+            return !setting && hasSentenceColours(line, start, end);
         }
         final Matcher entry = ENTRY.matcher(body);
         if (entry.matches()) {
@@ -192,6 +187,24 @@ public final class CommandAnswers {
         }
         return !line.is(start, start + 1, ChatFormatting.YELLOW)
                 || !severalLines && !STATE.matcher(body).matches();
+    }
+
+    /** On, Off and grey IDs keep their colour in a sentence, and items their rarity's. */
+    private static boolean hasSentenceColours(final Line line, final int start, final int end) {
+        final Matcher item = BRACKETED.matcher(line.text()).region(start, end);
+        int from = start;
+        while (item.find()) {
+            if (!isSentence(line, from, item.start())) {
+                return false;
+            }
+            from = item.end();
+        }
+        return isSentence(line, from, end);
+    }
+
+    private static boolean isSentence(final Line line, final int from, final int to) {
+        return line.is(
+                from, to, ChatFormatting.GREEN, ChatFormatting.RED, ChatFormatting.GRAY);
     }
 
     /** The names of settings in a message, which mods send by their translation key. */

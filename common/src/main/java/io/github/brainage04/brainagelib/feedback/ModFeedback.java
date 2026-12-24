@@ -1,5 +1,7 @@
 package io.github.brainage04.brainagelib.feedback;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -141,6 +143,22 @@ public final class ModFeedback {
     public int failure(
             final CommandSourceStack source, final String message, final Object... arguments) {
         return this.failure(source, literal(message, arguments));
+    }
+
+    /**
+     * An error to throw from a command, which answers and clicks as {@link #failure} does. The game
+     * then counts the command as failed, as for {@code execute store success}, and not as one that
+     * returned 0.
+     */
+    public CommandSyntaxException exception(
+            final CommandSourceStack source, final Component message) {
+        clickOnce(source, CommandSource::acceptsFailure);
+        return new SimpleCommandExceptionType(this.decorate(ChatFormatting.RED, message)).create();
+    }
+
+    public CommandSyntaxException exception(
+            final CommandSourceStack source, final String message, final Object... arguments) {
+        return this.exception(source, literal(message, arguments));
     }
 
     /**
