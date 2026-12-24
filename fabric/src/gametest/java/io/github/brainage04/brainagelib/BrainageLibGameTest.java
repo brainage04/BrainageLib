@@ -34,6 +34,11 @@ public final class BrainageLibGameTest {
     }
 
     @GameTest
+    public void theAnswerCheckKnowsTheSharedColours(final GameTestHelper context) {
+        BrainageLibGameTests.theAnswerCheckKnowsTheSharedColours(context);
+    }
+
+    @GameTest
     public void gameTestPlayerJoinsRunsCommandsAndCleansUp(final GameTestHelper context) {
         BrainageLibGameTests.gameTestPlayerJoinsRunsCommandsAndCleansUp(context);
     }

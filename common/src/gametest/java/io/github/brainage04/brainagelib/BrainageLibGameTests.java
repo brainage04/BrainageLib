@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
 import io.github.brainage04.brainagelib.gametest.CommandAnswers;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -29,6 +31,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
@@ -171,7 +174,7 @@ public final class BrainageLibGameTests {
                         "two lines",
                                 source -> {
                                     feedback.failure(source, "Cannot save");
-                                    feedback.neutral(source, "Mode: safe");
+                                    feedback.withoutPrefix().neutral(source, "Mode: safe");
                                 },
                         "player-only",
                                 source ->
@@ -184,6 +187,14 @@ public final class BrainageLibGameTests {
                     context.assertValueEqual(player.clicks(), 1, "Clicks of " + name);
                 });
         final CommandSourceStack source = player.player().createCommandSourceStack();
+        player.clearMessages();
+        for (int command = 0; command < 2; command++) {
+            feedback.failure(source, "Cannot save");
+            feedback.requirePlayer(source);
+            feedback.success(source, "Saved", false);
+        }
+        context.assertValueEqual(player.clicks(), 4, "Clicks of four answers to one source");
+        assertLinksFollowTheReader(context, feedback, player);
         try (var other = GameTestPlayer.join(context, "FeedbackOther")) {
             player.clearMessages();
             other.clearMessages();
@@ -200,6 +211,70 @@ public final class BrainageLibGameTests {
             feedback.notificationSound(other.player());
             context.assertValueEqual(other.clicks(), 1, "A notification has its own sound");
         }
+    }
+
+    private static void assertLinksFollowTheReader(
+            final GameTestHelper context,
+            final ModFeedback feedback,
+            final GameTestPlayer player) {
+        final AnswerRows rows =
+                AnswerRows.create()
+                        .row(AnswerRows.Cell.onOff(Component.literal("Vein Mining"), true))
+                        .links(List.of(AnswerRows.Link.run("Turn off", "/off")));
+        final List<String> all = List.of("[Test Tools] Vein Mining: On", "[Turn off]");
+        final CommandSourceStack own = player.player().createCommandSourceStack();
+        player.clearMessages();
+        feedback.rows(own.withEntity(context.spawn(EntityTypes.PIG, 1, 2, 1)), rows);
+        context.assertValueEqual(player.messageTexts(), all, "A player reads the links");
+        final var console = new CapturedCommandOutput();
+        feedback.rows(
+                console.source(context.getLevel().getServer()).withEntity(player.player()), rows);
+        context.assertValueEqual(
+                console.messageTexts(), all.subList(0, 1), "The console gets no links");
+    }
+
+    /** What a mod could write by hand, which the check has to refuse, beside the shared rows. */
+    public static void theAnswerCheckKnowsTheSharedColours(final GameTestHelper context) {
+        final Component name = Component.literal("Ore Limit");
+        final Component grey = Component.literal("Ore Limit: ").withStyle(ChatFormatting.GRAY);
+        final Map<String, Component> wrong =
+                Map.of(
+                        "red On", grey.copy().append(AnswerRows.onOff(true).copy().withStyle(ChatFormatting.RED)),
+                        "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
+                        "aqua row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.AQUA),
+                        "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE),
+                        "yellow row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.YELLOW),
+                        "yellow state", Component.literal("Ore Limit is 128.").withStyle(ChatFormatting.YELLOW),
+                        "second cell", grey.copy()
+                                        .append(Component.literal("128   ").withStyle(ChatFormatting.WHITE))
+                                        .append(Component.literal("Tree Limit: 256").withStyle(ChatFormatting.YELLOW)));
+        wrong.forEach(
+                (what, line) ->
+                        context.assertTrue(
+                                !CommandAnswers.unsharedLines(List.of(line)).isEmpty(),
+                                "The check must refuse a " + what));
+        try (var player = GameTestPlayer.join(context, "AnswerColours")) {
+            player.clearMessages();
+            ModFeedback.create("Test Tools")
+                    .rows(
+                            player.player().createCommandSourceStack(),
+                            AnswerRows.create()
+                                    .row(
+                                            AnswerRows.Cell.of(name, 128).command("/limit "),
+                                            AnswerRows.Cell.onOff(name, false).note("100x"))
+                                    .row(AnswerRows.Cell.link(name, "/limit"))
+                                    .row(AnswerRows.Cell.of(name, "A limit. Of ores").link("/limit"))
+                                    .heading("Limits:")
+                                    .entry(Component.literal("Ore"))
+                                    .text("Pick one.")
+                                    .command("/limit [ore] <count>", "set it: at once")
+                                    .links(List.of(AnswerRows.Link.run("Reset", "/reset"))));
+            context.assertValueEqual(
+                    CommandAnswers.unsharedLines(player.messages()),
+                    List.of(),
+                    "Lines that the check must accept");
+        }
+        context.succeed();
     }
 
     public static void gameTestPlayerJoinsRunsCommandsAndCleansUp(final GameTestHelper context) {

@@ -2,7 +2,6 @@ package io.github.brainage04.brainagelib.gametest;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
-import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -11,7 +10,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,24 +17,32 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.permissions.PermissionSet;
-import org.jetbrains.annotations.Nullable;
 
 /** Checks how a mod answers its commands: with one click, and with rows that BrainageLib built. */
 public final class CommandAnswers {
     /** A name and its value, as in {@code Ore Limit: 128}. */
-    private static final Pattern ROW = Pattern.compile("[^:.]+(: )\\S.*");
+    private static final Pattern ROW = Pattern.compile("[^:.]+: \\S.*");
+
+    /** One of the pairs of a row, with its note and its command. */
+    private static final Pattern CELL =
+            Pattern.compile(
+                    "(?<name>[^:]+: )(?<value>\\S.*?)(?<note> \\([^()]*\\))?(?<link> /\\S.*)?");
+
+    private static final String CELL_GAP = "   ";
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
-    private static final Pattern STATE = Pattern.compile(".* is (enabled|disabled|[0-9.]+)\\.?");
+    private static final Pattern STATE =
+            Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");
+    private static final Pattern LINKS = Pattern.compile("\\[[^]]+]( \\[[^]]+])*");
 
     private CommandAnswers() {}
 
     /**
      * Runs each of {@code commands} once as {@code player}, with every permission. Fails when one
      * does not click exactly once, when it sends no message, when it shows names and values
-     * without {@link AnswerRows}, or when a command below {@code roots} is missing from the list.
+     * without {@code AnswerRows}, or when a command below {@code roots} is missing from the list.
      */
     public static void check(
             final GameTestPlayer player, final Set<String> roots, final List<String> commands) {
@@ -68,13 +74,8 @@ public final class CommandAnswers {
                                 + " clicks, "
                                 + player.messageTexts());
             }
-            final List<List<Run>> lines =
-                    player.messages().stream().flatMap(answer -> lines(answer).stream()).toList();
-            for (List<Run> line : lines) {
-                if (!hasSharedColours(line, lines.size() > 1)) {
-                    uncoloured.add("/" + command + ": " + text(line));
-                }
-            }
+            unsharedLines(player.messages())
+                    .forEach(line -> uncoloured.add("/" + command + ": " + line));
         }
         if (!uncoloured.isEmpty()) {
             throw new AssertionError("Build these lines with AnswerRows: " + uncoloured);
@@ -88,25 +89,41 @@ public final class CommandAnswers {
         }
     }
 
-    /** Text of one colour. */
-    private record Run(@Nullable TextColor colour, String text) {
-        private boolean is(final ChatFormatting format) {
-            return TextColor.fromLegacyFormat(format).equals(this.colour);
+    /** The lines of one answer that do not have the colours of {@code AnswerRows}. */
+    public static List<String> unsharedLines(final List<Component> answer) {
+        final List<Line> lines =
+                answer.stream().flatMap(message -> lines(message).stream()).toList();
+        return lines.stream()
+                .filter(line -> !hasSharedColours(line, lines.size() > 1))
+                .map(line -> line.text().toString())
+                .toList();
+    }
+
+    /** A line of chat with the colour of each of its characters. */
+    private record Line(StringBuilder text, List<Optional<TextColor>> colours) {
+        private boolean is(final int from, final int to, final ChatFormatting colour) {
+            final TextColor expected = TextColor.fromLegacyFormat(colour);
+            for (int index = from; index < to; index++) {
+                if (this.text.charAt(index) != ' '
+                        && !this.colours.get(index).filter(expected::equals).isPresent()) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 
-    private static List<List<Run>> lines(final Component message) {
-        final List<List<Run>> lines = new ArrayList<>();
-        lines.add(new ArrayList<>());
+    private static List<Line> lines(final Component message) {
+        final List<Line> lines = new ArrayList<>();
+        lines.add(new Line(new StringBuilder(), new ArrayList<>()));
         message.visit(
                 (style, text) -> {
-                    final String[] parts = text.split("\n", -1);
-                    for (int part = 0; part < parts.length; part++) {
-                        if (part > 0) {
-                            lines.add(new ArrayList<>());
-                        }
-                        if (!parts[part].isEmpty()) {
-                            lines.getLast().add(new Run(style.getColor(), parts[part]));
+                    for (char character : text.toCharArray()) {
+                        if (character == '\n') {
+                            lines.add(new Line(new StringBuilder(), new ArrayList<>()));
+                        } else {
+                            lines.getLast().text().append(character);
+                            lines.getLast().colours().add(Optional.ofNullable(style.getColor()));
                         }
                     }
                     return Optional.empty();
@@ -115,46 +132,65 @@ public final class CommandAnswers {
         return lines;
     }
 
-    private static String text(final List<Run> line) {
-        return line.stream().map(Run::text).collect(Collectors.joining());
-    }
-
-    /** One-line answers stay whole: green for a success, red for an error, yellow for the rest. */
-    private static boolean hasSharedColours(final List<Run> line, final boolean severalLines) {
-        final String whole = text(line);
-        final Matcher prefix = PREFIX.matcher(whole);
-        final int start = prefix.find() ? prefix.end() : 0;
-        final String body = whole.substring(start);
-        if (body.isEmpty()) {
+    private static boolean hasSharedColours(final Line line, final boolean severalLines) {
+        final Matcher prefix = PREFIX.matcher(line.text());
+        final int start =
+                prefix.find() && line.is(0, prefix.end(), ChatFormatting.GRAY) ? prefix.end() : 0;
+        final int end = line.text().length();
+        final String body = line.text().substring(start);
+        // One-line answers stay whole: green for a success, red for an error.
+        if (body.isEmpty()
+                || line.is(start, start + 1, ChatFormatting.GREEN)
+                || line.is(start, start + 1, ChatFormatting.RED)) {
             return true;
         }
-        final Run first = at(line, start);
-        // A line that starts with a command is a line of a help page.
-        if (first.is(ChatFormatting.GREEN)
-                || first.is(ChatFormatting.RED)
-                || first.is(ChatFormatting.AQUA)) {
+        if (LINKS.matcher(body).matches()) {
+            return line.is(start, end, ChatFormatting.AQUA);
+        }
+        final int description = body.indexOf(" - ");
+        if (body.startsWith("/") && description > 0) {
+            return line.is(start, start + description, ChatFormatting.AQUA)
+                    && line.is(start + description, end, ChatFormatting.WHITE);
+        }
+        if (ROW.matcher(body).matches()) {
+            int cell = start;
+            for (String text : body.split(CELL_GAP, -1)) {
+                if (!hasCellColours(line, cell, text)) {
+                    return false;
+                }
+                cell += text.length() + CELL_GAP.length();
+            }
             return true;
         }
-        final Matcher row = ROW.matcher(body);
-        if (row.matches()) {
-            final Run value = at(line, start + row.end(1));
-            return at(line, start + row.start(1)).is(ChatFormatting.GRAY)
-                    && !value.is(ChatFormatting.YELLOW)
-                    && !value.is(ChatFormatting.GRAY);
-        }
-        return !first.is(ChatFormatting.YELLOW)
+        return !line.is(start, start + 1, ChatFormatting.YELLOW)
                 || !severalLines && !STATE.matcher(body).matches();
     }
 
-    private static Run at(final List<Run> line, final int index) {
-        int end = 0;
-        for (Run run : line) {
-            end += run.text().length();
-            if (index < end) {
-                return run;
-            }
+    private static boolean hasCellColours(final Line line, final int start, final String text) {
+        final Matcher cell = CELL.matcher(text);
+        if (!cell.matches()) {
+            return false;
         }
-        return line.getLast();
+        final String value = cell.group("value");
+        final ChatFormatting valueColour =
+                switch (value) {
+                    case "On" -> ChatFormatting.GREEN;
+                    case "Off" -> ChatFormatting.RED;
+                    default ->
+                            value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE;
+                };
+        return line.is(start, start + cell.end("name"), ChatFormatting.GRAY)
+                && line.is(start + cell.start("value"), start + cell.end("value"), valueColour)
+                && (cell.group("note") == null
+                        || line.is(
+                                start + cell.start("note"),
+                                start + cell.end("note"),
+                                ChatFormatting.WHITE))
+                && (cell.group("link") == null
+                        || line.is(
+                                start + cell.start("link"),
+                                start + cell.end("link"),
+                                ChatFormatting.AQUA));
     }
 
     private static void addExecutable(

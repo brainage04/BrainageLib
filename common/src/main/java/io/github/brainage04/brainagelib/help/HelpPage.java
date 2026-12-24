@@ -13,7 +13,6 @@ import net.minecraft.commands.CommandSourceStack;
 public final class HelpPage {
     private static final String DEFAULT_HEADING = "Player commands:";
 
-    /** Between a command and what it does. */
     private static final String DESCRIPTION = " - ";
 
     private final ModFeedback feedback;

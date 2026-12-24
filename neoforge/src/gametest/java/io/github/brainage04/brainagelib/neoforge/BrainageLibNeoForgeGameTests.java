@@ -104,6 +104,9 @@ public final class BrainageLibNeoForgeGameTests {
                             "first_join_state_from_previous_version_loads",
                             BrainageLibGameTests::firstJoinStateFromPreviousVersionLoads),
                     new TestFunction(
+                            "the_answer_check_knows_the_shared_colours",
+                            BrainageLibGameTests::theAnswerCheckKnowsTheSharedColours),
+                    new TestFunction(
                             "game_test_player_joins_runs_commands_and_cleans_up",
                             BrainageLibGameTests::gameTestPlayerJoinsRunsCommandsAndCleansUp),
                     new TestFunction(

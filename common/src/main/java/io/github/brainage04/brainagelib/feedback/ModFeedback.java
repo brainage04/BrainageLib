@@ -19,14 +19,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A mod's chat messages. An answer to a command source also clicks once for the player who ran the
- * command, however many lines it has. A message to a player never clicks.
+ * command: with the line that names the mod, so {@link #withoutPrefix} adds lines without another
+ * click. A message to a player never clicks.
  */
 public final class ModFeedback {
     public static final String PLAYERS_ONLY_MESSAGE = "This command can only be used by players!";
 
     private static final float CLICK_VOLUME = 0.7F;
 
-    /** The command sources that were answered with a click. Each command has a source of its own. */
+    /** The sources that {@link #requirePlayer} clicked for, whose answer must not click again. */
     private static final Set<CommandSourceStack> CLICKED =
             Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -75,7 +76,7 @@ public final class ModFeedback {
     }
 
     public int neutral(final CommandSourceStack source, final Component message) {
-        this.clickOnce(source, CommandSource::acceptsSuccess);
+        this.clickFor(source, CommandSource::acceptsSuccess);
         source.sendSuccess(() -> this.decorate(ChatFormatting.YELLOW, message), false);
         return 1;
     }
@@ -87,9 +88,9 @@ public final class ModFeedback {
 
     /** Answers with {@code rows}, of which only the first line names the mod. */
     public int rows(final CommandSourceStack source, final AnswerRows rows) {
-        this.clickOnce(source, CommandSource::acceptsSuccess);
+        this.clickFor(source, CommandSource::acceptsSuccess);
         String linePrefix = this.prefix;
-        for (Component line : rows.lines(source.getPlayer() != null)) {
+        for (Component line : rows.lines(runner(source) != null)) {
             final Component message = prefixed(linePrefix, line);
             source.sendSuccess(() -> message, false);
             linePrefix = "";
@@ -118,7 +119,7 @@ public final class ModFeedback {
             final CommandSourceStack source,
             final Component message,
             final boolean broadcastToOperators) {
-        this.clickOnce(source, CommandSource::acceptsSuccess);
+        this.clickFor(source, CommandSource::acceptsSuccess);
         source.sendSuccess(
                 () -> this.decorate(ChatFormatting.GREEN, message), broadcastToOperators);
         return 1;
@@ -133,7 +134,7 @@ public final class ModFeedback {
     }
 
     public int failure(final CommandSourceStack source, final Component message) {
-        this.clickOnce(source, CommandSource::acceptsFailure);
+        this.clickFor(source, CommandSource::acceptsFailure);
         source.sendFailure(Component.empty().append(this.decorate(ChatFormatting.RED, message)));
         return 0;
     }
@@ -180,17 +181,19 @@ public final class ModFeedback {
             this.failure(source, PLAYERS_ONLY_MESSAGE);
             return null;
         }
-        this.clickOnce(source, CommandSource::acceptsFailure);
+        CLICKED.remove(source);
+        this.clickFor(source, CommandSource::acceptsFailure);
+        CLICKED.add(source);
         return player;
     }
 
-    private void clickOnce(
+    private void clickFor(
             final CommandSourceStack source, final Predicate<CommandSource> accepts) {
-        if (source.isSilent()) {
+        if (this.prefix.isEmpty() || CLICKED.remove(source) || source.isSilent()) {
             return;
         }
         final ServerPlayer runner = runner(source);
-        if (runner != null && accepts.test(runner.commandSource()) && CLICKED.add(source)) {
+        if (runner != null && accepts.test(runner.commandSource())) {
             playClick(runner);
         }
     }
