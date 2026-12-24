@@ -162,11 +162,15 @@ public final class HelpPage {
                 final CommandSourceStack source,
                 final CommandNode<CommandSourceStack> node,
                 final List<String> words) {
-            if (words.isEmpty() || words.getFirst().startsWith("[")) {
+            if (words.isEmpty()) {
                 return true;
             }
             final List<CommandNode<CommandSourceStack>> meant = children(node, words.getFirst());
             if (meant.isEmpty()) {
+                // "[status]" may stand for a word that the command tree does not name.
+                if (words.getFirst().startsWith("[")) {
+                    return true;
+                }
                 throw new IllegalStateException("The help names an unknown command: " + this.usage);
             }
             final List<String> rest = words.subList(1, words.size());
@@ -180,7 +184,7 @@ public final class HelpPage {
          */
         private static List<CommandNode<CommandSourceStack>> children(
                 final CommandNode<CommandSourceStack> node, final String word) {
-            final boolean argument = word.startsWith("<");
+            final boolean argument = word.startsWith("<") || word.startsWith("[");
             final List<String> names =
                     List.of((argument ? word.substring(1, word.length() - 1) : word).split("\\|"));
             final List<CommandNode<CommandSourceStack>> named =
