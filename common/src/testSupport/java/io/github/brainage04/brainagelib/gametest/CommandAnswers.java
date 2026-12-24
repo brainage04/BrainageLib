@@ -38,7 +38,6 @@ public final class CommandAnswers {
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
-    /** An entry of a list, with the ID that may follow its name. */
     private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?");
 
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");

@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -236,7 +237,7 @@ public final class BrainageLibGameTests {
         final Component name = Component.literal("Ore Limit");
         final Component grey = Component.literal("Ore Limit: ").withStyle(ChatFormatting.GRAY);
         final Map<String, Component> wrong =
-                Map.of(
+                new HashMap<>(Map.of(
                         "red On", grey.copy().append(AnswerRows.onOff(true).copy().withStyle(ChatFormatting.RED)),
                         "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
                         "green row",
@@ -264,7 +265,9 @@ public final class BrainageLibGameTests {
                         "yellow state", Component.literal("Ore Limit is 128.").withStyle(ChatFormatting.YELLOW),
                         "second cell", grey.copy()
                                         .append(Component.literal("128   ").withStyle(ChatFormatting.WHITE))
-                                        .append(Component.literal("Tree Limit: 256").withStyle(ChatFormatting.YELLOW)));
+                                        .append(Component.literal("Tree Limit: 256").withStyle(ChatFormatting.YELLOW))));
+        wrong.put(
+                "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
