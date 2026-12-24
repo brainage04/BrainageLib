@@ -9,8 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -41,8 +43,6 @@ public final class CommandAnswers {
     private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");
 
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");
-    /** An item, as {@code ItemStack.getDisplayName} writes it. */
-    private static final Pattern BRACKETED = Pattern.compile("\\[[^]]+]");
     private static final Pattern LINKS = Pattern.compile("\\[[^]]+]( \\[[^]]+])*");
 
     private CommandAnswers() {}
@@ -100,11 +100,19 @@ public final class CommandAnswers {
     /** The lines of one answer that do not have the colours of {@code AnswerRows}. */
     public static List<String> unsharedLines(final List<Component> answer) {
         final Set<String> settings = new HashSet<>();
-        answer.forEach(message -> addSettings(message, settings));
+        final Set<String> gameNames = new HashSet<>();
+        for (Component message : answer) {
+            addNames(message, key -> key.startsWith("config."), settings);
+            // Every item name is in square brackets (ItemStack.getDisplayName).
+            addNames(
+                    message,
+                    key -> key.startsWith("enchantment.") || key.equals("chat.square_brackets"),
+                    gameNames);
+        }
         final List<Line> lines =
                 answer.stream().flatMap(message -> lines(message).stream()).toList();
         return lines.stream()
-                .filter(line -> !hasSharedColours(line, lines.size() > 1, settings))
+                .filter(line -> !hasSharedColours(line, lines.size() > 1, settings, gameNames))
                 .map(line -> line.text().toString())
                 .toList();
     }
@@ -144,7 +152,10 @@ public final class CommandAnswers {
     }
 
     private static boolean hasSharedColours(
-            final Line line, final boolean severalLines, final Set<String> settings) {
+            final Line line,
+            final boolean severalLines,
+            final Set<String> settings,
+            final Set<String> gameNames) {
         final Matcher prefix = PREFIX.matcher(line.text());
         final int start =
                 prefix.find() && line.is(0, prefix.end(), ChatFormatting.GRAY) ? prefix.end() : 0;
@@ -156,7 +167,7 @@ public final class CommandAnswers {
         final boolean setting = settings.stream().anyMatch(name -> body.startsWith(name + ":"));
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
-            return !setting && hasSentenceColours(line, start, end);
+            return !setting && hasSentenceColours(line, start, end, gameNames);
         }
         final Matcher entry = ENTRY.matcher(body);
         if (entry.matches()) {
@@ -189,31 +200,47 @@ public final class CommandAnswers {
                 || !severalLines && !STATE.matcher(body).matches();
     }
 
-    /** On, Off and grey IDs keep their colour in a sentence, and items their rarity's. */
-    private static boolean hasSentenceColours(final Line line, final int start, final int end) {
-        final Matcher item = BRACKETED.matcher(line.text()).region(start, end);
+    /**
+     * One colour, that of the first character. On and Off keep theirs, an ID is grey, and items and
+     * enchantments have the colours of the game.
+     */
+    private static boolean hasSentenceColours(
+            final Line line, final int start, final int end, final Set<String> gameNames) {
+        final ChatFormatting colour =
+                line.is(start, start + 1, ChatFormatting.GREEN)
+                        ? ChatFormatting.GREEN
+                        : ChatFormatting.RED;
+        final String names =
+                gameNames.stream().map(Pattern::quote).collect(Collectors.joining("|"));
+        final Matcher other =
+                Pattern.compile(
+                                "(?<on>\\bOn\\b)|(?<off>\\bOff\\b)|(?<id> \\([^()]+\\))"
+                                        + (names.isEmpty() ? "" : "|" + names))
+                        .matcher(line.text())
+                        .region(start, end);
         int from = start;
-        while (item.find()) {
-            if (!isSentence(line, from, item.start())) {
+        while (other.find()) {
+            if (!line.is(from, other.start(), colour)
+                    || other.group("on") != null
+                            && !line.is(other.start(), other.end(), colour, ChatFormatting.GREEN)
+                    || other.group("off") != null
+                            && !line.is(other.start(), other.end(), colour, ChatFormatting.RED)
+                    || other.group("id") != null
+                            && !line.is(other.start(), other.end(), colour, ChatFormatting.GRAY)) {
                 return false;
             }
-            from = item.end();
+            from = other.end();
         }
-        return isSentence(line, from, end);
+        return line.is(from, end, colour);
     }
 
-    private static boolean isSentence(final Line line, final int from, final int to) {
-        return line.is(
-                from, to, ChatFormatting.GREEN, ChatFormatting.RED, ChatFormatting.GRAY);
-    }
-
-    /** The names of settings in a message, which mods send by their translation key. */
-    private static void addSettings(final Component message, final Set<String> settings) {
-        if (message.getContents() instanceof TranslatableContents name
-                && name.getKey().startsWith("config.")) {
-            settings.add(MutableComponent.create(name).getString());
+    /** The parts of a message with a translation key that {@code keys} accepts. */
+    private static void addNames(
+            final Component message, final Predicate<String> keys, final Set<String> names) {
+        if (message.getContents() instanceof TranslatableContents name && keys.test(name.getKey())) {
+            names.add(MutableComponent.create(name).getString());
         }
-        message.getSiblings().forEach(sibling -> addSettings(sibling, settings));
+        message.getSiblings().forEach(sibling -> addNames(sibling, keys, names));
     }
 
     private static boolean hasCellColours(final Line line, final int start, final String text) {

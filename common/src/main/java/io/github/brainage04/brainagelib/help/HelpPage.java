@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.help;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
@@ -149,7 +150,7 @@ public final class HelpPage {
             rows.command(this.usage, this.description, this.details);
         }
 
-        /** Asks the server's command tree, up to and with the first argument that is needed. */
+        /** Asks the server's command tree, up to and with the last argument that is needed. */
         private boolean canUse(final CommandSourceStack source) {
             CommandNode<CommandSourceStack> node =
                     source.getServer().getCommands().getDispatcher().getRoot();
@@ -157,19 +158,34 @@ public final class HelpPage {
                 if (word.startsWith("[")) {
                     return true;
                 }
-                if (word.startsWith("<")) {
-                    return node.getChildren().stream().anyMatch(child -> child.canUse(source));
-                }
-                node = node.getChild(word);
-                if (node == null) {
+                final List<CommandNode<CommandSourceStack>> meant = children(node, word);
+                if (meant.isEmpty()) {
                     throw new IllegalStateException(
                             "The help names an unknown command: " + this.usage);
                 }
-                if (!node.canUse(source)) {
+                node = meant.stream().filter(child -> child.canUse(source)).findFirst().orElse(null);
+                if (node == null) {
                     return false;
                 }
             }
             return true;
+        }
+
+        /** The literal {@code home}, the literals of {@code <add|remove>}, or any argument for {@code <name>}. */
+        private static List<CommandNode<CommandSourceStack>> children(
+                final CommandNode<CommandSourceStack> node, final String word) {
+            final boolean argument = word.startsWith("<");
+            final List<String> names =
+                    List.of((argument ? word.substring(1, word.length() - 1) : word).split("\\|"));
+            final List<CommandNode<CommandSourceStack>> named =
+                    node.getChildren().stream()
+                            .filter(child -> names.contains(child.getName()))
+                            .toList();
+            return named.isEmpty() && argument
+                    ? node.getChildren().stream()
+                            .filter(ArgumentCommandNode.class::isInstance)
+                            .toList()
+                    : named;
         }
     }
 }

@@ -122,7 +122,7 @@ public final class AnswerRows {
     }
 
     private static MutableComponent clickable(
-            final String label, final String command, final ClickEvent click) {
+            final String label, final String hint, final ClickEvent click) {
         return Component.literal(label)
                 .withStyle(
                         style ->
@@ -130,7 +130,7 @@ public final class AnswerRows {
                                         .withClickEvent(click)
                                         .withHoverEvent(
                                                 new HoverEvent.ShowText(
-                                                        Component.literal(command.strip()))));
+                                                        Component.literal(hint.strip()))));
     }
 
     private record Line(@Nullable Component text, List<Link> links) {
@@ -155,6 +155,11 @@ public final class AnswerRows {
         public static Link run(final String label, final String command) {
             return new Link(
                     clickable("[" + label + "]", command, new ClickEvent.RunCommand(command)));
+        }
+
+        /** The same, with {@code hint} instead of the command when a player points at it. */
+        public static Link run(final String label, final String command, final String hint) {
+            return new Link(clickable("[" + label + "]", hint, new ClickEvent.RunCommand(command)));
         }
 
         /** Puts {@code command} in the chat box, for the player to finish. */

@@ -101,13 +101,26 @@ public final class BrainageLibGameTests {
                                             .requires(
                                                     Commands.hasPermission(
                                                             Commands.LEVEL_GAMEMASTERS))
-                                            .executes(_ -> 1)));
+                                            .executes(_ -> 1))
+                            .then(Commands.literal("help").executes(_ -> 1))
+                            .then(
+                                    Commands.literal("list")
+                                            .then(
+                                                    Commands.argument(
+                                                                    "size",
+                                                                    IntegerArgumentType.integer())
+                                                            .requires(
+                                                                    Commands.hasPermission(
+                                                                            Commands
+                                                                                    .LEVEL_GAMEMASTERS))
+                                                            .executes(_ -> 1))));
             HelpPage.create(ModFeedback.create("Help Tools"), "helppagetest")
                     .line("/helppagetest - show this page")
                     .command("/helppagetest <page>", "show a page", "Pages count from 1.")
                     .line("You can have up to %d lines.", 2)
                     .operatorCommand("/brainagelib config", "show the settings")
                     .operatorCommand("/helppageargument <page>", "guarded by its argument")
+                    .operatorCommand("/helppageargument <list> <size>", "guarded at the end")
                     .operatorCommand("/brainagelib help [page]", "for everyone")
                     .register(helpPage);
             final List<String> page =
@@ -313,6 +326,16 @@ public final class BrainageLibGameTests {
                 Component.literal("Limit ")
                         .withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)));
+        wrong.put(
+                "sentence with grey text",
+                Component.literal("S")
+                        .withStyle(ChatFormatting.GREEN)
+                        .append(Component.literal("et the limit").withStyle(ChatFormatting.GRAY)));
+        wrong.put(
+                "sentence with a coloured action",
+                Component.literal("Saved ")
+                        .withStyle(ChatFormatting.GREEN)
+                        .append(Component.literal("[Undo]").withStyle(ChatFormatting.AQUA)));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
