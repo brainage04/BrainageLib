@@ -28,10 +28,16 @@ class HelpPageTest {
 
     @Test
     void aCommandRowIsOneLine() {
-        final AnswerRows rows = new AnswerRows();
+        final AnswerRows rows = AnswerRows.create();
         for (final String description : List.of("one\ntwo", "one\n", "one\rtwo")) {
             assertThrows(
                     IllegalArgumentException.class, () -> rows.command("/example", description));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> this.page.command("/example", description));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> this.page.line("/example - " + description));
         }
         assertDoesNotThrow(() -> rows.command("/example", "one", "one\ntwo"));
     }

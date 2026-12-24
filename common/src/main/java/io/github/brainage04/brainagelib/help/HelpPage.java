@@ -53,7 +53,7 @@ public final class HelpPage {
         if (text.isBlank()) {
             throw new IllegalArgumentException("message must not be blank");
         }
-        this.lines.add(new Text(text, arguments.clone()));
+        this.lines.add(buildable(new Text(text, arguments.clone())));
         return this;
     }
 
@@ -65,7 +65,7 @@ public final class HelpPage {
     /** The same, with {@code details} when a player points at the command. */
     public HelpPage command(
             final String usage, final String description, final @Nullable String details) {
-        this.lines.add(new Command(usage, description, details));
+        this.lines.add(buildable(new Command(usage, description, details)));
         return this;
     }
 
@@ -77,7 +77,7 @@ public final class HelpPage {
     /** The same, with {@code details} when a player points at the command. */
     public HelpPage operatorCommand(
             final String usage, final String description, final @Nullable String details) {
-        this.operatorCommands.add(new Command(usage, description, details));
+        this.operatorCommands.add(buildable(new Command(usage, description, details)));
         return this;
     }
 
@@ -104,6 +104,12 @@ public final class HelpPage {
             allowed.forEach(command -> command.addTo(rows));
         }
         return rows;
+    }
+
+    /** Builds the row once, so that a bad one fails for the mod and not for a player. */
+    private static <T extends ILine> T buildable(final T line) {
+        line.addTo(AnswerRows.create());
+        return line;
     }
 
     private static String requireCommand(final String command) {
