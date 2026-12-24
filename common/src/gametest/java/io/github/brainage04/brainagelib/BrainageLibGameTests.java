@@ -240,7 +240,7 @@ public final class BrainageLibGameTests {
                         "red On", grey.copy().append(AnswerRows.onOff(true).copy().withStyle(ChatFormatting.RED)),
                         "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
                         "green row",
-                                Component.literal("Ore Limit: -1").withStyle(ChatFormatting.GREEN),
+                                Component.translatable("config.brainagelib.limit").append(": 128 blocks").withStyle(ChatFormatting.GREEN),
                         "purple entry",
                                 Component.literal("- ")
                                         .withStyle(ChatFormatting.GRAY)
@@ -251,7 +251,7 @@ public final class BrainageLibGameTests {
                                                 Component.literal("Base")
                                                         .withStyle(ChatFormatting.LIGHT_PURPLE)),
                         "red row",
-                                Component.literal("Ore Limit: 128").withStyle(ChatFormatting.RED),
+                                Component.translatable("config.brainagelib.limit").append(": -1").withStyle(ChatFormatting.RED),
                         "aqua row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.AQUA),
                         "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE),
                         "yellow row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.YELLOW),
@@ -264,6 +264,15 @@ public final class BrainageLibGameTests {
                         context.assertTrue(
                                 !CommandAnswers.unsharedLines(List.of(line)).isEmpty(),
                                 "The check must refuse a " + what));
+        context.assertValueEqual(
+                CommandAnswers.unsharedLines(
+                        List.of(
+                                Component.literal("Unknown player: Alex")
+                                        .withStyle(ChatFormatting.RED),
+                                Component.literal("Teleported to: Alex")
+                                        .withStyle(ChatFormatting.GREEN))),
+                List.of(),
+                "Sentences with a colon");
         try (var player = GameTestPlayer.join(context, "AnswerColours")) {
             player.clearMessages();
             ModFeedback.create("Test Tools")

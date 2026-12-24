@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.gametest;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.permissions.PermissionSet;
 
 /** Checks how a mod answers its commands: with one click, and with rows that BrainageLib built. */
@@ -30,10 +33,6 @@ public final class CommandAnswers {
                     "(?<name>[^:]+: )(?<value>\\S.*?)(?<note> \\([^()]*\\))?(?<link> /\\S.*)?");
 
     private static final String CELL_GAP = "   ";
-
-    /** A row that cannot be a sentence such as {@code Enchanted a sword: Sharpness V}. */
-    private static final Pattern SETTING =
-            Pattern.compile("(\\S+ ){0,3}[^\\s:]+: \\S+( \\(.*\\))?");
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
@@ -96,10 +95,12 @@ public final class CommandAnswers {
 
     /** The lines of one answer that do not have the colours of {@code AnswerRows}. */
     public static List<String> unsharedLines(final List<Component> answer) {
+        final Set<String> settings = new HashSet<>();
+        answer.forEach(message -> addSettings(message, settings));
         final List<Line> lines =
                 answer.stream().flatMap(message -> lines(message).stream()).toList();
         return lines.stream()
-                .filter(line -> !hasSharedColours(line, lines.size() > 1))
+                .filter(line -> !hasSharedColours(line, lines.size() > 1, settings))
                 .map(line -> line.text().toString())
                 .toList();
     }
@@ -138,7 +139,8 @@ public final class CommandAnswers {
         return lines;
     }
 
-    private static boolean hasSharedColours(final Line line, final boolean severalLines) {
+    private static boolean hasSharedColours(
+            final Line line, final boolean severalLines, final Set<String> settings) {
         final Matcher prefix = PREFIX.matcher(line.text());
         final int start =
                 prefix.find() && line.is(0, prefix.end(), ChatFormatting.GRAY) ? prefix.end() : 0;
@@ -149,11 +151,13 @@ public final class CommandAnswers {
         }
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
-            return !SETTING.matcher(body).matches();
+            // A sentence may hold a colon too, so only the name of a setting tells a row from it.
+            return settings.stream().noneMatch(name -> body.startsWith(name + ": "));
         }
         if (body.startsWith("- ")) {
             // An ID behind a name is grey.
             return line.is(start, start + 1, ChatFormatting.GRAY)
+                    && line.is(start + 2, Math.min(start + 3, end), ChatFormatting.WHITE)
                     && line.is(start + 2, end, ChatFormatting.WHITE, ChatFormatting.GRAY);
         }
         if (LINKS.matcher(body).matches()) {
@@ -176,6 +180,15 @@ public final class CommandAnswers {
         }
         return !line.is(start, start + 1, ChatFormatting.YELLOW)
                 || !severalLines && !STATE.matcher(body).matches();
+    }
+
+    /** The names of settings in a message, which mods send by their translation key. */
+    private static void addSettings(final Component message, final Set<String> settings) {
+        if (message.getContents() instanceof TranslatableContents name
+                && name.getKey().startsWith("config.")) {
+            settings.add(MutableComponent.create(name).getString());
+        }
+        message.getSiblings().forEach(sibling -> addSettings(sibling, settings));
     }
 
     private static boolean hasCellColours(final Line line, final int start, final String text) {
