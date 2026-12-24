@@ -59,6 +59,21 @@ public final class BrainageLibGameTest {
     }
 
     @GameTest
+    public void deadAndDistantPlayersGetNoDrops(final GameTestHelper context) {
+        DropCaptureGameTests.deadAndDistantPlayersGetNoDrops(context);
+    }
+
+    @GameTest
+    public void overflowLandsAtThePlayersFeet(final GameTestHelper context) {
+        DropCaptureGameTests.overflowLandsAtThePlayersFeet(context);
+    }
+
+    @GameTest
+    public void experienceRepairsMendingItemsFirst(final GameTestHelper context) {
+        DropCaptureGameTests.experienceRepairsMendingItemsFirst(context);
+    }
+
+    @GameTest
     public void felledLeafDecayPaysTheFeller(final GameTestHelper context) {
         DropCaptureGameTests.felledLeafDecayPaysTheFeller(context);
     }

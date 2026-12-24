@@ -119,6 +119,15 @@ public final class BrainageLibNeoForgeGameTests {
                             "block_broken_for_a_player_elsewhere_is_captured",
                             DropCaptureGameTests::blockBrokenForAPlayerElsewhereIsCaptured),
                     new TestFunction(
+                            "dead_and_distant_players_get_no_drops",
+                            DropCaptureGameTests::deadAndDistantPlayersGetNoDrops),
+                    new TestFunction(
+                            "overflow_lands_at_the_players_feet",
+                            DropCaptureGameTests::overflowLandsAtThePlayersFeet),
+                    new TestFunction(
+                            "experience_repairs_mending_items_first",
+                            DropCaptureGameTests::experienceRepairsMendingItemsFirst),
+                    new TestFunction(
                             "felled_leaf_decay_pays_the_feller",
                             DropCaptureGameTests::felledLeafDecayPaysTheFeller),
                     new TestFunction(

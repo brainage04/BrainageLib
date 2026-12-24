@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.decoration.painting.Painting;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.variant.VariantUtils;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.entity.vehicle.boat.Boat;
@@ -45,6 +47,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -55,6 +58,7 @@ import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -77,6 +81,8 @@ public final class DropCaptureGameTests {
     /// 5%, sticks 2%, an apple 0.5%; `data/minecraft/loot_table/blocks/oak_leaves.json`), so 300
     /// rolls all empty has probability about 1e-10.
     private static final int LEAF_ROLLS = 300;
+
+    private static final int LEAF_WINDOW_TICKS = SharedConstants.TICKS_PER_MINUTE;
 
     private DropCaptureGameTests() {}
 
@@ -192,6 +198,89 @@ public final class DropCaptureGameTests {
         helper.succeed();
     }
 
+    public static void deadAndDistantPlayersGetNoDrops(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = player(helper, "DcAway", FIRST_POS)) {
+            final ServerPlayer player = fixture.player();
+            final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+            DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
+            try {
+                final BlockPos block = helper.absolutePos(BLOCK_POS);
+                helper.getLevel().setBlockAndUpdate(block, Blocks.DIRT.defaultBlockState());
+                player.setHealth(0.0F);
+                check(helper.getLevel().destroyBlock(block, true, player), "The dirt must break");
+                checkCount(player, Items.DIRT, 0, "a dead player");
+                check(
+                        itemsNear(helper.getLevel(), block, Items.DIRT) == 1,
+                        "The dirt of a dead player must stay in the world");
+                player.setHealth(player.getMaxHealth());
+
+                final ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+                end.setBlockAndUpdate(block, Blocks.STONE.defaultBlockState());
+                check(end.destroyBlock(block, true, player), "The stone must break");
+                checkCount(player, Items.COBBLESTONE, 0, "a player in another dimension");
+            } finally {
+                DropPolicies.unregister(policy);
+            }
+        }
+        helper.succeed();
+    }
+
+    public static void overflowLandsAtThePlayersFeet(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = player(helper, "DcFull", FIRST_POS)) {
+            final ServerPlayer player = fixture.player();
+            final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+            DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
+            try {
+                for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+                    player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+                }
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STONE, 64));
+                final BlockPos block = helper.absolutePos(FAR_POS);
+                helper.getLevel().setBlockAndUpdate(block, Blocks.DIRT.defaultBlockState());
+
+                check(player.gameMode.destroyBlock(block), "The dirt must break");
+
+                check(
+                        itemsNear(helper.getLevel(), player.blockPosition(), Items.DIRT) == 1,
+                        "What a full inventory cannot take must land at the player's feet");
+            } finally {
+                DropPolicies.unregister(policy);
+            }
+        }
+        helper.succeed();
+    }
+
+    public static void experienceRepairsMendingItemsFirst(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = player(helper, "DcMending", FIRST_POS)) {
+            final ServerPlayer player = fixture.player();
+            final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+            DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
+            try {
+                final ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
+                pickaxe.enchant(
+                        helper.getLevel()
+                                .registryAccess()
+                                .lookupOrThrow(Registries.ENCHANTMENT)
+                                .getOrThrow(Enchantments.MENDING),
+                        1);
+                pickaxe.setDamageValue(100);
+                player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+                final BlockPos block = helper.absolutePos(BLOCK_POS);
+                helper.getLevel().setBlockAndUpdate(block, Blocks.DIAMOND_ORE.defaultBlockState());
+
+                check(player.gameMode.destroyBlock(block), "The ore must break");
+
+                check(
+                        player.getMainHandItem().getDamageValue() < 100,
+                        "The ore's experience must repair the Mending tool");
+                check(player.totalExperience == 0, "Spent experience must not be awarded as well");
+            } finally {
+                DropPolicies.unregister(policy);
+            }
+        }
+        helper.succeed();
+    }
+
     public static void felledLeafDecayPaysTheFeller(final GameTestHelper helper) {
         try (GameTestPlayer fixture = player(helper, "DcFeller", FIRST_POS)) {
             final ServerPlayer player = fixture.player();
@@ -228,6 +317,20 @@ public final class DropCaptureGameTests {
                 check(
                         itemsNear(level, otherLeaf, null) > 0,
                         "A leaf no felling recorded must drop in the world");
+
+                final ServerLevelData time = (ServerLevelData) level.getLevelData();
+                final long now = time.getGameTime();
+                time.setGameTime(now + LEAF_WINDOW_TICKS + 1);
+                try {
+                    for (int roll = 0; roll < LEAF_ROLLS; roll++) {
+                        Block.dropResources(leaf, level, felledLeaf);
+                    }
+                } finally {
+                    time.setGameTime(now);
+                }
+                check(
+                        leafDrops(player) == paid,
+                        "A leaf that decays more than a minute later must not pay the feller");
             } finally {
                 DropPolicies.unregister(policy);
             }
