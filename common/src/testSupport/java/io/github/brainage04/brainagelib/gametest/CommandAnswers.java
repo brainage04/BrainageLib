@@ -129,7 +129,10 @@ public final class CommandAnswers {
             return true;
         }
         final Run first = at(line, start);
-        if (first.is(ChatFormatting.GREEN) || first.is(ChatFormatting.RED)) {
+        // A line that starts with a command is a line of a help page.
+        if (first.is(ChatFormatting.GREEN)
+                || first.is(ChatFormatting.RED)
+                || first.is(ChatFormatting.AQUA)) {
             return true;
         }
         final Matcher row = ROW.matcher(body);
