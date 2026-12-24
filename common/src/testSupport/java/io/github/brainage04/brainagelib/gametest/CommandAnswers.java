@@ -41,6 +41,10 @@ public final class CommandAnswers {
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
+    /** What followed a setting before {@code AnswerRows.nowOnOff}. */
+    private static final Pattern OLD_STATE =
+            Pattern.compile(" is (now )?(enabled|disabled)\\b");
+
     private static final Pattern ENTRY =
             Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");
 
@@ -175,7 +179,16 @@ public final class CommandAnswers {
                                                 && body.length() > name.length() + 1);
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
-            return !setting && hasSentenceColours(line, start, end, gameNames);
+            final boolean oldWords =
+                    settings.stream()
+                            .anyMatch(
+                                    name ->
+                                            body.startsWith(name)
+                                                    && OLD_STATE
+                                                            .matcher(body)
+                                                            .region(name.length(), body.length())
+                                                            .lookingAt());
+            return !setting && !oldWords && hasSentenceColours(line, start, end, gameNames);
         }
         final Matcher entry = ENTRY.matcher(body);
         if (entry.matches()) {
@@ -185,6 +198,9 @@ public final class CommandAnswers {
                     && line.is(start + 1, id, ChatFormatting.WHITE)
                     && line.is(id, links, ChatFormatting.WHITE, ChatFormatting.GRAY)
                     && line.is(links, end, ChatFormatting.AQUA);
+        }
+        if (body.endsWith(":")) {
+            return line.is(start, end, ChatFormatting.GRAY);
         }
         if (LINKS.matcher(body).matches()) {
             return line.is(start, end, ChatFormatting.AQUA);
@@ -274,7 +290,8 @@ public final class CommandAnswers {
                         || line.is(
                                 start + cell.start("note"),
                                 start + cell.end("note"),
-                                ChatFormatting.WHITE))
+                                ChatFormatting.WHITE,
+                                ChatFormatting.GRAY))
                 && (cell.group("link") == null
                         || line.is(
                                 start + cell.start("link"),

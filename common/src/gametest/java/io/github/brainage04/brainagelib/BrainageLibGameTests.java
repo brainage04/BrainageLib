@@ -126,6 +126,7 @@ public final class BrainageLibGameTests {
                     .operatorCommand("/helppageargument <page>", "guarded by its argument")
                     .operatorCommand("/helppageargument <list> <size>", "guarded at the end")
                     .operatorCommand("/brainagelib <help|config>", "guarded in part")
+                    .operatorCommand("/helppageargument [page]", "guarded and optional")
                     .operatorCommand("/brainagelib help [page]", "for everyone")
                     .register(helpPage);
             final List<String> page =
@@ -141,6 +142,13 @@ public final class BrainageLibGameTests {
                     helpPage.execute("helppagetest", source), 1, "Help page root result");
             context.assertValueEqual(
                     output.messageTexts(), page, "The help page must print its heading and lines");
+            output.clear();
+            helpPage.execute(
+                    "helppagetest", source.withPermission(PermissionSet.ALL_PERMISSIONS));
+            context.assertTrue(
+                    output.text().contains("/helppageargument [page] - guarded and optional")
+                            && output.text().contains("/brainagelib config - show the settings"),
+                    "Operators must see their commands, got " + output.messageTexts());
             output.clear();
             context.assertValueEqual(
                     helpPage.execute("helppagetest help", source), 1, "Help page help result");
@@ -383,6 +391,14 @@ public final class BrainageLibGameTests {
                 "red On in a sentence",
                 Component.literal("Test Switch is On for this session.")
                         .withStyle(ChatFormatting.RED));
+        wrong.put(
+                "setting that is disabled",
+                Component.translatable("config.brainagelib.enabled")
+                        .append(" is now disabled.")
+                        .withStyle(ChatFormatting.GREEN));
+        wrong.put(
+                "white heading",
+                Component.literal("Operator commands:").withStyle(ChatFormatting.WHITE));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
@@ -420,6 +436,12 @@ public final class BrainageLibGameTests {
                                             AnswerRows.Cell.of(name, 128).command("/limit "),
                                             AnswerRows.Cell.onOff(name, false).note("100x"))
                                     .row(AnswerRows.Cell.link(name, "/limit"))
+                                    .row(
+                                            AnswerRows.Cell.of(
+                                                    name,
+                                                    AnswerRows.withId(
+                                                            Component.literal("Iron Ore"),
+                                                            "minecraft:iron_ore")))
                                     .row(
                                             AnswerRows.Cell.of(name, "A limit. Of ores")
                                                     .link("/limit"))
