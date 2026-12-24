@@ -241,6 +241,13 @@ public final class BrainageLibGameTests {
                         "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
                         "green row",
                                 Component.translatable("config.brainagelib.limit").append(": 128 blocks").withStyle(ChatFormatting.GREEN),
+                        "grey entry",
+                                Component.literal("- ")
+                                        .withStyle(ChatFormatting.GRAY)
+                                        .append(
+                                                Component.literal("H")
+                                                        .withStyle(ChatFormatting.WHITE))
+                                        .append("ome: Base"),
                         "purple entry",
                                 Component.literal("- ")
                                         .withStyle(ChatFormatting.GRAY)
@@ -253,7 +260,6 @@ public final class BrainageLibGameTests {
                         "red row",
                                 Component.translatable("config.brainagelib.limit").append(": -1").withStyle(ChatFormatting.RED),
                         "aqua row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.AQUA),
-                        "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE),
                         "yellow row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.YELLOW),
                         "yellow state", Component.literal("Ore Limit is 128.").withStyle(ChatFormatting.YELLOW),
                         "second cell", grey.copy()
@@ -286,7 +292,12 @@ public final class BrainageLibGameTests {
                                     .row(AnswerRows.Cell.of(name, "A limit. Of ores").link("/limit"))
                                     .heading("Limits:")
                                     .entry(Component.literal("Ore"))
-                                    .entry(Component.literal("Home: Base"))
+                                    .entry(
+                                            Component.literal("Home: Base")
+                                                    .append(
+                                                            Component.literal(" (home:base)")
+                                                                    .withStyle(
+                                                                            ChatFormatting.GRAY)))
                                     .text("Pick one.")
                                     .command("/limit [ore] <count>", "set it: at once")
                                     .links(List.of(AnswerRows.Link.run("Reset", "/reset"))));

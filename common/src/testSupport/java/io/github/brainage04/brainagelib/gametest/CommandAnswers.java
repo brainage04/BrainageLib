@@ -38,6 +38,9 @@ public final class CommandAnswers {
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
+    /** An entry of a list, with the ID that may follow its name. */
+    private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?");
+
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");
     private static final Pattern LINKS = Pattern.compile("\\[[^]]+]( \\[[^]]+])*");
 
@@ -151,14 +154,14 @@ public final class CommandAnswers {
         }
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
-            // A sentence may hold a colon too, so only the name of a setting tells a row from it.
-            return settings.stream().noneMatch(name -> body.startsWith(name + ": "));
+            return settings.stream().noneMatch(name -> body.startsWith(name + ":"));
         }
-        if (body.startsWith("- ")) {
-            // An ID behind a name is grey.
+        final Matcher entry = ENTRY.matcher(body);
+        if (entry.matches()) {
+            final int id = start + entry.end("text");
             return line.is(start, start + 1, ChatFormatting.GRAY)
-                    && line.is(start + 2, Math.min(start + 3, end), ChatFormatting.WHITE)
-                    && line.is(start + 2, end, ChatFormatting.WHITE, ChatFormatting.GRAY);
+                    && line.is(start + 1, id, ChatFormatting.WHITE)
+                    && line.is(id, end, ChatFormatting.WHITE, ChatFormatting.GRAY);
         }
         if (LINKS.matcher(body).matches()) {
             return line.is(start, end, ChatFormatting.AQUA);
