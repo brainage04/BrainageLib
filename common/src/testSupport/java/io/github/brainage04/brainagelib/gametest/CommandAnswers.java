@@ -40,7 +40,8 @@ public final class CommandAnswers {
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
-    private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");
+    private static final Pattern ENTRY =
+            Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");
 
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");
     private static final Pattern LINKS = Pattern.compile("\\[[^]]+]( \\[[^]]+])*");
@@ -49,8 +50,8 @@ public final class CommandAnswers {
 
     /**
      * Runs each of {@code commands} once as {@code player}, with every permission. Fails when one
-     * does not click exactly once, when it sends no message, when it shows names and values
-     * without {@code AnswerRows}, or when a command below {@code roots} is missing from the list.
+     * does not click exactly once, when it sends no message, when it shows names and values without
+     * {@code AnswerRows}, or when a command below {@code roots} is missing from the list.
      */
     public static void check(
             final GameTestPlayer player, final Set<String> roots, final List<String> commands) {
@@ -93,7 +94,8 @@ public final class CommandAnswers {
         }
         if (!missing.isEmpty()) {
             throw new AssertionError(
-                    "The list lacks these commands: " + missing.values().stream().sorted().toList());
+                    "The list lacks these commands: "
+                            + missing.values().stream().sorted().toList());
         }
     }
 
@@ -201,8 +203,8 @@ public final class CommandAnswers {
     }
 
     /**
-     * One colour, that of the first character. After "is" or "is now", On and Off have theirs, an ID is grey, and items and
-     * enchantments have the colours of the game.
+     * One colour, that of the first character. After "is" or "is now", On and Off have theirs, an
+     * ID is grey, and items and enchantments have the colours of the game.
      */
     private static boolean hasSentenceColours(
             final Line line, final int start, final int end, final Set<String> gameNames) {
@@ -237,7 +239,8 @@ public final class CommandAnswers {
     /** The parts of a message with a translation key that {@code keys} accepts. */
     private static void addNames(
             final Component message, final Predicate<String> keys, final Set<String> names) {
-        if (message.getContents() instanceof TranslatableContents name && keys.test(name.getKey())) {
+        if (message.getContents() instanceof TranslatableContents name
+                && keys.test(name.getKey())) {
             names.add(MutableComponent.create(name).getString());
         }
         message.getSiblings().forEach(sibling -> addNames(sibling, keys, names));
@@ -253,8 +256,7 @@ public final class CommandAnswers {
                 switch (value) {
                     case "On" -> ChatFormatting.GREEN;
                     case "Off" -> ChatFormatting.RED;
-                    default ->
-                            value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE;
+                    default -> value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE;
                 };
         return line.is(start, start + cell.end("name"), ChatFormatting.GRAY)
                 && line.is(start + cell.start("value"), start + cell.end("value"), valueColour)

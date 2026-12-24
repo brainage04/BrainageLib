@@ -49,8 +49,7 @@ public final class ServerModHelpRegistry {
         final AnswerRows rows = AnswerRows.create().heading("Installed mods:");
         for (ServerModHelpEntry entry : entries) {
             rows.row(
-                    AnswerRows.Cell.of(
-                                    Component.literal(entry.displayName()), entry.description())
+                    AnswerRows.Cell.of(Component.literal(entry.displayName()), entry.description())
                             .link(entry.helpCommand()));
         }
         return FEEDBACK.rows(source, rows);

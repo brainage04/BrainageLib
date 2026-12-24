@@ -186,8 +186,7 @@ public final class AnswerRows {
         }
 
         public static Cell of(final Component name, final Component value) {
-            return new Cell(
-                    name, Component.empty().append(value).withStyle(ChatFormatting.WHITE));
+            return new Cell(name, Component.empty().append(value).withStyle(ChatFormatting.WHITE));
         }
 
         public static Cell of(final Component name, final Object value) {
@@ -251,7 +250,9 @@ public final class AnswerRows {
         }
     }
 
-    /** A name with the ID that a player types for it, as in {@code Iron Ore (minecraft:iron_ore)}. */
+    /**
+     * A name with the ID that a player types for it, as in {@code Iron Ore (minecraft:iron_ore)}.
+     */
     public static MutableComponent withId(final Component name, final String id) {
         return Component.empty()
                 .append(name)

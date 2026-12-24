@@ -162,8 +162,8 @@ public final class ModFeedback {
     }
 
     /**
-     * The sound for something that happens to {@code player} without a command of their own, such as
-     * another player's request. The answer to a command already clicks.
+     * The sound for something that happens to {@code player} without a command of their own, such
+     * as another player's request. The answer to a command already clicks.
      */
     public void notificationSound(final ServerPlayer player) {
         playClick(player);

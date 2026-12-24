@@ -197,9 +197,7 @@ public final class BrainageLibGameTests {
     }
 
     private static void assertOneClickPerCommand(
-            final GameTestHelper context,
-            final ModFeedback feedback,
-            final GameTestPlayer player) {
+            final GameTestHelper context, final ModFeedback feedback, final GameTestPlayer player) {
         final Map<String, Consumer<CommandSourceStack>> answers =
                 Map.of(
                         "neutral", source -> feedback.neutral(source, "Mode: safe"),
@@ -213,8 +211,7 @@ public final class BrainageLibGameTests {
                                 },
                         "player-only",
                                 source ->
-                                        feedback.success(
-                                                feedback.requirePlayer(source), "Saved"));
+                                        feedback.success(feedback.requirePlayer(source), "Saved"));
         answers.forEach(
                 (name, answer) -> {
                     player.clearMessages();
@@ -251,9 +248,7 @@ public final class BrainageLibGameTests {
     }
 
     private static void assertLinksFollowTheReader(
-            final GameTestHelper context,
-            final ModFeedback feedback,
-            final GameTestPlayer player) {
+            final GameTestHelper context, final ModFeedback feedback, final GameTestPlayer player) {
         final AnswerRows rows =
                 AnswerRows.create()
                         .row(AnswerRows.Cell.onOff(Component.literal("Vein Mining"), true))
@@ -279,44 +274,74 @@ public final class BrainageLibGameTests {
         final Component name = Component.literal("Ore Limit");
         final Component grey = Component.literal("Ore Limit: ").withStyle(ChatFormatting.GRAY);
         final Map<String, Component> wrong =
-                new HashMap<>(Map.of(
-                        "red On", grey.copy().append(AnswerRows.onOff(true).copy().withStyle(ChatFormatting.RED)),
-                        "purple value", grey.copy().append(Component.literal("128").withStyle(ChatFormatting.LIGHT_PURPLE)),
-                        "green row",
-                                Component.translatable("config.brainagelib.limit").append(": 128 blocks").withStyle(ChatFormatting.GREEN),
-                        "grey entry",
-                                Component.literal("- ")
-                                        .withStyle(ChatFormatting.GRAY)
-                                        .append(
-                                                Component.literal("H")
-                                                        .withStyle(ChatFormatting.WHITE))
-                                        .append("ome: Base"),
-                        "purple entry",
-                                Component.literal("- ")
-                                        .withStyle(ChatFormatting.GRAY)
-                                        .append(
-                                                Component.literal("Home: ")
-                                                        .withStyle(ChatFormatting.WHITE))
-                                        .append(
-                                                Component.literal("Base")
-                                                        .withStyle(ChatFormatting.LIGHT_PURPLE)),
-                        "red row",
-                                Component.translatable("config.brainagelib.limit").append(": -1").withStyle(ChatFormatting.RED),
-                        "aqua row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.AQUA),
-                        "yellow row", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.YELLOW),
-                        "yellow state", Component.literal("Ore Limit is 128.").withStyle(ChatFormatting.YELLOW),
-                        "second cell", grey.copy()
-                                        .append(Component.literal("128   ").withStyle(ChatFormatting.WHITE))
-                                        .append(Component.literal("Tree Limit: 256").withStyle(ChatFormatting.YELLOW))));
+                new HashMap<>(
+                        Map.of(
+                                "red On",
+                                        grey.copy()
+                                                .append(
+                                                        AnswerRows.onOff(true)
+                                                                .copy()
+                                                                .withStyle(ChatFormatting.RED)),
+                                "purple value",
+                                        grey.copy()
+                                                .append(
+                                                        Component.literal("128")
+                                                                .withStyle(
+                                                                        ChatFormatting
+                                                                                .LIGHT_PURPLE)),
+                                "green row",
+                                        Component.translatable("config.brainagelib.limit")
+                                                .append(": 128 blocks")
+                                                .withStyle(ChatFormatting.GREEN),
+                                "grey entry",
+                                        Component.literal("- ")
+                                                .withStyle(ChatFormatting.GRAY)
+                                                .append(
+                                                        Component.literal("H")
+                                                                .withStyle(ChatFormatting.WHITE))
+                                                .append("ome: Base"),
+                                "purple entry",
+                                        Component.literal("- ")
+                                                .withStyle(ChatFormatting.GRAY)
+                                                .append(
+                                                        Component.literal("Home: ")
+                                                                .withStyle(ChatFormatting.WHITE))
+                                                .append(
+                                                        Component.literal("Base")
+                                                                .withStyle(
+                                                                        ChatFormatting
+                                                                                .LIGHT_PURPLE)),
+                                "red row",
+                                        Component.translatable("config.brainagelib.limit")
+                                                .append(": -1")
+                                                .withStyle(ChatFormatting.RED),
+                                "aqua row",
+                                        Component.literal("Ore Limit: 128")
+                                                .withStyle(ChatFormatting.AQUA),
+                                "yellow row",
+                                        Component.literal("Ore Limit: 128")
+                                                .withStyle(ChatFormatting.YELLOW),
+                                "yellow state",
+                                        Component.literal("Ore Limit is 128.")
+                                                .withStyle(ChatFormatting.YELLOW),
+                                "second cell",
+                                        grey.copy()
+                                                .append(
+                                                        Component.literal("128   ")
+                                                                .withStyle(ChatFormatting.WHITE))
+                                                .append(
+                                                        Component.literal("Tree Limit: 256")
+                                                                .withStyle(
+                                                                        ChatFormatting.YELLOW))));
         wrong.put(
                 "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE));
         wrong.put(
                 "white link",
-                                Component.literal("- ")
-                                        .withStyle(ChatFormatting.GRAY)
-                                        .append(
-                                                Component.literal("Alex [Accept]")
-                                                        .withStyle(ChatFormatting.WHITE)));
+                Component.literal("- ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(
+                                Component.literal("Alex [Accept]")
+                                        .withStyle(ChatFormatting.WHITE)));
         wrong.put(
                 "white setting with a dot",
                 Component.translatableWithFallback("config.brainagelib.distance", "Max. Distance")
@@ -376,7 +401,9 @@ public final class BrainageLibGameTests {
                                             AnswerRows.Cell.of(name, 128).command("/limit "),
                                             AnswerRows.Cell.onOff(name, false).note("100x"))
                                     .row(AnswerRows.Cell.link(name, "/limit"))
-                                    .row(AnswerRows.Cell.of(name, "A limit. Of ores").link("/limit"))
+                                    .row(
+                                            AnswerRows.Cell.of(name, "A limit. Of ores")
+                                                    .link("/limit"))
                                     .heading("Limits:")
                                     .entry(Component.literal("Ore"))
                                     .entry(

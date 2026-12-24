@@ -73,9 +73,7 @@ public final class ConfigCommand {
                 literal(ROOT)
                         .requires(ConfigCommand::mayChangeSettings)
                         .executes(this::showAll)
-                        .then(
-                                literal(STATUS)
-                                        .executes(this::showAll))
+                        .then(literal(STATUS).executes(this::showAll))
                         .then(
                                 literal("reload")
                                         .executes(context -> this.reload(context.getSource())));
@@ -225,9 +223,7 @@ public final class ConfigCommand {
     private LiteralArgumentBuilder<CommandSourceStack> show(final Setting setting) {
         return literal(setting.key())
                 .executes(context -> this.showOne(context, setting))
-                .then(
-                        literal(STATUS)
-                                .executes(context -> this.showOne(context, setting)));
+                .then(literal(STATUS).executes(context -> this.showOne(context, setting)));
     }
 
     private int showAll(final CommandContext<CommandSourceStack> context) {
@@ -265,8 +261,7 @@ public final class ConfigCommand {
                                     + this.file.fileName()
                                     + " could not be saved."));
         }
-        return this.feedback.success(
-                source, setting.sentence(" is now ", "."), true);
+        return this.feedback.success(source, setting.sentence(" is now ", "."), true);
     }
 
     private int reload(final CommandSourceStack source) {

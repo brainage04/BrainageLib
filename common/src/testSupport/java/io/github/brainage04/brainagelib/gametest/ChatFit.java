@@ -7,14 +7,18 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.PermissionSet;
 
-/** Checks in a client GameTest that an answer shows whole in the chat of a player who is playing. */
+/**
+ * Checks in a client GameTest that an answer shows whole in the chat of a player who is playing.
+ */
 public final class ChatFit {
     /** The default of the Chat Width option (Options.java:365-372), which only the option holds. */
     private static final double DEFAULT_WIDTH_OPTION = 1.0;
 
     private ChatFit() {}
 
-    /** The lines that a joined player with every permission gets for {@code command}. Server thread. */
+    /**
+     * The lines that a joined player with every permission gets for {@code command}. Server thread.
+     */
     public static List<String> answer(final MinecraftServer server, final String command) {
         try (GameTestPlayer reader =
                 GameTestPlayer.join(
@@ -35,9 +39,14 @@ public final class ChatFit {
         final var font = Minecraft.getInstance().font;
         final int width = ChatComponent.getWidth(DEFAULT_WIDTH_OPTION);
         final int height = ChatComponent.getHeight(ChatComponent.defaultUnfocusedPct());
-        final List<String> wrapped = lines.stream().filter(line -> font.width(line) > width).toList();
+        final List<String> wrapped =
+                lines.stream().filter(line -> font.width(line) > width).toList();
         if (lines.isEmpty() || !wrapped.isEmpty()) {
-            throw new AssertionError("Expected lines up to " + width + " wide, got " + (lines.isEmpty() ? "none" : wrapped));
+            throw new AssertionError(
+                    "Expected lines up to "
+                            + width
+                            + " wide, got "
+                            + (lines.isEmpty() ? "none" : wrapped));
         }
         if (lines.size() * font.lineHeight > height) {
             throw new AssertionError(lines.size() + " lines do not fit the chat: " + lines);

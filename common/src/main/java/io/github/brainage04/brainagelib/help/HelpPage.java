@@ -25,7 +25,7 @@ public final class HelpPage {
 
     private final ModFeedback feedback;
     private final String command;
-    private final List<Line> lines = new ArrayList<>();
+    private final List<ILine> lines = new ArrayList<>();
     private final List<Command> operatorCommands = new ArrayList<>();
     private String heading = DEFAULT_HEADING;
 
@@ -116,11 +116,11 @@ public final class HelpPage {
         return text;
     }
 
-    private sealed interface Line permits Text, Command {
+    private sealed interface ILine permits Text, Command {
         void addTo(AnswerRows rows);
     }
 
-    private record Text(String message, Object[] arguments) implements Line {
+    private record Text(String message, Object[] arguments) implements ILine {
         @Override
         public void addTo(final AnswerRows rows) {
             final String text =
@@ -137,7 +137,7 @@ public final class HelpPage {
     }
 
     private record Command(String usage, String description, @Nullable String details)
-            implements Line {
+            implements ILine {
         private Command {
             if (!usage.startsWith("/") || description.isBlank()) {
                 throw new IllegalArgumentException(
@@ -174,7 +174,10 @@ public final class HelpPage {
                     .allMatch(child -> child.canUse(source) && this.canUse(source, child, rest));
         }
 
-        /** The literal {@code home}, the literals of {@code <add|remove>}, or any argument for {@code <name>}. */
+        /**
+         * The literal {@code home}, the literals of {@code <add|remove>}, or any argument for
+         * {@code <name>}.
+         */
         private static List<CommandNode<CommandSourceStack>> children(
                 final CommandNode<CommandSourceStack> node, final String word) {
             final boolean argument = word.startsWith("<");
