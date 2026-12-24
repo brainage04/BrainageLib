@@ -167,7 +167,8 @@ public final class CommandAnswers {
         if (body.isEmpty()) {
             return true;
         }
-        final boolean setting = settings.stream()
+        final boolean setting =
+                settings.stream()
                         .anyMatch(
                                 name ->
                                         body.startsWith(name + ":")
@@ -221,7 +222,8 @@ public final class CommandAnswers {
                 gameNames.stream()
                         // The regex takes the first match, and "II" is also in "III".
                         .sorted(Comparator.comparingInt(String::length).reversed())
-                       .map(Pattern::quote).collect(Collectors.joining("|"));
+                        .map(Pattern::quote)
+                        .collect(Collectors.joining("|"));
         final Matcher other =
                 Pattern.compile(
                                 "(?<on>(?<=\\bis (now )?)On\\b)|(?<off>(?<=\\bis (now )?)Off\\b)|(?<id> \\([^()]+\\))"
