@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.gametest;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -166,7 +167,7 @@ public final class CommandAnswers {
         if (body.isEmpty()) {
             return true;
         }
-        final boolean setting = settings.stream().anyMatch(name -> body.startsWith(name + ":"));
+        final boolean setting = settings.stream().anyMatch(name -> body.startsWith(name + ": "));
         if (line.is(start, start + 1, ChatFormatting.GREEN)
                 || line.is(start, start + 1, ChatFormatting.RED)) {
             return !setting && hasSentenceColours(line, start, end, gameNames);
@@ -213,7 +214,10 @@ public final class CommandAnswers {
                         ? ChatFormatting.GREEN
                         : ChatFormatting.RED;
         final String names =
-                gameNames.stream().map(Pattern::quote).collect(Collectors.joining("|"));
+                gameNames.stream()
+                        // The regex takes the first match, and "II" is also in "III".
+                        .sorted(Comparator.comparingInt(String::length).reversed())
+                       .map(Pattern::quote).collect(Collectors.joining("|"));
         final Matcher other =
                 Pattern.compile(
                                 "(?<on>(?<=\\bis (now )?)On\\b)|(?<off>(?<=\\bis (now )?)Off\\b)|(?<id> \\([^()]+\\))"

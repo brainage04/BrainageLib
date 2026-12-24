@@ -28,15 +28,19 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
@@ -269,6 +273,16 @@ public final class BrainageLibGameTests {
                 "The console gets no links");
     }
 
+    private static Component enchantment(
+            final GameTestHelper context, final ResourceKey<Enchantment> key, final int level) {
+        return Enchantment.getFullname(
+                context.getLevel()
+                        .registryAccess()
+                        .lookupOrThrow(Registries.ENCHANTMENT)
+                        .getOrThrow(key),
+                level);
+    }
+
     /** What a mod could write by hand, which the check has to refuse, beside the shared rows. */
     public static void theAnswerCheckKnowsTheSharedColours(final GameTestHelper context) {
         final Component name = Component.literal("Ore Limit");
@@ -384,6 +398,11 @@ public final class BrainageLibGameTests {
                                 Component.literal("Enchanted ")
                                         .append(new ItemStack(Items.NETHER_STAR).getDisplayName())
                                         .withStyle(ChatFormatting.GREEN),
+                                Component.literal("Enchanted ")
+                                        .append(enchantment(context, Enchantments.KNOCKBACK, 2))
+                                        .append(", ")
+                                        .append(enchantment(context, Enchantments.LOOTING, 3))
+                                        .withStyle(ChatFormatting.GREEN),
                                 AnswerRows.nowOnOff(
                                                 Component.translatable(
                                                         "config.brainagelib.enabled"),
@@ -404,6 +423,9 @@ public final class BrainageLibGameTests {
                                     .row(
                                             AnswerRows.Cell.of(name, "A limit. Of ores")
                                                     .link("/limit"))
+                                    .heading(
+                                            Component.translatable("config.brainagelib.limit")
+                                                    .append(":"))
                                     .heading("Limits:")
                                     .entry(Component.literal("Ore"))
                                     .entry(
