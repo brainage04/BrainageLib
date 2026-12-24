@@ -42,8 +42,7 @@ public final class CommandAnswers {
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
     /** What followed a setting before {@code AnswerRows.nowOnOff}. */
-    private static final Pattern OLD_STATE =
-            Pattern.compile(" is (now )?(enabled|disabled)\\b");
+    private static final Pattern OLD_STATE = Pattern.compile(" is (now )?(enabled|disabled)\\b");
 
     private static final Pattern ENTRY =
             Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");

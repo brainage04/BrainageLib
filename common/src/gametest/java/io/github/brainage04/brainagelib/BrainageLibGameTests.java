@@ -143,8 +143,7 @@ public final class BrainageLibGameTests {
             context.assertValueEqual(
                     output.messageTexts(), page, "The help page must print its heading and lines");
             output.clear();
-            helpPage.execute(
-                    "helppagetest", source.withPermission(PermissionSet.ALL_PERMISSIONS));
+            helpPage.execute("helppagetest", source.withPermission(PermissionSet.ALL_PERMISSIONS));
             context.assertTrue(
                     output.text().contains("/helppageargument [page] - guarded and optional")
                             && output.text().contains("/brainagelib config - show the settings"),
