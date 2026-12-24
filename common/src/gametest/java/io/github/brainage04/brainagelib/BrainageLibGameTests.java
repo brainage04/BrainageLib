@@ -127,6 +127,7 @@ public final class BrainageLibGameTests {
                     .operatorCommand("/helppageargument <list> <size>", "guarded at the end")
                     .operatorCommand("/brainagelib <help|config>", "guarded in part")
                     .operatorCommand("/helppageargument [page]", "guarded and optional")
+                    .operatorCommand("/helppageargument <help|number>", "guarded in part")
                     .operatorCommand("/brainagelib help [page]", "for everyone")
                     .register(helpPage);
             final List<String> page =
@@ -290,6 +291,10 @@ public final class BrainageLibGameTests {
                 level);
     }
 
+    private static Component white(final String text) {
+        return Component.literal(text).withStyle(ChatFormatting.WHITE);
+    }
+
     /** What a mod could write by hand, which the check has to refuse, beside the shared rows. */
     public static void theAnswerCheckKnowsTheSharedColours(final GameTestHelper context) {
         final Component name = Component.literal("Ore Limit");
@@ -390,6 +395,7 @@ public final class BrainageLibGameTests {
                 "red On in a sentence",
                 Component.literal("Test Switch is On for this session.")
                         .withStyle(ChatFormatting.RED));
+        wrong.put("old word", grey.copy().append(white("disabled")));
         wrong.put(
                 "setting that is disabled",
                 Component.translatable("config.brainagelib.enabled")

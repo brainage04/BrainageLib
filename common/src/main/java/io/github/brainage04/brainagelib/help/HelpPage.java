@@ -10,6 +10,7 @@ import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -139,9 +140,12 @@ public final class HelpPage {
     private record Command(String usage, String description, @Nullable String details)
             implements ILine {
         private Command {
-            if (!usage.startsWith("/") || description.isBlank()) {
+            if (!usage.startsWith("/")
+                    || description.isBlank()
+                    || (usage + description).lines().count() > 1) {
                 throw new IllegalArgumentException(
-                        "a help line needs a command with '/' and a description: " + usage);
+                        "a help line needs a command with '/' and a description on one line: "
+                                + usage);
             }
         }
 
@@ -191,11 +195,16 @@ public final class HelpPage {
                     node.getChildren().stream()
                             .filter(child -> names.contains(child.getName()))
                             .toList();
-            return named.isEmpty() && argument
-                    ? node.getChildren().stream()
-                            .filter(ArgumentCommandNode.class::isInstance)
-                            .toList()
-                    : named;
+            if (!argument || named.size() == names.size()) {
+                return named;
+            }
+            // A name in the usage that the tree does not know stands for one of its arguments.
+            return Stream.concat(
+                            named.stream(),
+                            node.getChildren().stream()
+                                    .filter(ArgumentCommandNode.class::isInstance)
+                                    .filter(child -> !named.contains(child)))
+                    .toList();
         }
     }
 }

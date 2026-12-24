@@ -22,5 +22,7 @@ class HelpPageTest {
         assertThrows(IllegalArgumentException.class, () -> this.page.command("example", "show it"));
         assertThrows(
                 IllegalArgumentException.class, () -> this.page.operatorCommand("/example", " "));
+        assertThrows(
+                IllegalArgumentException.class, () -> this.page.command("/example", "one\ntwo"));
     }
 }

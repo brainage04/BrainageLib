@@ -41,7 +41,6 @@ public final class CommandAnswers {
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
-    /** What followed a setting before {@code AnswerRows.nowOnOff}. */
     private static final Pattern OLD_STATE = Pattern.compile(" is (now )?(enabled|disabled)\\b");
 
     private static final Pattern ENTRY =
@@ -277,6 +276,9 @@ public final class CommandAnswers {
             return false;
         }
         final String value = cell.group("value");
+        if (value.equals("enabled") || value.equals("disabled")) {
+            return false;
+        }
         final ChatFormatting valueColour =
                 switch (value) {
                     case "On" -> ChatFormatting.GREEN;
