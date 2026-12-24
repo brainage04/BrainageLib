@@ -121,6 +121,7 @@ public final class BrainageLibGameTests {
                     .operatorCommand("/brainagelib config", "show the settings")
                     .operatorCommand("/helppageargument <page>", "guarded by its argument")
                     .operatorCommand("/helppageargument <list> <size>", "guarded at the end")
+                    .operatorCommand("/brainagelib <help|config>", "guarded in part")
                     .operatorCommand("/brainagelib help [page]", "for everyone")
                     .register(helpPage);
             final List<String> page =
@@ -336,6 +337,13 @@ public final class BrainageLibGameTests {
                 Component.literal("Saved ")
                         .withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("[Undo]").withStyle(ChatFormatting.AQUA)));
+        wrong.put(
+                "green Off",
+                Component.literal("Test Switch is now Off.").withStyle(ChatFormatting.GREEN));
+        wrong.put(
+                "red On in a sentence",
+                Component.literal("Test Switch is On for this session.")
+                        .withStyle(ChatFormatting.RED));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(

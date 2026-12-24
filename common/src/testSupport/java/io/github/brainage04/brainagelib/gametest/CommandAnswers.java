@@ -103,7 +103,7 @@ public final class CommandAnswers {
         final Set<String> gameNames = new HashSet<>();
         for (Component message : answer) {
             addNames(message, key -> key.startsWith("config."), settings);
-            // Every item name is in square brackets (ItemStack.getDisplayName).
+            // chat.square_brackets is an item (ItemStack.getDisplayName).
             addNames(
                     message,
                     key -> key.startsWith("enchantment.") || key.equals("chat.square_brackets"),
@@ -201,7 +201,7 @@ public final class CommandAnswers {
     }
 
     /**
-     * One colour, that of the first character. On and Off keep theirs, an ID is grey, and items and
+     * One colour, that of the first character. After "is" or "is now", On and Off have theirs, an ID is grey, and items and
      * enchantments have the colours of the game.
      */
     private static boolean hasSentenceColours(
@@ -214,7 +214,7 @@ public final class CommandAnswers {
                 gameNames.stream().map(Pattern::quote).collect(Collectors.joining("|"));
         final Matcher other =
                 Pattern.compile(
-                                "(?<on>\\bOn\\b)|(?<off>\\bOff\\b)|(?<id> \\([^()]+\\))"
+                                "(?<on>(?<=\\bis (now )?)On\\b)|(?<off>(?<=\\bis (now )?)Off\\b)|(?<id> \\([^()]+\\))"
                                         + (names.isEmpty() ? "" : "|" + names))
                         .matcher(line.text())
                         .region(start, end);
@@ -222,9 +222,9 @@ public final class CommandAnswers {
         while (other.find()) {
             if (!line.is(from, other.start(), colour)
                     || other.group("on") != null
-                            && !line.is(other.start(), other.end(), colour, ChatFormatting.GREEN)
+                            && !line.is(other.start(), other.end(), ChatFormatting.GREEN)
                     || other.group("off") != null
-                            && !line.is(other.start(), other.end(), colour, ChatFormatting.RED)
+                            && !line.is(other.start(), other.end(), ChatFormatting.RED)
                     || other.group("id") != null
                             && !line.is(other.start(), other.end(), colour, ChatFormatting.GRAY)) {
                 return false;

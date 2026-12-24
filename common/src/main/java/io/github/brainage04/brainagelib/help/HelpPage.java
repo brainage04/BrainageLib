@@ -150,25 +150,28 @@ public final class HelpPage {
             rows.command(this.usage, this.description, this.details);
         }
 
-        /** Asks the server's command tree, up to and with the last argument that is needed. */
+        /** Whether the server's command tree lets {@code source} use all that the usage names. */
         private boolean canUse(final CommandSourceStack source) {
-            CommandNode<CommandSourceStack> node =
-                    source.getServer().getCommands().getDispatcher().getRoot();
-            for (String word : this.usage.substring(1).split(" ")) {
-                if (word.startsWith("[")) {
-                    return true;
-                }
-                final List<CommandNode<CommandSourceStack>> meant = children(node, word);
-                if (meant.isEmpty()) {
-                    throw new IllegalStateException(
-                            "The help names an unknown command: " + this.usage);
-                }
-                node = meant.stream().filter(child -> child.canUse(source)).findFirst().orElse(null);
-                if (node == null) {
-                    return false;
-                }
+            return this.canUse(
+                    source,
+                    source.getServer().getCommands().getDispatcher().getRoot(),
+                    List.of(this.usage.substring(1).split(" ")));
+        }
+
+        private boolean canUse(
+                final CommandSourceStack source,
+                final CommandNode<CommandSourceStack> node,
+                final List<String> words) {
+            if (words.isEmpty() || words.getFirst().startsWith("[")) {
+                return true;
             }
-            return true;
+            final List<CommandNode<CommandSourceStack>> meant = children(node, words.getFirst());
+            if (meant.isEmpty()) {
+                throw new IllegalStateException("The help names an unknown command: " + this.usage);
+            }
+            final List<String> rest = words.subList(1, words.size());
+            return meant.stream()
+                    .allMatch(child -> child.canUse(source) && this.canUse(source, child, rest));
         }
 
         /** The literal {@code home}, the literals of {@code <add|remove>}, or any argument for {@code <name>}. */
