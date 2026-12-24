@@ -1,8 +1,13 @@
 package io.github.brainage04.brainagelib.feedback;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -12,10 +17,18 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * A mod's chat messages. An answer to a command source also clicks once for the player who ran the
+ * command, however many lines it has. A message to a player never clicks.
+ */
 public final class ModFeedback {
     public static final String PLAYERS_ONLY_MESSAGE = "This command can only be used by players!";
 
     private static final float CLICK_VOLUME = 0.7F;
+
+    /** The command sources that were answered with a click. Each command has a source of its own. */
+    private static final Set<CommandSourceStack> CLICKED =
+            Collections.newSetFromMap(new WeakHashMap<>());
 
     private final String prefix;
 
@@ -62,6 +75,7 @@ public final class ModFeedback {
     }
 
     public int neutral(final CommandSourceStack source, final Component message) {
+        this.clickOnce(source, CommandSource::acceptsSuccess);
         source.sendSuccess(() -> this.decorate(ChatFormatting.YELLOW, message), false);
         return 1;
     }
@@ -69,6 +83,24 @@ public final class ModFeedback {
     public int neutral(
             final CommandSourceStack source, final String message, final Object... arguments) {
         return this.neutral(source, literal(message, arguments));
+    }
+
+    /** Answers with {@code rows}, of which only the first line names the mod. */
+    public int rows(final CommandSourceStack source, final AnswerRows rows) {
+        this.clickOnce(source, CommandSource::acceptsSuccess);
+        String linePrefix = this.prefix;
+        for (Component line : rows.lines(source.getPlayer() != null)) {
+            final Component message = prefixed(linePrefix, line);
+            source.sendSuccess(() -> message, false);
+            linePrefix = "";
+        }
+        return 1;
+    }
+
+    private static Component prefixed(final String prefix, final Component line) {
+        return Component.empty()
+                .append(Component.literal(prefix).withStyle(ChatFormatting.GRAY))
+                .append(line);
     }
 
     /** Answers with several lines, of which only the first names the mod. */
@@ -86,6 +118,7 @@ public final class ModFeedback {
             final CommandSourceStack source,
             final Component message,
             final boolean broadcastToOperators) {
+        this.clickOnce(source, CommandSource::acceptsSuccess);
         source.sendSuccess(
                 () -> this.decorate(ChatFormatting.GREEN, message), broadcastToOperators);
         return 1;
@@ -100,6 +133,7 @@ public final class ModFeedback {
     }
 
     public int failure(final CommandSourceStack source, final Component message) {
+        this.clickOnce(source, CommandSource::acceptsFailure);
         source.sendFailure(Component.empty().append(this.decorate(ChatFormatting.RED, message)));
         return 0;
     }
@@ -129,8 +163,37 @@ public final class ModFeedback {
             this.failure(source, PLAYERS_ONLY_MESSAGE);
             return null;
         }
-        this.click(player);
+        this.clickOnce(source, CommandSource::acceptsFailure);
         return player;
+    }
+
+    private void clickOnce(
+            final CommandSourceStack source, final Predicate<CommandSource> accepts) {
+        if (source.isSilent()) {
+            return;
+        }
+        final ServerPlayer runner = runner(source);
+        if (runner != null && accepts.test(runner.commandSource()) && CLICKED.add(source)) {
+            this.click(runner);
+        }
+    }
+
+    /** The player whose chat gets the answer, whom "execute as" does not change. */
+    private static @Nullable ServerPlayer runner(final CommandSourceStack source) {
+        final ServerPlayer player = source.getPlayer();
+        if (player != null && isSentBy(source, player)) {
+            return player;
+        }
+        for (ServerPlayer online : source.getServer().getPlayerList().getPlayers()) {
+            if (isSentBy(source, online)) {
+                return online;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSentBy(final CommandSourceStack source, final ServerPlayer player) {
+        return source.withSource(player.commandSource()) == source;
     }
 
     MutableComponent decorate(final ChatFormatting bodyFormatting, final Component message) {

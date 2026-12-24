@@ -5,6 +5,9 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.ParsedCommandNode;
+import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.storage.ConfigFile;
 import java.io.IOException;
@@ -18,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -33,6 +37,7 @@ import net.minecraft.server.level.ServerPlayer;
  * each setting's name, {@code config.<mod id>.<key>} in the mod's en_us.json.
  */
 public final class ConfigCommand {
+    private static final String ROOT = "config";
     private static final String STATUS = "status";
 
     private final ModFeedback feedback;
@@ -65,12 +70,12 @@ public final class ConfigCommand {
         }
         this.reloads.put(file.fileName(), file::reloadOrCreate);
         this.root =
-                literal("config")
+                literal(ROOT)
                         .requires(ConfigCommand::mayChangeSettings)
-                        .executes(context -> this.showAll(context.getSource()))
+                        .executes(this::showAll)
                         .then(
                                 literal(STATUS)
-                                        .executes(context -> this.showAll(context.getSource())))
+                                        .executes(this::showAll))
                         .then(
                                 literal("reload")
                                         .executes(context -> this.reload(context.getSource())));
@@ -119,7 +124,10 @@ public final class ConfigCommand {
             final String key, final BooleanSupplier value, final Consumer<Boolean> setter) {
         final Setting setting =
                 new Setting(
-                        key, this.name(key), () -> value.getAsBoolean() ? "enabled" : "disabled");
+                        key,
+                        this.name(key),
+                        () -> value.getAsBoolean() ? "enabled" : "disabled",
+                        name -> AnswerRows.Cell.onOff(name, value.getAsBoolean()));
         this.add(
                 setting,
                 this.show(setting)
@@ -160,7 +168,11 @@ public final class ConfigCommand {
             final IntSupplier value,
             final IntConsumer setter) {
         final Setting setting =
-                new Setting(key, this.name(key), () -> Integer.toString(value.getAsInt()));
+                new Setting(
+                        key,
+                        this.name(key),
+                        () -> Integer.toString(value.getAsInt()),
+                        name -> AnswerRows.Cell.of(name, value.getAsInt()));
         this.add(
                 setting,
                 this.show(setting)
@@ -212,23 +224,33 @@ public final class ConfigCommand {
 
     private LiteralArgumentBuilder<CommandSourceStack> show(final Setting setting) {
         return literal(setting.key())
-                .executes(context -> this.showOne(context.getSource(), setting))
+                .executes(context -> this.showOne(context, setting))
                 .then(
                         literal(STATUS)
-                                .executes(context -> this.showOne(context.getSource(), setting)));
+                                .executes(context -> this.showOne(context, setting)));
     }
 
-    private int showAll(final CommandSourceStack source) {
-        return this.feedback.neutralLines(
-                source,
-                this.settings.stream()
-                        .map(setting -> setting.sentence(": " + setting.value().get()))
-                        .toList());
+    private int showAll(final CommandContext<CommandSourceStack> context) {
+        final AnswerRows rows = AnswerRows.create();
+        this.settings.forEach(setting -> rows.row(setting.shown(path(context))));
+        return this.feedback.rows(context.getSource(), rows);
     }
 
-    private int showOne(final CommandSourceStack source, final Setting setting) {
-        return this.feedback.neutral(
-                source, setting.sentence(" is " + setting.value().get() + "."));
+    private int showOne(final CommandContext<CommandSourceStack> context, final Setting setting) {
+        return this.feedback.rows(
+                context.getSource(), AnswerRows.create().row(setting.shown(path(context))));
+    }
+
+    /** The command up to and with {@code config}, whatever name the mod gave its root. */
+    private static String path(final CommandContext<CommandSourceStack> context) {
+        final StringBuilder path = new StringBuilder("/");
+        for (ParsedCommandNode<CommandSourceStack> node : context.getNodes()) {
+            path.append(node.getNode().getName()).append(' ');
+            if (node.getNode().getName().equals(ROOT)) {
+                break;
+            }
+        }
+        return path.toString();
     }
 
     private int change(
@@ -277,7 +299,15 @@ public final class ConfigCommand {
         return result;
     }
 
-    private record Setting(String key, Component name, Supplier<String> value) {
+    private record Setting(
+            String key,
+            Component name,
+            Supplier<String> value,
+            Function<Component, AnswerRows.Cell> cell) {
+        private AnswerRows.Cell shown(final String path) {
+            return this.cell.apply(this.name).command(path + this.key + " ");
+        }
+
         private Component sentence(final String rest) {
             return Component.empty().append(this.name).append(rest);
         }

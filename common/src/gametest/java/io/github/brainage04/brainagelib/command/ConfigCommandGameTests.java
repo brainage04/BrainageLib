@@ -34,14 +34,14 @@ public final class ConfigCommandGameTests {
             final GameTestHelper helper) {
         try (Fixture fixture = new Fixture(helper, "ConfigOperator", null)) {
             for (String query : List.of("config", "config status")) {
-                fixture.expect(1, query, "Test Switch: disabled", "Test Limit: 10");
+                fixture.expect(1, query, "Test Switch: Off", "Test Limit: 10");
             }
             fixture.expect(1, "config enabled enable", "Test Switch is now enabled.");
             fixture.expect(1, "config limit 3", "Test Limit is now 3.");
             final Settings saved = config(fixture.path).value();
             helper.assertTrue(saved.enabled && saved.limit == 3, "The changes must be saved");
-            fixture.expect(1, "config enabled", "Test Switch is enabled.");
-            fixture.expect(1, "config limit status", "Test Limit is 3.");
+            fixture.expect(1, "config enabled", "Test Switch: On");
+            fixture.expect(1, "config limit status", "Test Limit: 3");
             fixture.expect(1, "config enabled toggle", "Test Switch is now disabled.");
             fixture.expect(1, "config enabled toggle", "Test Switch is now enabled.");
             fixture.expect(1, "config enabled disable", "Test Switch is now disabled.");
@@ -97,7 +97,7 @@ public final class ConfigCommandGameTests {
     public static void aBrokenConfigUsesTheDefaultsAndIsKept(final GameTestHelper helper) {
         final String broken = "{\"enabled\":\"yes\",\"limit\":3}";
         try (Fixture fixture = new Fixture(helper, "ConfigBroken", broken)) {
-            fixture.expect(1, "config", "Test Switch: disabled", "Test Limit: 10");
+            fixture.expect(1, "config", "Test Switch: Off", "Test Limit: 10");
             fixture.expect(
                     0,
                     "config enabled enable",
@@ -113,14 +113,14 @@ public final class ConfigCommandGameTests {
 
             Files.writeString(fixture.path, "{\"limit\":4}");
             fixture.expect(1, "config reload", "Reloaded example.json.", "Reloaded other.json.");
-            fixture.expect(1, "config", "Test Switch: disabled", "Test Limit: 4");
+            fixture.expect(1, "config", "Test Switch: Off", "Test Limit: 4");
             Files.delete(fixture.path);
             fixture.expect(
                     1,
                     "config reload",
                     "example.json was missing and has been recreated.",
                     "Reloaded other.json.");
-            fixture.expect(1, "config", "Test Switch: disabled", "Test Limit: 10");
+            fixture.expect(1, "config", "Test Switch: Off", "Test Limit: 10");
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }

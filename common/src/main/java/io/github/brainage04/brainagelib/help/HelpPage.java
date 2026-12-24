@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.help;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
+import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,9 @@ import net.minecraft.commands.CommandSourceStack;
 
 public final class HelpPage {
     private static final String DEFAULT_HEADING = "Player commands:";
+
+    /** Between a command and what it does. */
+    private static final String DESCRIPTION = " - ";
 
     private final ModFeedback feedback;
     private final String command;
@@ -53,12 +57,25 @@ public final class HelpPage {
     }
 
     public int show(final CommandSourceStack source) {
-        this.feedback.neutral(source, this.heading);
-        final ModFeedback rest = this.feedback.withoutPrefix();
+        return this.feedback.rows(source, this.rows());
+    }
+
+    /** The page's rows, for a mod that adds lines which can change. */
+    public AnswerRows rows() {
+        final AnswerRows rows = AnswerRows.create().heading(this.heading);
         for (Line line : this.lines) {
-            rest.neutral(source, line.message(), line.arguments());
+            final String text =
+                    line.arguments().length == 0
+                            ? line.message()
+                            : line.message().formatted(line.arguments());
+            final int end = text.indexOf(DESCRIPTION);
+            if (text.startsWith("/") && end > 0) {
+                rows.command(text.substring(0, end), text.substring(end + DESCRIPTION.length()));
+            } else {
+                rows.heading(text);
+            }
         }
-        return 1;
+        return rows;
     }
 
     private static String requireCommand(final String command) {

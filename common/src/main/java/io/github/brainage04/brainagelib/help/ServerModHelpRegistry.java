@@ -1,5 +1,7 @@
 package io.github.brainage04.brainagelib.help;
 
+import io.github.brainage04.brainagelib.feedback.AnswerRows;
+import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -12,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public final class ServerModHelpRegistry {
+    private static final ModFeedback FEEDBACK = ModFeedback.create("BrainageLib");
     private static final Map<String, ServerModHelpEntry> ENTRIES = new LinkedHashMap<>();
 
     private ServerModHelpRegistry() {}
@@ -40,68 +43,33 @@ public final class ServerModHelpRegistry {
     public static int showHelp(final CommandSourceStack source) {
         final List<ServerModHelpEntry> entries = entries();
         if (entries.isEmpty()) {
-            source.sendSuccess(
-                    () ->
-                            prefixed(
-                                    Component.literal("No mods have registered help."),
-                                    ChatFormatting.YELLOW),
-                    false);
+            FEEDBACK.neutral(source, "No mods have registered help.");
             return 1;
         }
-        source.sendSuccess(
-                () -> prefixed(Component.literal("Installed mods:"), ChatFormatting.YELLOW), false);
+        final AnswerRows rows = AnswerRows.create().heading("Installed mods:");
         for (ServerModHelpEntry entry : entries) {
-            source.sendSuccess(
-                    () ->
-                            Component.literal(" - ")
-                                    .withStyle(ChatFormatting.GRAY)
-                                    .append(
-                                            Component.literal(entry.displayName())
-                                                    .withStyle(ChatFormatting.AQUA))
-                                    .append(
-                                            Component.literal(": " + entry.description() + " ")
-                                                    .withStyle(ChatFormatting.WHITE))
-                                    .append(
-                                            Component.literal(entry.helpCommand())
-                                                    .withStyle(ChatFormatting.YELLOW)),
-                    false);
+            rows.row(
+                    AnswerRows.Cell.of(
+                                    Component.literal(entry.displayName()), entry.description())
+                            .link(entry.helpCommand()));
         }
-        return 1;
+        return FEEDBACK.rows(source, rows);
     }
 
     public static int showAdminConfig(final CommandSourceStack source) {
         final List<ServerModHelpEntry> configurable =
                 entries().stream().filter(entry -> entry.adminConfigCommand() != null).toList();
         if (configurable.isEmpty()) {
-            source.sendSuccess(
-                    () ->
-                            prefixed(
-                                    Component.literal(
-                                            "No installed mods expose an admin config command."),
-                                    ChatFormatting.YELLOW),
-                    false);
+            FEEDBACK.neutral(source, "No installed mods expose an admin config command.");
             return 1;
         }
-        source.sendSuccess(
-                () ->
-                        prefixed(
-                                Component.literal("Operator configuration commands:"),
-                                ChatFormatting.YELLOW),
-                false);
+        final AnswerRows rows = AnswerRows.create().heading("Operator configuration commands:");
         for (ServerModHelpEntry entry : configurable) {
-            source.sendSuccess(
-                    () ->
-                            Component.literal(" - ")
-                                    .withStyle(ChatFormatting.GRAY)
-                                    .append(
-                                            Component.literal(entry.displayName() + ": ")
-                                                    .withStyle(ChatFormatting.AQUA))
-                                    .append(
-                                            Component.literal(entry.adminConfigCommand())
-                                                    .withStyle(ChatFormatting.YELLOW)),
-                    false);
+            rows.row(
+                    AnswerRows.Cell.link(
+                            Component.literal(entry.displayName()), entry.adminConfigCommand()));
         }
-        return 1;
+        return FEEDBACK.rows(source, rows);
     }
 
     public static Component firstJoinMessage(final boolean operator) {
@@ -131,12 +99,5 @@ public final class ServerModHelpRegistry {
                             .withStyle(ChatFormatting.GOLD));
         }
         return message;
-    }
-
-    private static MutableComponent prefixed(
-            final Component body, final ChatFormatting formatting) {
-        return Component.literal("[BrainageLib] ")
-                .withStyle(ChatFormatting.GRAY)
-                .append(body.copy().withStyle(formatting));
     }
 }

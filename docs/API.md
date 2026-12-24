@@ -104,10 +104,11 @@ private static final ModFeedback FEEDBACK = ModFeedback.create("Example Mod");
 FEEDBACK.neutral(player, "Current mode: %s", mode);
 FEEDBACK.success(source, "Configuration saved.", false);
 FEEDBACK.failure(source, "Configuration could not be saved.");
-FEEDBACK.click(player);
 ```
 
-Messages receive a grey `[Example Mod]` prefix and a consistent yellow, green, or red body. The API accepts either components or formatted strings and can send the standard UI click sound directly to a player.
+Messages receive a grey `[Example Mod]` prefix and a consistent yellow, green, or red body. The API accepts either components or formatted strings.
+
+An answer to a command source also plays the UI click once for the player who ran the command, however many lines the answer has. A message to a player does not click, so use it for what one player's command tells another. `click(player)` plays the sound for something other than a command.
 
 Command-source failures keep the same grey prefix as player errors.
 
@@ -119,7 +120,20 @@ ServerPlayer player = FEEDBACK.requirePlayer(source);
 if (player == null) return 0;
 ```
 
-An answer with several lines names the mod only on the first one: pass them to `neutralLines(source, lines)`, or send the later ones through `withoutPrefix()` when they differ in kind. `HelpPage` does this itself.
+An answer of several lines, or one with a name and its value, goes through `AnswerRows`, which gives every mod the same colours: names grey, values white, On green, Off red and clickable text aqua. Only the first line names the mod.
+
+```java
+FEEDBACK.rows(source, AnswerRows.create()
+        .row(Cell.onOff(Component.literal("Vein Mining"), true).command("/example config enabled "))
+        .row(Cell.of(oreLimit, 128).hint("Blocks per vein"), Cell.of(treeLimit, 256))
+        .links(List.of(Link.run("Turn off", "/example disable"), Link.suggest("Change mode", "/example mode "))));
+```
+
+- `Cell.command(command)` puts the command in the chat box when a player clicks the value, and `Cell.hint(text)` explains the value when a player points at it. `Cell.note(text)` adds white text in brackets.
+- `links` is a line of clickable words that only a player gets. The console gets the other lines.
+- `heading`, `entry` and `command` write a title, a list entry and a line of a help page.
+
+A mod colours none of this itself. Lines that differ in kind, such as a success and an error, go through `withoutPrefix()` from the second one on.
 
 ## Combined server help
 
@@ -425,4 +439,5 @@ Add both lines to the Fabric and the NeoForge project. `productionRuntimeMods` o
 - `GameTestPlayer.join(helper, name)` joins a real player through `PlayerList.placeNewPlayer` with a server packet listener on an in-memory connection. `command("...")` runs a command through the chat-command packet, `messages()`/`messageTexts()`/`received(text)` return the system chat messages the client was sent, and `gameMode`, `markLoaded` and `moveTo` set the player up. Use it with try-with-resources: `close()` removes the player, disconnects the listener and releases the channel.
 - `GameTestPlayer.join(level, profile)` joins the same kind of player in a given `ServerLevel`, for tests without a `GameTestHelper`, such as a client GameTest that needs a second player.
 - `GameTestPlayer.mock(helper)` and `mock(helper, gameMode)` join a mocked player in creative mode with the name `test-mock-player`, the supported replacement for `GameTestHelper.makeMockServerPlayerInLevel()`. Close it like any other fixture.
+- `CommandAnswers.check(player, roots, commands)` runs each command once and fails unless each clicks once, shows names and values through `AnswerRows`, and the list holds every command below the root commands. `GameTestPlayer.clicks()` counts the clicks since `clearMessages()`.
 - `CapturedCommandOutput` is a command source that keeps every message. `source(server)` gives a server command source that reports to it.

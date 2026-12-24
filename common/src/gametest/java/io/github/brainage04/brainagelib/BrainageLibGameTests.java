@@ -5,6 +5,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.FirstJoinHelpState;
 import io.github.brainage04.brainagelib.help.HelpPage;
@@ -16,8 +17,11 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -145,8 +149,55 @@ public final class BrainageLibGameTests {
                     player.messageTexts().size(),
                     0,
                     "The click sound is a packet, not a chat message");
+            context.assertValueEqual(player.clicks(), 1, "A player-only command clicks");
+            assertOneClickPerCommand(context, feedback, player);
+            CommandAnswers.check(
+                    player,
+                    Set.of("brainagelib"),
+                    List.of("brainagelib", "brainagelib help", "brainagelib config"));
         }
         context.succeed();
+    }
+
+    private static void assertOneClickPerCommand(
+            final GameTestHelper context,
+            final ModFeedback feedback,
+            final GameTestPlayer player) {
+        final Map<String, Consumer<CommandSourceStack>> answers =
+                Map.of(
+                        "neutral", source -> feedback.neutral(source, "Mode: safe"),
+                        "success", source -> feedback.success(source, "Saved", false),
+                        "failure", source -> feedback.failure(source, "Cannot save"),
+                        "two lines",
+                                source -> {
+                                    feedback.failure(source, "Cannot save");
+                                    feedback.neutral(source, "Mode: safe");
+                                },
+                        "player-only",
+                                source ->
+                                        feedback.success(
+                                                feedback.requirePlayer(source), "Saved"));
+        answers.forEach(
+                (name, answer) -> {
+                    player.clearMessages();
+                    answer.accept(player.player().createCommandSourceStack());
+                    context.assertValueEqual(player.clicks(), 1, "Clicks of " + name);
+                });
+        final CommandSourceStack source = player.player().createCommandSourceStack();
+        try (var other = GameTestPlayer.join(context, "FeedbackOther")) {
+            player.clearMessages();
+            other.clearMessages();
+            feedback.neutral(source.withEntity(other.player()), "Mode: safe");
+            context.assertValueEqual(player.clicks(), 1, "The player who typed execute as clicks");
+            player.clearMessages();
+            feedback.neutral(other.player(), "Mode: safe");
+            feedback.success(source, "Saved", true);
+            feedback.neutral(context.getLevel().getServer().createCommandSourceStack(), "Safe");
+            feedback.neutral(
+                    player.player().createCommandSourceStack().withSuppressedOutput(), "Safe");
+            context.assertValueEqual(other.clicks(), 0, "Nobody else hears an answer");
+            context.assertValueEqual(player.clicks(), 1, "Only the player's own command clicks");
+        }
     }
 
     public static void gameTestPlayerJoinsRunsCommandsAndCleansUp(final GameTestHelper context) {

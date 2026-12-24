@@ -11,6 +11,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
@@ -18,6 +19,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.GameType;
 
 public final class GameTestPlayer implements AutoCloseable {
@@ -28,6 +30,7 @@ public final class GameTestPlayer implements AutoCloseable {
     private final Connection connection;
     private final EmbeddedChannel channel;
     private final List<Component> messages = new ArrayList<>();
+    private int clicks;
     private boolean closed;
 
     private GameTestPlayer(
@@ -119,9 +122,16 @@ public final class GameTestPlayer implements AutoCloseable {
         return this.messageTexts().contains(text);
     }
 
+    /** How many UI click sounds the player got since the last {@link #clearMessages}. */
+    public int clicks() {
+        this.drainOutbound();
+        return this.clicks;
+    }
+
     public void clearMessages() {
         this.drainOutbound();
         this.messages.clear();
+        this.clicks = 0;
     }
 
     @Override
@@ -148,6 +158,9 @@ public final class GameTestPlayer implements AutoCloseable {
             if (outbound instanceof ClientboundSystemChatPacket(Component content, boolean overlay)
                     && !overlay) {
                 this.messages.add(content);
+            } else if (outbound instanceof ClientboundSoundPacket sound
+                    && sound.getSound().value() == SoundEvents.UI_BUTTON_CLICK.value()) {
+                this.clicks++;
             }
             ReferenceCountUtil.release(outbound);
         }
