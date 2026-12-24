@@ -35,12 +35,12 @@ public final class AnswerRows {
             }
             line.append(cells[index].text());
         }
-        return this.add(line, false);
+        return this.add(line);
     }
 
     /** A line above others, such as the title of a list. */
     public AnswerRows heading(final Component text) {
-        return this.add(text.copy().withStyle(ChatFormatting.GRAY), false);
+        return this.add(text.copy().withStyle(ChatFormatting.GRAY));
     }
 
     public AnswerRows heading(final String text) {
@@ -49,56 +49,65 @@ public final class AnswerRows {
 
     /** A sentence, such as what follows from the lines above it. */
     public AnswerRows text(final Component text) {
-        return this.add(Component.empty().append(text).withStyle(ChatFormatting.WHITE), false);
+        return this.add(Component.empty().append(text).withStyle(ChatFormatting.WHITE));
     }
 
     public AnswerRows text(final String text) {
         return this.text(Component.literal(text));
     }
 
-    /** One entry of a list. */
-    public AnswerRows entry(final Component text) {
+    /** One entry of a list, with what a player can do with it. */
+    public AnswerRows entry(final Component text, final Link... links) {
         return this.add(
                 Component.literal("- ")
                         .withStyle(ChatFormatting.GRAY)
                         .append(Component.empty().append(text).withStyle(ChatFormatting.WHITE)),
-                false);
+                List.of(links));
     }
 
     /** What a command does. A click puts the part of it before any argument in the chat box. */
     public AnswerRows command(final String usage, final String description) {
+        return this.command(usage, description, null);
+    }
+
+    /** The same, with {@code details} when a player points at the command. */
+    public AnswerRows command(
+            final String usage, final String description, final @Nullable String details) {
+        final String typed = typed(usage);
+        final MutableComponent command = suggest(usage, typed);
+        if (details != null) {
+            final Component hover =
+                    Component.literal(details + "\n")
+                            .append(
+                                    Component.literal(typed.strip())
+                                            .withStyle(ChatFormatting.AQUA));
+            command.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(hover)));
+        }
         return this.add(
                 Component.empty()
-                        .append(suggest(usage, typed(usage)))
+                        .append(command)
                         .append(
                                 Component.literal(" - " + description)
-                                        .withStyle(ChatFormatting.WHITE)),
-                false);
+                                        .withStyle(ChatFormatting.WHITE)));
     }
 
     /** One line of clickable words. Only a player gets it. */
     public AnswerRows links(final List<Link> links) {
-        if (links.isEmpty()) {
-            return this;
-        }
-        final MutableComponent line = Component.empty();
-        for (int index = 0; index < links.size(); index++) {
-            if (index > 0) {
-                line.append(" ");
-            }
-            line.append(links.get(index).text());
-        }
-        return this.add(line, true);
+        return links.isEmpty() ? this : this.add(null, links);
     }
 
     List<Component> lines(final boolean forPlayer) {
         return this.lines.stream()
-                .filter(line -> forPlayer || !line.links())
-                .map(Line::text)
+                .filter(line -> forPlayer || line.text() != null)
+                .map(line -> forPlayer ? line.withLinks() : line.text())
                 .toList();
     }
 
-    private AnswerRows add(final Component text, final boolean links) {
+    private AnswerRows add(final Component text) {
+        return this.add(text, List.of());
+    }
+
+    private AnswerRows add(final @Nullable Component text, final List<Link> links) {
         this.lines.add(new Line(text, links));
         return this;
     }
@@ -124,7 +133,21 @@ public final class AnswerRows {
                                                         Component.literal(command.strip()))));
     }
 
-    private record Line(Component text, boolean links) {}
+    private record Line(@Nullable Component text, List<Link> links) {
+        private Component withLinks() {
+            final MutableComponent line = Component.empty();
+            if (this.text != null) {
+                line.append(this.text);
+            }
+            for (int index = 0; index < this.links.size(); index++) {
+                if (index > 0 || this.text != null) {
+                    line.append(" ");
+                }
+                line.append(this.links.get(index).text());
+            }
+            return line;
+        }
+    }
 
     /** A clickable word in brackets. */
     public record Link(Component text) {

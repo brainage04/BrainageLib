@@ -3,21 +3,29 @@ package io.github.brainage04.brainagelib.help;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.commands.CommandSourceStack;
+import org.jetbrains.annotations.Nullable;
 
+/**
+ * A mod's own help. Each command takes one line of chat, and the rest of its explanation shows when
+ * a player points at it.
+ */
 public final class HelpPage {
     private static final String DEFAULT_HEADING = "Player commands:";
+    private static final String OPERATOR_HEADING = "Operator commands:";
 
     private static final String DESCRIPTION = " - ";
 
     private final ModFeedback feedback;
     private final String command;
     private final List<Line> lines = new ArrayList<>();
+    private final List<Command> operatorCommands = new ArrayList<>();
     private String heading = DEFAULT_HEADING;
 
     private HelpPage(final ModFeedback feedback, final String command) {
@@ -43,7 +51,31 @@ public final class HelpPage {
         if (text.isBlank()) {
             throw new IllegalArgumentException("message must not be blank");
         }
-        this.lines.add(new Line(text, arguments.clone()));
+        this.lines.add(new Text(text, arguments.clone()));
+        return this;
+    }
+
+    /** A command for every player, such as {@code /home <name>}. */
+    public HelpPage command(final String usage, final String description) {
+        return this.command(usage, description, null);
+    }
+
+    /** The same, with {@code details} when a player points at the command. */
+    public HelpPage command(
+            final String usage, final String description, final @Nullable String details) {
+        this.lines.add(new Command(usage, description, details));
+        return this;
+    }
+
+    /** A command that the page shows only to those who may use it, below the others. */
+    public HelpPage operatorCommand(final String usage, final String description) {
+        return this.operatorCommand(usage, description, null);
+    }
+
+    /** The same, with {@code details} when a player points at the command. */
+    public HelpPage operatorCommand(
+            final String usage, final String description, final @Nullable String details) {
+        this.operatorCommands.add(new Command(usage, description, details));
         return this;
     }
 
@@ -56,23 +88,18 @@ public final class HelpPage {
     }
 
     public int show(final CommandSourceStack source) {
-        return this.feedback.rows(source, this.rows());
+        return this.feedback.rows(source, this.rows(source));
     }
 
-    /** The page's rows, for a mod that adds lines which can change. */
-    public AnswerRows rows() {
+    /** The rows that {@code source} gets, for a mod that adds lines which can change. */
+    public AnswerRows rows(final CommandSourceStack source) {
         final AnswerRows rows = AnswerRows.create().heading(this.heading);
-        for (Line line : this.lines) {
-            final String text =
-                    line.arguments().length == 0
-                            ? line.message()
-                            : line.message().formatted(line.arguments());
-            final int end = text.indexOf(DESCRIPTION);
-            if (text.startsWith("/") && end > 0) {
-                rows.command(text.substring(0, end), text.substring(end + DESCRIPTION.length()));
-            } else {
-                rows.heading(text);
-            }
+        this.lines.forEach(line -> line.addTo(rows));
+        final List<Command> allowed =
+                this.operatorCommands.stream().filter(command -> command.canUse(source)).toList();
+        if (!allowed.isEmpty()) {
+            rows.heading(OPERATOR_HEADING);
+            allowed.forEach(command -> command.addTo(rows));
         }
         return rows;
     }
@@ -88,5 +115,57 @@ public final class HelpPage {
         return text;
     }
 
-    private record Line(String message, Object[] arguments) {}
+    private sealed interface Line permits Text, Command {
+        void addTo(AnswerRows rows);
+    }
+
+    private record Text(String message, Object[] arguments) implements Line {
+        @Override
+        public void addTo(final AnswerRows rows) {
+            final String text =
+                    this.arguments.length == 0
+                            ? this.message
+                            : this.message.formatted(this.arguments);
+            final int end = text.indexOf(DESCRIPTION);
+            if (text.startsWith("/") && end > 0) {
+                rows.command(text.substring(0, end), text.substring(end + DESCRIPTION.length()));
+            } else {
+                rows.heading(text);
+            }
+        }
+    }
+
+    private record Command(String usage, String description, @Nullable String details)
+            implements Line {
+        private Command {
+            if (!usage.startsWith("/") || description.isBlank()) {
+                throw new IllegalArgumentException(
+                        "a help line needs a command with '/' and a description: " + usage);
+            }
+        }
+
+        @Override
+        public void addTo(final AnswerRows rows) {
+            rows.command(this.usage, this.description, this.details);
+        }
+
+        /** Asks the server's command tree, up to the first argument of the usage. */
+        private boolean canUse(final CommandSourceStack source) {
+            CommandNode<CommandSourceStack> node =
+                    source.getServer().getCommands().getDispatcher().getRoot();
+            for (String word : this.usage.substring(1).split(" ")) {
+                if (word.startsWith("<") || word.startsWith("[")) {
+                    break;
+                }
+                node = node.getChild(word);
+                if (node == null) {
+                    throw new IllegalStateException("The help names an unknown command: " + this.usage);
+                }
+                if (!node.canUse(source)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
 }

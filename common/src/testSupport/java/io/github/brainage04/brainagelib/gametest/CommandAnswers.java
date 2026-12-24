@@ -38,7 +38,7 @@ public final class CommandAnswers {
     private static final Pattern STATE =
             Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
 
-    private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?");
+    private static final Pattern ENTRY = Pattern.compile("-(?<text> .*?)(?<id> \\([^()]*\\))?(?<links>( \\[[^]]+])*)");
 
     private static final Pattern PREFIX = Pattern.compile("^\\[[^]]+] ");
     private static final Pattern LINKS = Pattern.compile("\\[[^]]+]( \\[[^]]+])*");
@@ -158,9 +158,11 @@ public final class CommandAnswers {
         final Matcher entry = ENTRY.matcher(body);
         if (entry.matches()) {
             final int id = start + entry.end("text");
+            final int links = start + entry.start("links");
             return line.is(start, start + 1, ChatFormatting.GRAY)
                     && line.is(start + 1, id, ChatFormatting.WHITE)
-                    && line.is(id, end, ChatFormatting.WHITE, ChatFormatting.GRAY);
+                    && line.is(id, links, ChatFormatting.WHITE, ChatFormatting.GRAY)
+                    && line.is(links, end, ChatFormatting.AQUA);
         }
         if (LINKS.matcher(body).matches()) {
             return line.is(start, end, ChatFormatting.AQUA);

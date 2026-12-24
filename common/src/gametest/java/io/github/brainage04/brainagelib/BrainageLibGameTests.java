@@ -92,13 +92,19 @@ public final class BrainageLibGameTests {
             final var helpPage = new CommandDispatcher<CommandSourceStack>();
             HelpPage.create(ModFeedback.create("Help Tools"), "helppagetest")
                     .line("/helppagetest - show this page")
+                    .command("/helppagetest <page>", "show a page", "Pages count from 1.")
                     .line("You can have up to %d lines.", 2)
+                    .operatorCommand("/brainagelib config", "show the settings")
+                    .operatorCommand("/brainagelib help [page]", "for everyone")
                     .register(helpPage);
             final List<String> page =
                     List.of(
                             "[Help Tools] Player commands:",
                             "/helppagetest - show this page",
-                            "You can have up to 2 lines.");
+                            "/helppagetest <page> - show a page",
+                            "You can have up to 2 lines.",
+                            "Operator commands:",
+                            "/brainagelib help [page] - for everyone");
             output.clear();
             context.assertValueEqual(
                     helpPage.execute("helppagetest", source), 1, "Help page root result");
@@ -219,8 +225,10 @@ public final class BrainageLibGameTests {
         final AnswerRows rows =
                 AnswerRows.create()
                         .row(AnswerRows.Cell.onOff(Component.literal("Vein Mining"), true))
+                        .entry(Component.literal("Ore"), AnswerRows.Link.run("Remove", "/remove"))
                         .links(List.of(AnswerRows.Link.run("Turn off", "/off")));
-        final List<String> all = List.of("[Test Tools] Vein Mining: On", "[Turn off]");
+        final List<String> all =
+                List.of("[Test Tools] Vein Mining: On", "- Ore [Remove]", "[Turn off]");
         final CommandSourceStack own = player.player().createCommandSourceStack();
         player.clearMessages();
         feedback.rows(own.withEntity(context.spawn(EntityTypes.PIG, 1, 2, 1)), rows);
@@ -229,7 +237,9 @@ public final class BrainageLibGameTests {
         feedback.rows(
                 console.source(context.getLevel().getServer()).withEntity(player.player()), rows);
         context.assertValueEqual(
-                console.messageTexts(), all.subList(0, 1), "The console gets no links");
+                console.messageTexts(),
+                List.of("[Test Tools] Vein Mining: On", "- Ore"),
+                "The console gets no links");
     }
 
     /** What a mod could write by hand, which the check has to refuse, beside the shared rows. */
@@ -268,6 +278,13 @@ public final class BrainageLibGameTests {
                                         .append(Component.literal("Tree Limit: 256").withStyle(ChatFormatting.YELLOW))));
         wrong.put(
                 "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE));
+        wrong.put(
+                "white link",
+                                Component.literal("- ")
+                                        .withStyle(ChatFormatting.GRAY)
+                                        .append(
+                                                Component.literal("Alex [Accept]")
+                                                        .withStyle(ChatFormatting.WHITE)));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
@@ -295,6 +312,10 @@ public final class BrainageLibGameTests {
                                     .row(AnswerRows.Cell.of(name, "A limit. Of ores").link("/limit"))
                                     .heading("Limits:")
                                     .entry(Component.literal("Ore"))
+                                    .entry(
+                                            Component.literal("Alex"),
+                                            AnswerRows.Link.run("Accept", "/accept Alex"))
+                                    .command("/limit <count>", "set it", "Counts blocks.")
                                     .entry(
                                             Component.literal("Home: Base")
                                                     .append(

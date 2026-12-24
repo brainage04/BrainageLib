@@ -155,11 +155,13 @@ Use `ServerModHelpEntry.playerOnly(...)` when the mod has no operator configurat
 
 ```java
 HelpPage.create(FEEDBACK, "example")
-        .line("/example - show this page")
-        .line("/example <mode> - switch to a mode")
-        .line("You can have up to %d modes.", MODES.size())
+        .command("/example", "show this page")
+        .command("/example <mode>", "switch to a mode", "Modes: safe and fast")
+        .operatorCommand("/example config", "show the server settings")
         .register(dispatcher);
 ```
+
+The third text shows when a player points at the command. An operator command appears, under its own heading, only for a source that the server's command tree lets use it. Chat shows ten lines of 320 pixels to a player who is not typing, so keep each command on one line. In a client GameTest, `ChatFit.check(ChatFit.answer(server, "example help"))` checks both, with `answer` on the server thread and `check` on the client thread.
 
 The first line defaults to `Player commands:`, and `heading(...)` replaces it. `line(...)` throws `IllegalArgumentException` for a blank message, so a bad page fails when the mod registers it. `show(source)` prints the page wherever it is called and returns 1.
 

@@ -16,4 +16,11 @@ class HelpPageTest {
         assertThrows(NullPointerException.class, () -> this.page.line(null));
         assertDoesNotThrow(() -> this.page.line("/example - show this page"));
     }
+
+    @Test
+    void aCommandNeedsASlashAndADescription() {
+        assertThrows(IllegalArgumentException.class, () -> this.page.command("example", "show it"));
+        assertThrows(
+                IllegalArgumentException.class, () -> this.page.operatorCommand("/example", " "));
+    }
 }
