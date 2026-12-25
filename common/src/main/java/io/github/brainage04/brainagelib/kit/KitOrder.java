@@ -34,6 +34,14 @@ public final class KitOrder {
     private static final int BLOCKS = 7;
     private static final int WATER = 8;
 
+    /// What takes its hotbar slot only when the rod, the bow or the pickaxe leaves it free.
+    private static final List<Sharing> SHARING =
+            List.of(
+                    new Sharing(stack -> stack.is(ItemTags.AXES), AXE_OR_ROD),
+                    new Sharing(stack -> stack.is(ItemTags.SHOVELS), SHOVEL_OR_BOW),
+                    new Sharing(stack -> stack.is(Items.ENDER_PEARL), PICKAXE_OR_PEARLS));
+
+    private static final int[] FIRST_FOUR = {SWORD, AXE_OR_ROD, SHOVEL_OR_BOW, PICKAXE_OR_PEARLS};
     private static final int[] HOTBAR_FIRST = IntStream.range(0, Inventory.INVENTORY_SIZE).toArray();
     private static final int[] HOTBAR_LAST =
             IntStream.concat(
@@ -48,6 +56,8 @@ public final class KitOrder {
             Comparator.comparingInt(KitOrder::goodEffects)
                     .thenComparingDouble(KitOrder::saturation)
                     .reversed();
+
+    private record Sharing(Predicate<ItemStack> wanted, int hotbarSlot) {}
 
     private final List<ItemStack> kit;
     private final int[] slots;
@@ -71,9 +81,12 @@ public final class KitOrder {
         order.place(stack -> stack.is(Items.FISHING_ROD), column(AXE_OR_ROD));
         order.place(stack -> stack.is(Items.BOW), column(SHOVEL_OR_BOW));
         order.place(stack -> stack.is(ItemTags.PICKAXES), column(PICKAXE_OR_PEARLS));
-        order.place(stack -> stack.is(ItemTags.AXES), firstFourOrAbove(AXE_OR_ROD));
-        order.place(stack -> stack.is(ItemTags.SHOVELS), firstFourOrAbove(SHOVEL_OR_BOW));
-        order.place(stack -> stack.is(Items.ENDER_PEARL), firstFourOrAbove(PICKAXE_OR_PEARLS));
+        SHARING.stream()
+                .filter(sharing -> !order.placeFirst(sharing.wanted, sharing.hotbarSlot))
+                // All three look at their own slot before one of them takes another.
+                .toList()
+                .forEach(sharing -> order.placeFirst(sharing.wanted, FIRST_FOUR));
+        SHARING.forEach(sharing -> order.place(sharing.wanted, column(sharing.hotbarSlot)));
         order.placeFood();
         order.place(stack -> stack.is(Items.LAVA_BUCKET), column(LAVA));
         order.place(KitOrder::isFullBlock, LARGEST_FIRST, column(BLOCKS));
@@ -112,6 +125,17 @@ public final class KitOrder {
                 .forEach(index -> this.slots[index] = this.take(candidates));
     }
 
+    private boolean placeFirst(final Predicate<ItemStack> wanted, final int... candidates) {
+        for (int index = 0; index < this.slots.length; index++) {
+            if (this.slots[index] == Inventory.NOT_FOUND_INDEX
+                    && wanted.test(this.kit.get(index))) {
+                this.slots[index] = this.take(candidates);
+                return this.slots[index] != Inventory.NOT_FOUND_INDEX;
+            }
+        }
+        return false;
+    }
+
     private int take(final int[] candidates) {
         for (final int slot : candidates) {
             if (!this.taken[slot]) {
@@ -130,15 +154,6 @@ public final class KitOrder {
             hotbarSlot + 2 * Inventory.SELECTION_SIZE,
             hotbarSlot + Inventory.SELECTION_SIZE
         };
-    }
-
-    private static int[] firstFourOrAbove(final int hotbarSlot) {
-        return IntStream.concat(
-                        IntStream.concat(
-                                IntStream.of(hotbarSlot),
-                                IntStream.rangeClosed(SWORD, PICKAXE_OR_PEARLS)),
-                        IntStream.of(column(hotbarSlot)))
-                .toArray();
     }
 
     private static boolean staysInInventory(final ItemStack stack) {

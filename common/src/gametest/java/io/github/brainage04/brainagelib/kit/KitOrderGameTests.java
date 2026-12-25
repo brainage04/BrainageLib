@@ -38,6 +38,27 @@ public final class KitOrderGameTests {
         kits.put(
                 kit(Items.IRON_AXE, Items.IRON_SWORD, Items.FISHING_ROD, Items.BOW),
                 new int[] {3, 0, 1, 2});
+        // Not the slot of the pearls or the shovel, which is their own.
+        kits.put(
+                kit(
+                        Items.IRON_SWORD,
+                        Items.FISHING_ROD,
+                        Items.BOW,
+                        Items.IRON_AXE,
+                        Items.ENDER_PEARL),
+                new int[] {0, 1, 2, 1 + ABOVE, 3});
+        kits.put(
+                kit(
+                        Items.IRON_SWORD,
+                        Items.FISHING_ROD,
+                        Items.IRON_AXE,
+                        Items.IRON_SHOVEL,
+                        Items.IRON_PICKAXE),
+                new int[] {0, 1, 1 + ABOVE, 2, 3});
+        // A second stack goes above, and leaves the free slots to other weapons.
+        kits.put(
+                kit(Items.IRON_SWORD, Items.ENDER_PEARL, Items.ENDER_PEARL, Items.CROSSBOW),
+                new int[] {0, 3, 3 + ABOVE, 1});
         // Without a free slot the axe, the shovel and the pearls go above their own.
         kits.put(
                 kit(
