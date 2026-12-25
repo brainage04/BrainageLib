@@ -175,8 +175,7 @@ public final class AnswerRows {
         return this.add(_ -> text, links);
     }
 
-    private AnswerRows add(
-            final @Nullable IntFunction<Component> text, final List<Link> links) {
+    private AnswerRows add(final @Nullable IntFunction<Component> text, final List<Link> links) {
         this.lines.add(new Line(text, links));
         return this;
     }
