@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/brainagelib/kit/KitOrder.java b/common/src/main/java/io/github/brainage04/brainagelib/kit/KitOrder.java
+index f54e731..6898d46 100644
+--- a/common/src/main/java/io/github/brainage04/brainagelib/kit/KitOrder.java
++++ b/common/src/main/java/io/github/brainage04/brainagelib/kit/KitOrder.java
+@@ -81,7 +81,7 @@ public final class KitOrder {
+     public static int[] slots(final List<ItemStack> kit) {
+         final KitOrder order = new KitOrder(kit);
+         order.place(stack -> goesIn(stack, EquipmentSlot.Type.HAND), Inventory.SLOT_OFFHAND);
+-        order.place(stack -> stack.is(ItemTags.SWORDS), column(SWORD));
++        order.place(stack -> stack.is(ItemTags.SWORDS), column(WATER));
+         order.place(stack -> stack.is(Items.FISHING_ROD), column(AXE_OR_ROD));
+         order.place(stack -> stack.is(Items.BOW), column(SHOVEL_OR_BOW));
+         order.place(stack -> stack.is(ItemTags.PICKAXES), column(PICKAXE_OR_PEARLS));
