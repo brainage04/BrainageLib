@@ -152,7 +152,7 @@ ServerModHelpRegistry.register(new ServerModHelpEntry(
 ));
 ```
 
-The description says what the player does with the mod, in one sentence. `helpCommand` is null or `/<command> help`; `adminConfigCommand` is null or `/<command> config`. Use `ServerModHelpEntry.playerOnly(...)` when the mod has no operator configuration command, or `ServerModHelpEntry.descriptionOnly(...)` when it has no help command either. The server checks that every registered command exists in its command tree when it starts and fails with the mod id and missing command.
+The description says what the player does with the mod, in one sentence. `helpCommand` is null or `/<command> help`, and `adminConfigCommand` is null or `/<command> config`. Use `ServerModHelpEntry.playerOnly(...)` when the mod has no operator configuration command, or `ServerModHelpEntry.descriptionOnly(...)` when it has no help command either. The server checks that every registered command exists in its command tree when it starts and fails with the mod id and missing command.
 
 `HelpPage` prints a mod's own `/<mod>` page in the same style and registers the root and its `help` child together:
 
@@ -166,7 +166,7 @@ HelpPage.create(FEEDBACK, "example")
 
 The third text shows when a player points at the command. An operator command appears, under its own heading, only for a source that the server's command tree lets use it. Chat shows ten lines of 320 pixels to a player who is not typing, so keep each command on one line. In a client GameTest, `ChatFit.check(ChatFit.answer(server, "example help"))` checks both, with `answer` on the server thread and `check` on the client thread.
 
-The first line defaults to `Player commands:`, and `heading(...)` replaces it. `line(...)` adds plain text only and refuses a message that starts with `/`, so every command goes through `command(...)` or `operatorCommand(...)`; it throws `IllegalArgumentException` for a blank message too, so a bad page fails when the mod registers it. `show(source)` prints the page wherever it is called and returns 1.
+The first line defaults to `Player commands:`, and `heading(...)` replaces it. `line(...)` adds plain text only and refuses a message that starts with `/`, so every command goes through `command(...)` or `operatorCommand(...)`. It throws `IllegalArgumentException` for a blank message too, so a bad page fails when the mod registers it. `show(source)` prints the page wherever it is called and returns 1.
 
 Brigadier merges the page's `/example` root with the mod's own `/example` root. The root registered first keeps its `requires`, and the root registered last decides what `/example` alone runs. Put permission checks on the mod's subcommands, not on its `/example` root, so that they hold in either registration order.
 
