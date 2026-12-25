@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class AnswerRows {
     private static final String CELL_GAP = "   ";
+    private static final String ARROW = " \u2192 ";
 
     private final List<Line> lines = new ArrayList<>();
 
@@ -54,6 +55,18 @@ public final class AnswerRows {
 
     public AnswerRows text(final String text) {
         return this.text(Component.literal(text));
+    }
+
+    /** What something was and what it is now. The new side is the white one. */
+    public AnswerRows change(final Component before, final Component after) {
+        return this.add(
+                Component.empty()
+                        .append(
+                                Component.empty()
+                                        .append(before)
+                                        .append(ARROW)
+                                        .withStyle(ChatFormatting.GRAY))
+                        .append(Component.empty().append(after).withStyle(ChatFormatting.WHITE)));
     }
 
     /** One entry of a list, with what a player can do with it. */

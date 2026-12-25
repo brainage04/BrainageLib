@@ -7,6 +7,7 @@
 - `ModFeedback.neutral` writes white instead of yellow, and a player's first join shows two clickable words under the list of mods instead of a yellow sentence with commands
 - `ServerModHelpRegistry.firstJoinMessage` is gone. Only BrainageLib used it
 - `CommandAnswers.check` refuses every line that starts yellow, and a sentence such as `Vein Mining is enabled.` that is not written with `AnswerRows.nowOnOff`
+- `AnswerRows.change` writes a line such as `Dirt → Stone`, with the old side grey and the new side white
 
 ## 3.2.0
 

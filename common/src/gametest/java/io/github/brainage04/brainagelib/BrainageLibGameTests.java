@@ -420,6 +420,11 @@ public final class BrainageLibGameTests {
         wrong.put(
                 "white heading",
                 Component.literal("Operator commands:").withStyle(ChatFormatting.WHITE));
+        wrong.put(
+                "change with a green side",
+                Component.literal("Dirt \u2192 ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.literal("Stone").withStyle(ChatFormatting.GREEN)));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
@@ -484,6 +489,9 @@ public final class BrainageLibGameTests {
                                                             Component.literal(" (home:base)")
                                                                     .withStyle(
                                                                             ChatFormatting.GRAY)))
+                                    .change(
+                                            Component.literal("Home: Base"),
+                                            Component.literal("Home: Camp"))
                                     .text("Pick one.")
                                     .command("/limit [ore] <count>", "set it: at once")
                                     .links(List.of(AnswerRows.Link.run("Reset", "/reset"))));
