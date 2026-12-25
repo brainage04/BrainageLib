@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/brainagelib/help/ServerModHelpEntry.java b/common/src/main/java/io/github/brainage04/brainagelib/help/ServerModHelpEntry.java
+index 6e2c685..ce63900 100644
+--- a/common/src/main/java/io/github/brainage04/brainagelib/help/ServerModHelpEntry.java
++++ b/common/src/main/java/io/github/brainage04/brainagelib/help/ServerModHelpEntry.java
+@@ -45,7 +45,7 @@ public record ServerModHelpEntry(
+             return null;
+         }
+         final String command = requireText(value, name);
+-        if (!command.startsWith("/") || !pattern.matcher(command.substring(1)).matches()) {
++        if (!command.startsWith("/")) {
+             final String suffix = name.equals("helpCommand") ? "help" : "config";
+             throw new IllegalArgumentException(
+                     name

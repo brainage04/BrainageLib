@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/brainagelib/help/HelpPage.java b/common/src/main/java/io/github/brainage04/brainagelib/help/HelpPage.java
+index 30d8d73..f5f52ae 100644
+--- a/common/src/main/java/io/github/brainage04/brainagelib/help/HelpPage.java
++++ b/common/src/main/java/io/github/brainage04/brainagelib/help/HelpPage.java
+@@ -48,7 +48,7 @@ public final class HelpPage {
+ 
+     public HelpPage line(final String message, final Object... arguments) {
+         final String template = Objects.requireNonNull(message, "message");
+-        if (template.isBlank()) {
++        if (template.isEmpty()) {
+             throw new IllegalArgumentException("message must not be blank");
+         }
+         final String text = arguments.length == 0 ? template : template.formatted(arguments);
