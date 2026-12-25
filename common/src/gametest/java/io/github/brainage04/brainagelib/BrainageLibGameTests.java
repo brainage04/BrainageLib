@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -307,6 +308,17 @@ public final class BrainageLibGameTests {
         return Component.literal(text).withStyle(ChatFormatting.WHITE);
     }
 
+    private static final List<Component> LONG_LIST =
+            Stream.of(
+                            "Protection",
+                            "Feather Falling",
+                            "Unbreaking",
+                            "Sharpness",
+                            "Efficiency",
+                            "Mending")
+                    .<Component>map(Component::literal)
+                    .toList();
+
     /** What a mod could write by hand, which the check has to refuse, beside the shared rows. */
     public static void theAnswerCheckKnowsTheSharedColours(final GameTestHelper context) {
         final Component name = Component.literal("Ore Limit");
@@ -495,6 +507,10 @@ public final class BrainageLibGameTests {
                                     .change(
                                             Component.literal("Home: Base"),
                                             Component.literal("Home: Camp"))
+                                    .change(
+                                            Component.literal("Thorns III Book for 40 Emeralds"),
+                                            Component.literal("Mending Book for 17 Emeralds"))
+                                    .names(LONG_LIST)
                                     .text("Pick one.")
                                     .command("/limit [ore] <count>", "set it: at once")
                                     .links(List.of(AnswerRows.Link.run("Reset", "/reset"))));
@@ -502,6 +518,17 @@ public final class BrainageLibGameTests {
                     CommandAnswers.unsharedLines(player.messages()),
                     List.of(),
                     "Lines that the check must accept");
+            final List<String> lines =
+                    player.messageTexts().stream().flatMap(String::lines).toList();
+            context.assertTrue(
+                    lines.containsAll(
+                            List.of(
+                                    "Home: Base \u2192 Home: Camp",
+                                    "Thorns III Book for 40 Emeralds",
+                                    "\u2192 Mending Book for 17 Emeralds",
+                                    "Protection, Feather Falling, Unbreaking, Sharpness,",
+                                    "Efficiency, Mending")),
+                    "Long rows must break where the text does: " + lines);
         }
         context.succeed();
     }

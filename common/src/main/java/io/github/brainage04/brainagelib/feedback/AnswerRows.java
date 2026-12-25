@@ -17,7 +17,14 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class AnswerRows {
     private static final String CELL_GAP = "   ";
-    private static final String ARROW = " \u2192 ";
+    private static final String ARROW = "\u2192 ";
+    private static final String NAME_GAP = ", ";
+
+    /**
+     * Characters that fit the chat's default width of 320 pixels, whose widest letters take 6. The
+     * game starts what it wraps with a space, so longer rows are broken here.
+     */
+    private static final int LINE_LENGTH = 53;
 
     private final List<Line> lines = new ArrayList<>();
 
@@ -57,16 +64,40 @@ public final class AnswerRows {
         return this.text(Component.literal(text));
     }
 
-    /** What something was and what it is now. The new side is the white one. */
+    /**
+     * What something was and what it is now. The new side is the white one. It gets a line of its
+     * own when both do not fit one.
+     */
     public AnswerRows change(final Component before, final Component after) {
+        final int length =
+                before.getString().length() + 1 + ARROW.length() + after.getString().length();
         return this.add(
                 Component.empty()
                         .append(
                                 Component.empty()
                                         .append(before)
+                                        .append(length > LINE_LENGTH ? "\n" : " ")
                                         .append(ARROW)
                                         .withStyle(ChatFormatting.GRAY))
                         .append(Component.empty().append(after).withStyle(ChatFormatting.WHITE)));
+    }
+
+    /** A list of names in as many lines as it needs, broken between two names. */
+    public AnswerRows names(final List<? extends Component> names) {
+        final MutableComponent text = Component.empty();
+        int length = 0;
+        for (int index = 0; index < names.size(); index++) {
+            final Component name = names.get(index);
+            final int added = name.getString().length() + NAME_GAP.length();
+            if (index > 0) {
+                final boolean fits = length + added <= LINE_LENGTH;
+                text.append(fits ? NAME_GAP : NAME_GAP.strip() + "\n");
+                length = fits ? length : 0;
+            }
+            text.append(name);
+            length += added;
+        }
+        return this.text(text);
     }
 
     /** One entry of a list, with what a player can do with it. */

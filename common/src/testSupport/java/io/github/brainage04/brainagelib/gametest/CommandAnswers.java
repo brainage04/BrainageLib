@@ -36,7 +36,7 @@ public final class CommandAnswers {
                     "(?<name>[^:]+: )(?<value>\\S.*?)(?<note> \\([^()]*\\))?(?<link> /\\S.*)?");
 
     private static final String CELL_GAP = "   ";
-    private static final String ARROW = " \u2192 ";
+    private static final String ARROW = "\u2192 ";
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
@@ -189,7 +189,7 @@ public final class CommandAnswers {
             return !setting && !oldWords && hasSentenceColours(line, start, end, gameNames);
         }
         final int arrow = body.indexOf(ARROW);
-        if (arrow > 0) {
+        if (arrow >= 0) {
             final int after = start + arrow + ARROW.length();
             if (line.is(start, after, ChatFormatting.GRAY)) {
                 return line.is(after, end, ChatFormatting.WHITE);
@@ -226,7 +226,7 @@ public final class CommandAnswers {
             return true;
         }
         // A change and a number have rows of their own.
-        if (arrow > 0 || NUMBER_STATE.matcher(body).matches()) {
+        if (arrow >= 0 || NUMBER_STATE.matcher(body).matches()) {
             return false;
         }
         final Matcher state = STATE.matcher(body);
