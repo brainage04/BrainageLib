@@ -375,6 +375,8 @@ public final class BrainageLibGameTests {
                 Component.literal("Nothing changed.").withStyle(ChatFormatting.YELLOW));
         wrong.put("white state", white("Vein Mining is enabled."));
         wrong.put("white Off", white("Vein Mining is now Off."));
+        wrong.put("white number", white("Ore Limit is 128."));
+        wrong.put("white change", white("Dirt \u2192 Stone"));
         wrong.put(
                 "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE));
         wrong.put(
@@ -634,8 +636,8 @@ public final class BrainageLibGameTests {
                 FirstJoinHelpState.serverStopped();
                 FirstJoinHelpState.serverStarted(server);
                 context.assertTrue(
-                        fixture.received("[Show commands]")
-                                && !fixture.received("[Server settings]"),
+                        notices(fixture, "[Show commands]") == 1
+                                && notices(fixture, "[Server settings]") == 0,
                         "A player gets no link to the settings, got " + fixture.messageTexts());
                 ServerModHelpRegistry.register(configurable);
                 server.getPlayerList().op(player.nameAndId());
@@ -646,7 +648,7 @@ public final class BrainageLibGameTests {
                         "A fresh world's state must not retain previous acknowledgements");
                 context.assertTrue(
                         notices(fixture, "Join Settings Tools and Join Test Tools.") == 1
-                                && fixture.received("[Show commands] [Server settings]"),
+                                && notices(fixture, "\n[Show commands] [Server settings]") == 1,
                         "An operator gets the link to the settings, got " + fixture.messageTexts());
                 server.getPlayerList().deop(player.nameAndId());
             }

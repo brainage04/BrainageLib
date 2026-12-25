@@ -8,9 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.MutableComponent;
 
 public final class ServerModHelpRegistry {
     private static final ModFeedback FEEDBACK = ModFeedback.create("BrainageLib");
@@ -70,21 +71,26 @@ public final class ServerModHelpRegistry {
         return FEEDBACK.rows(source, rows);
     }
 
-    static void welcome(final ServerPlayer player, final boolean operator) {
+    /** What a player sees on a first join, with clickable words under the names of the mods. */
+    public static Component firstJoinMessage(final boolean operator) {
         final List<ServerModHelpEntry> entries = entries();
-        final StringBuilder names = new StringBuilder();
+        final StringBuilder uses = new StringBuilder("This server uses ");
         for (int index = 0; index < entries.size(); index++) {
             if (index > 0) {
-                names.append(index == entries.size() - 1 ? " and " : ", ");
+                uses.append(index == entries.size() - 1 ? " and " : ", ");
             }
-            names.append(entries.get(index).displayName());
+            uses.append(entries.get(index).displayName());
         }
-        final List<AnswerRows.Link> links = new ArrayList<>();
-        links.add(AnswerRows.Link.run("Show commands", "/brainagelib help"));
+        final MutableComponent message =
+                Component.empty()
+                        .append(Component.literal("[BrainageLib] ").withStyle(ChatFormatting.GRAY))
+                        .append(
+                                Component.literal(uses + ".\n").withStyle(ChatFormatting.WHITE))
+                        .append(AnswerRows.Link.run("Show commands", "/brainagelib help").text());
         if (operator && entries.stream().anyMatch(entry -> entry.adminConfigCommand() != null)) {
-            links.add(AnswerRows.Link.run("Server settings", "/brainagelib config"));
+            message.append(" ")
+                    .append(AnswerRows.Link.run("Server settings", "/brainagelib config").text());
         }
-        FEEDBACK.rows(
-                player, AnswerRows.create().text("This server uses " + names + ".").links(links));
+        return message;
     }
 }

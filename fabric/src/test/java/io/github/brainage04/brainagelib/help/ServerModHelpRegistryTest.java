@@ -27,6 +27,13 @@ class ServerModHelpRegistryTest {
                         .filter(entry -> entry.modId().startsWith("registry_test_"))
                         .toList();
         assertEquals(List.of(alpha, zeta), testEntries);
+        final String playerMessage = ServerModHelpRegistry.firstJoinMessage(false).getString();
+        assertTrue(playerMessage.contains("Alpha Mod and Zeta Mod"));
+        assertTrue(playerMessage.contains("[Show commands]"));
+        assertTrue(
+                ServerModHelpRegistry.firstJoinMessage(true)
+                        .getString()
+                        .contains("[Server settings]"));
     }
 
     @Test

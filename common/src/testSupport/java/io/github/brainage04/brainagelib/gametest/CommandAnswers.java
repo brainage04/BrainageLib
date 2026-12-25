@@ -40,7 +40,9 @@ public final class CommandAnswers {
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
-            Pattern.compile(".* is (now )?(?<value>enabled|disabled|On|Off|[0-9.]+)\\.?");
+            Pattern.compile(".* is (now )?(?<value>enabled|disabled|On|Off)\\.?");
+
+    private static final Pattern NUMBER_STATE = Pattern.compile(".* is (now )?[0-9.]+");
 
     private static final Pattern OLD_STATE = Pattern.compile(" is (now )?(enabled|disabled)\\b");
 
@@ -222,6 +224,10 @@ public final class CommandAnswers {
                 cell += text.length() + CELL_GAP.length();
             }
             return true;
+        }
+        // A change and a number have rows of their own.
+        if (arrow > 0 || NUMBER_STATE.matcher(body).matches()) {
+            return false;
         }
         final Matcher state = STATE.matcher(body);
         return !line.is(start, start + 1, ChatFormatting.YELLOW)
