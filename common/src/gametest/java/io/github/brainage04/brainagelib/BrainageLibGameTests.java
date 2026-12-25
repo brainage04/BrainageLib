@@ -529,6 +529,27 @@ public final class BrainageLibGameTests {
                                     "Protection, Feather Falling, Unbreaking, Sharpness,",
                                     "Efficiency, Mending")),
                     "Long rows must break where the text does: " + lines);
+            player.clearMessages();
+            final ModFeedback named = ModFeedback.create("Test Tools");
+            named.rows(player.player(), AnswerRows.create().names(LONG_LIST));
+            named.rows(
+                    player.player(),
+                    AnswerRows.create()
+                            .change(
+                                    Component.literal("Home: Base in the Overworld hills"),
+                                    Component.literal("Home: Camp")));
+            context.assertValueEqual(
+                    player.messageTexts().stream().flatMap(String::lines).toList(),
+                    List.of(
+                            "[Test Tools] Protection, Feather Falling,",
+                            "Unbreaking, Sharpness, Efficiency, Mending",
+                            "[Test Tools] Home: Base in the Overworld hills",
+                            "\u2192 Home: Camp"),
+                    "The first line has less room, because it names the mod");
+            context.assertValueEqual(
+                    CommandAnswers.unsharedLines(player.messages()),
+                    List.of(),
+                    "Broken lines that the check must accept");
         }
         context.succeed();
     }

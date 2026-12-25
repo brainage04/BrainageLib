@@ -103,7 +103,7 @@ public final class ModFeedback {
     private void eachLine(
             final AnswerRows rows, final boolean forPlayer, final Consumer<Component> send) {
         String linePrefix = this.prefix;
-        for (Component line : rows.lines(forPlayer)) {
+        for (Component line : rows.lines(forPlayer, this.prefix.length())) {
             send.accept(
                     Component.empty()
                             .append(Component.literal(linePrefix).withStyle(ChatFormatting.GRAY))

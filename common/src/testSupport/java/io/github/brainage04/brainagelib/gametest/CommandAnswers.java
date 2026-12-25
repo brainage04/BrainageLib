@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -119,10 +120,19 @@ public final class CommandAnswers {
         }
         final List<Line> lines =
                 answer.stream().flatMap(message -> lines(message).stream()).toList();
-        return lines.stream()
-                .filter(line -> !hasSharedColours(line, settings, gameNames))
-                .map(line -> line.text().toString())
+        return IntStream.range(0, lines.size())
+                .filter(index -> !hasSharedColours(lines.get(index), settings, gameNames))
+                .filter(index -> !isOldSide(lines, index))
+                .mapToObj(index -> lines.get(index).text().toString())
                 .toList();
+    }
+
+    /** Whether the new side of a change that is too long for one line follows. */
+    private static boolean isOldSide(final List<Line> lines, final int index) {
+        final Line line = lines.get(index);
+        return index + 1 < lines.size()
+                && lines.get(index + 1).text().indexOf(ARROW) == 0
+                && line.is(0, line.text().length(), ChatFormatting.GRAY);
     }
 
     /** A line of chat with the colour of each of its characters. */
