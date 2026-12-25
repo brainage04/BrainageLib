@@ -10,6 +10,7 @@ import io.github.brainage04.brainagelib.ServerPlatformGameTests;
 import io.github.brainage04.brainagelib.SupportBreakGameTests;
 import io.github.brainage04.brainagelib.command.CachedPlayerArgumentGameTests;
 import io.github.brainage04.brainagelib.command.ConfigCommandGameTests;
+import io.github.brainage04.brainagelib.kit.KitOrderGameTests;
 import io.github.brainage04.brainagelib.lookup.LookupGameTests;
 import io.github.brainage04.brainagelib.teleport.SafeTeleportGameTests;
 import java.util.List;
@@ -224,6 +225,12 @@ public final class BrainageLibNeoForgeGameTests {
                     new TestFunction(
                             "loaded_walk_reads_only_loaded_chunks",
                             ConnectedBlocksGameTests::loadedWalkReadsOnlyLoadedChunks),
+                    new TestFunction(
+                            "every_kit_fills_the_hotbar_in_one_order",
+                            KitOrderGameTests::everyKitFillsTheHotbarInOneOrder),
+                    new TestFunction(
+                            "a_kit_larger_than_the_inventory_keeps_what_fits",
+                            KitOrderGameTests::aKitLargerThanTheInventoryKeepsWhatFits),
                     new TestFunction(
                             "game_rule_set_rules_work_with_the_gamerule_command_and_are_saved",
                             GameRuleSetGameTests::rulesWorkWithTheGameruleCommandAndAreSaved),

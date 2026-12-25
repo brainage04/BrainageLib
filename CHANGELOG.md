@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.0
+
+- `KitOrder.slots` gives the inventory slot of each stack of a kit, so that every kit fills the hotbar in one order: sword, axe or fishing rod, shovel or bow, pickaxe, ender pearls or firework rockets, food, better food, lava, blocks, water
+- `ModFeedback.rows` also takes a player, for rows that answer no command. It does not click
+- `ModFeedback.neutral` writes white instead of yellow, and a player's first join shows two clickable words under the list of mods instead of a yellow sentence with commands
+- `CommandAnswers.check` refuses every line that starts yellow, and a sentence such as `Vein Mining is enabled.` that is not written with `AnswerRows.nowOnOff`
+- `AnswerRows.change` writes a line such as `Dirt → Stone`, with the old side grey and the new side white. A change that is too long for one line puts the new side below, and `AnswerRows.names` breaks a long list between two names, because the game starts what it wraps with a space
+
 ## 3.2.0
 
 - Every answer that `ModFeedback` sends to a command source clicks once for the player who ran the command: success, neutral and failure, however many lines it has. Messages to a player and output of the console, functions and command blocks stay silent

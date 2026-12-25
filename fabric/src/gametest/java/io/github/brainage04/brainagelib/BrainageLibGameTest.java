@@ -2,6 +2,7 @@ package io.github.brainage04.brainagelib;
 
 import io.github.brainage04.brainagelib.command.CachedPlayerArgumentGameTests;
 import io.github.brainage04.brainagelib.command.ConfigCommandGameTests;
+import io.github.brainage04.brainagelib.kit.KitOrderGameTests;
 import io.github.brainage04.brainagelib.lookup.LookupGameTests;
 import io.github.brainage04.brainagelib.teleport.SafeTeleportGameTests;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -222,6 +223,16 @@ public final class BrainageLibGameTest {
     @GameTest
     public void loadedWalkReadsOnlyLoadedChunks(final GameTestHelper context) {
         ConnectedBlocksGameTests.loadedWalkReadsOnlyLoadedChunks(context);
+    }
+
+    @GameTest
+    public void everyKitFillsTheHotbarInOneOrder(final GameTestHelper context) {
+        KitOrderGameTests.everyKitFillsTheHotbarInOneOrder(context);
+    }
+
+    @GameTest
+    public void aKitLargerThanTheInventoryKeepsWhatFits(final GameTestHelper context) {
+        KitOrderGameTests.aKitLargerThanTheInventoryKeepsWhatFits(context);
     }
 
     @GameTest

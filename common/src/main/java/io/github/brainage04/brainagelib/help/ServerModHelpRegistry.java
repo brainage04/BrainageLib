@@ -71,31 +71,24 @@ public final class ServerModHelpRegistry {
         return FEEDBACK.rows(source, rows);
     }
 
+    /** What a player sees on a first join, with clickable words under the names of the mods. */
     public static Component firstJoinMessage(final boolean operator) {
         final List<ServerModHelpEntry> entries = entries();
-        final MutableComponent message =
-                Component.literal("[BrainageLib] ")
-                        .withStyle(ChatFormatting.GRAY)
-                        .append(
-                                Component.literal("This server uses ")
-                                        .withStyle(ChatFormatting.YELLOW));
+        final StringBuilder uses = new StringBuilder("This server uses ");
         for (int index = 0; index < entries.size(); index++) {
             if (index > 0) {
-                message.append(
-                        Component.literal(index == entries.size() - 1 ? " and " : ", ")
-                                .withStyle(ChatFormatting.YELLOW));
+                uses.append(index == entries.size() - 1 ? " and " : ", ");
             }
-            message.append(
-                    Component.literal(entries.get(index).displayName())
-                            .withStyle(ChatFormatting.AQUA));
+            uses.append(entries.get(index).displayName());
         }
-        message.append(
-                Component.literal(". Run /brainagelib help to learn more.")
-                        .withStyle(ChatFormatting.YELLOW));
+        final MutableComponent message =
+                Component.empty()
+                        .append(Component.literal("[BrainageLib] ").withStyle(ChatFormatting.GRAY))
+                        .append(Component.literal(uses + ".\n").withStyle(ChatFormatting.WHITE))
+                        .append(AnswerRows.Link.run("Show commands", "/brainagelib help").text());
         if (operator && entries.stream().anyMatch(entry -> entry.adminConfigCommand() != null)) {
-            message.append(
-                    Component.literal(" Operators can run /brainagelib config.")
-                            .withStyle(ChatFormatting.GOLD));
+            message.append(" ")
+                    .append(AnswerRows.Link.run("Server settings", "/brainagelib config").text());
         }
         return message;
     }

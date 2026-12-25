@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.feedback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -17,6 +18,14 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class AnswerRows {
     private static final String CELL_GAP = "   ";
+    private static final String ARROW = "\u2192 ";
+    private static final String NAME_GAP = ", ";
+
+    /**
+     * Characters that fit the chat's default width of 320 pixels, whose widest letters take 6. The
+     * game starts what it wraps with a space, so longer rows are broken here.
+     */
+    private static final int LINE_LENGTH = 53;
 
     private final List<Line> lines = new ArrayList<>();
 
@@ -54,6 +63,52 @@ public final class AnswerRows {
 
     public AnswerRows text(final String text) {
         return this.text(Component.literal(text));
+    }
+
+    /**
+     * What something was and what it is now. The new side is the white one. It gets a line of its
+     * own when both do not fit one.
+     */
+    public AnswerRows change(final Component before, final Component after) {
+        final int length =
+                before.getString().length() + 1 + ARROW.length() + after.getString().length();
+        return this.add(
+                room ->
+                        Component.empty()
+                                .append(
+                                        Component.empty()
+                                                .append(before)
+                                                .append(length > room ? "\n" : " ")
+                                                .append(ARROW)
+                                                .withStyle(ChatFormatting.GRAY))
+                                .append(
+                                        Component.empty()
+                                                .append(after)
+                                                .withStyle(ChatFormatting.WHITE)),
+                List.of());
+    }
+
+    /** A list of names in as many lines as it needs, broken between two names. */
+    public AnswerRows names(final List<? extends Component> names) {
+        return this.add(room -> brokenBetween(names, room), List.of());
+    }
+
+    private static Component brokenBetween(
+            final List<? extends Component> names, final int firstRoom) {
+        final MutableComponent text = Component.empty().withStyle(ChatFormatting.WHITE);
+        int length = LINE_LENGTH - firstRoom;
+        for (int index = 0; index < names.size(); index++) {
+            final Component name = names.get(index);
+            final int added = name.getString().length() + NAME_GAP.length();
+            if (index > 0) {
+                final boolean fits = length + added <= LINE_LENGTH;
+                text.append(fits ? NAME_GAP : NAME_GAP.strip() + "\n");
+                length = fits ? length : 0;
+            }
+            text.append(name);
+            length += added;
+        }
+        return text;
     }
 
     /** One entry of a list, with what a player can do with it. */
@@ -97,21 +152,30 @@ public final class AnswerRows {
 
     /** One line of clickable words. Only a player gets it. */
     public AnswerRows links(final List<Link> links) {
-        return links.isEmpty() ? this : this.add(null, links);
+        return links.isEmpty() ? this : this.add((IntFunction<Component>) null, links);
     }
 
-    List<Component> lines(final boolean forPlayer) {
-        return this.lines.stream()
-                .filter(line -> forPlayer || line.text() != null)
-                .map(line -> forPlayer ? line.withLinks() : line.text())
-                .toList();
+    /** The first line shares its room with the {@code prefix} characters of the mod's name. */
+    List<Component> lines(final boolean forPlayer, final int prefix) {
+        final List<Component> shown = new ArrayList<>();
+        for (final Line line : this.lines) {
+            if (forPlayer || line.text() != null) {
+                final int room = shown.isEmpty() ? LINE_LENGTH - prefix : LINE_LENGTH;
+                shown.add(forPlayer ? line.withLinks(room) : line.text().apply(room));
+            }
+        }
+        return shown;
     }
 
     private AnswerRows add(final Component text) {
         return this.add(text, List.of());
     }
 
-    private AnswerRows add(final @Nullable Component text, final List<Link> links) {
+    private AnswerRows add(final Component text, final List<Link> links) {
+        return this.add(_ -> text, links);
+    }
+
+    private AnswerRows add(final @Nullable IntFunction<Component> text, final List<Link> links) {
         this.lines.add(new Line(text, links));
         return this;
     }
@@ -137,11 +201,12 @@ public final class AnswerRows {
                                                         Component.literal(hint.strip()))));
     }
 
-    private record Line(@Nullable Component text, List<Link> links) {
-        private Component withLinks() {
+    /** A line's text for the characters that fit it, and what a player can click after it. */
+    private record Line(@Nullable IntFunction<Component> text, List<Link> links) {
+        private Component withLinks(final int room) {
             final MutableComponent line = Component.empty();
             if (this.text != null) {
-                line.append(this.text);
+                line.append(this.text.apply(room));
             }
             for (int index = 0; index < this.links.size(); index++) {
                 if (index > 0 || this.text != null) {

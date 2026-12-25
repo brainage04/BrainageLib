@@ -4,11 +4,12 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 
 ## Features
 
-- **Consistent messages**: grey mod-name prefix, yellow/green/red body
+- **Consistent messages**: grey mod-name prefix, white/green/red body
 - **Combined help**: player help and operator config command lists for all registered mods
 - **One first-join notice**: one notice per world on a player's first join, naming every registered mod (acknowledged per player UUID in `brainagelib-first-join-help.json` in the world folder)
 - **Drop capture**: shared by Telekinesis and others - sends drops and experience to the responsible player (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, their explosions including beds and respawn anchors, leaves of trees they fell, columns losing support), does nothing alone
 - **Connected-block search**: shared by VeinMiner and others - connected blocks nearest first (loaded chunks only)
+- **Kit order**: used by AdminToolkit - the hotbar slot of every item in a kit
 - **Safe teleports**: shared by SimpleHomes and SpawnCommands - loads the destination off the server thread, refuses lava, the void and blocked spots
 - **Name lookup and rate limits**: uncached player names asked of Mojang off the server thread, commands limited per player to 1/second, 20/minute, 400/hour
 
@@ -29,5 +30,5 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 - [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
 - [Modrinth publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
 - [CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/CURSEFORGE.md)
-- [API guide](docs/API.md) - dependency setup, loader platform, command feedback, help registration, saved files, access lists, the current server, confirmation windows, game rules, drop capture, name lookup and GameTest support
+- [API guide](docs/API.md) - dependency setup, loader platform, command feedback, help registration, saved files, access lists, the current server, confirmation windows, game rules, drop capture, kit order, name lookup and GameTest support
 - [Development](docs/DEVELOPMENT.md) - what differs from the shared build docs

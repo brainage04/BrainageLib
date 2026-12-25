@@ -6,8 +6,8 @@ BrainageLib is on Maven Central from 1.3.0 onward: `io.github.brainage04:brainag
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib:3.2.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib:3.2.0"
+    implementation "io.github.brainage04:brainagelib:3.3.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib:3.3.0"
 }
 ```
 
@@ -15,7 +15,7 @@ For NeoForge, use the loader-specific artifact:
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib-neoforge:3.2.0"
+    implementation "io.github.brainage04:brainagelib-neoforge:3.3.0"
 }
 ```
 
@@ -24,7 +24,7 @@ Declare the runtime requirement in `fabric.mod.json`, capped below the next majo
 ```json
 {
   "depends": {
-    "brainagelib": ">=3.2.0 <4.0.0"
+    "brainagelib": ">=3.3.0 <4.0.0"
   }
 }
 ```
@@ -35,7 +35,7 @@ For NeoForge, declare `brainagelib` as a required dependency in `META-INF/neofor
 [[dependencies.examplemod]]
 modId="brainagelib"
 type="required"
-versionRange="[3.2.0,4.0.0)"
+versionRange="[3.3.0,4.0.0)"
 ordering="AFTER"
 side="BOTH"
 ```
@@ -49,7 +49,7 @@ For workspace development, MinecraftModConventions' `workspaceDependencies` comp
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLib') {
-        coordinate.set("io.github.brainage04:brainagelib:3.2.0")
+        coordinate.set("io.github.brainage04:brainagelib:3.3.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
@@ -106,7 +106,7 @@ FEEDBACK.success(source, "Configuration saved.", false);
 FEEDBACK.failure(source, "Configuration could not be saved.");
 ```
 
-Messages receive a grey `[Example Mod]` prefix and a consistent yellow, green, or red body. The API accepts either components or formatted strings.
+Messages receive a grey `[Example Mod]` prefix and a white, green, or red body. The API accepts either components or formatted strings.
 
 An answer to a command source also plays the UI click once for the player who ran the command, however many lines the answer has. A message to a player does not click, so use it for what one player's command tells another. `notificationSound(player)` plays the click for something that happens to a player without a command of their own, such as a request from somebody else.
 
@@ -129,9 +129,12 @@ FEEDBACK.rows(source, AnswerRows.create()
         .links(List.of(Link.run("Turn off", "/example disable"), Link.suggest("Change mode", "/example mode "))));
 ```
 
+- `rows(player, rows)` shows the same rows to a player who ran no command, without a click
 - `Cell.command(command)` puts the command in the chat box when a player clicks the value, and `Cell.hint(text)` explains the value when a player points at it. `Cell.note(text)` adds white text in brackets.
 - `links` is a line of clickable words that only a player gets. The console gets the other lines.
 - `heading`, `text`, `entry` and `command` write a title, a sentence, a list entry and a line of a help page.
+- `change(before, after)` writes `before → after`, with the old side grey and the new side white. When both don't fit one line, the new side gets its own.
+- `names(list)` writes a list of names in as many lines as it needs.
 
 A mod colours none of this itself. Lines that differ in kind, such as a success and an error, go through `withoutPrefix()` from the second one on.
 
@@ -339,6 +342,29 @@ List<BlockPos> vein =
                 ConnectedBlocks.loaded(level, state -> state.is(Blocks.IRON_ORE)));
 ```
 
+## Kit order
+
+`KitOrder.slots(kit)` (in `io.github.brainage04.brainagelib.kit`, since 3.3.0) gives the inventory slot of each stack of a kit, so that every kit fills the hotbar in one order. It moves nothing: the mod puts the stacks there and decides about what the player already carries.
+
+| Hotbar slot | Holds |
+|---|---|
+| 1 | Sword |
+| 2 | Fishing rod or axe |
+| 3 | Bow or shovel |
+| 4 | Pickaxe, ender pearls or firework rockets |
+| 5 | Food |
+| 6 | The best food |
+| 7 | Lava buckets |
+| 8 | Full blocks without bookshelves, the largest stack first |
+| 9 | Water buckets |
+
+- Further stacks of a slot go above it, in the same column of the inventory
+- With both in one kit, the fishing rod, the bow and the pickaxe keep their slot. The axe, the shovel and the ender pearls take a free one of the first four, or the slot above
+- Further firework rockets take the free slots of the hotbar
+- A shield goes in the off hand, and arrows and armour stay out of the hotbar
+- Everything else, such as a spear, a mace, a crossbow or a trident, takes the first free slot of the hotbar
+- A stack that no longer fits gets `Inventory.NOT_FOUND_INDEX`
+
 ## Name lookup
 
 `io.github.brainage04.brainagelib.lookup.NameLookup` asks Mojang for the account behind a name the server has not cached, off the server thread. The server's own `nameToIdCache().get(name)` asks Mojang on the calling thread, so one unknown name in a command freezes every player for up to 10 s (5 s to connect, 5 s to read).
@@ -425,14 +451,14 @@ A chunk that is not loaded is loaded off the server thread first. The method the
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLibGameTest') {
-        coordinate.set("io.github.brainage04:brainagelib-gametest:3.2.0")
+        coordinate.set("io.github.brainage04:brainagelib-gametest:3.3.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
 
 dependencies {
-    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.2.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.2.0"
+    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.3.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.3.0"
 }
 ```
 

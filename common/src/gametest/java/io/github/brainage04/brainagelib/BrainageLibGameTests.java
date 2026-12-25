@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -35,6 +36,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
@@ -199,6 +201,17 @@ public final class BrainageLibGameTests {
                     0,
                     "The click sound is a packet, not a chat message");
             context.assertValueEqual(player.clicks(), 1, "A player-only command clicks");
+            player.clearMessages();
+            feedback.rows(
+                    player.player(),
+                    AnswerRows.create()
+                            .heading("Trades")
+                            .links(List.of(AnswerRows.Link.run("Stop", "/trades stop"))));
+            context.assertValueEqual(
+                    player.messageTexts(),
+                    List.of("[Test Tools] Trades", "[Stop]"),
+                    "A player gets the rows and the links without a command");
+            context.assertValueEqual(player.clicks(), 0, "Rows without a command stay silent");
             assertOneClickPerCommand(context, feedback, player);
             CommandAnswers.check(
                     player,
@@ -295,6 +308,17 @@ public final class BrainageLibGameTests {
         return Component.literal(text).withStyle(ChatFormatting.WHITE);
     }
 
+    private static final List<Component> LONG_LIST =
+            Stream.of(
+                            "Protection",
+                            "Feather Falling",
+                            "Unbreaking",
+                            "Sharpness",
+                            "Efficiency",
+                            "Mending")
+                    .<Component>map(Component::literal)
+                    .toList();
+
     /** What a mod could write by hand, which the check has to refuse, beside the shared rows. */
     public static void theAnswerCheckKnowsTheSharedColours(final GameTestHelper context) {
         final Component name = Component.literal("Ore Limit");
@@ -360,6 +384,13 @@ public final class BrainageLibGameTests {
                                                                 .withStyle(
                                                                         ChatFormatting.YELLOW))));
         wrong.put(
+                "yellow sentence",
+                Component.literal("Nothing changed.").withStyle(ChatFormatting.YELLOW));
+        wrong.put("white state", white("Vein Mining is enabled."));
+        wrong.put("white Off", white("Vein Mining is now Off."));
+        wrong.put("white number", white("Ore Limit is 128."));
+        wrong.put("white change", white("Dirt \u2192 Stone"));
+        wrong.put(
                 "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE));
         wrong.put(
                 "white link",
@@ -404,6 +435,11 @@ public final class BrainageLibGameTests {
         wrong.put(
                 "white heading",
                 Component.literal("Operator commands:").withStyle(ChatFormatting.WHITE));
+        wrong.put(
+                "change with a green side",
+                Component.literal("Dirt \u2192 ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.literal("Stone").withStyle(ChatFormatting.GREEN)));
         wrong.forEach(
                 (what, line) ->
                         context.assertTrue(
@@ -414,6 +450,9 @@ public final class BrainageLibGameTests {
                         List.of(
                                 Component.literal("Unknown player: Alex")
                                         .withStyle(ChatFormatting.RED),
+                                white("Nothing changed."),
+                                AnswerRows.nowOnOff(white("Vein Mining"), false)
+                                        .withStyle(ChatFormatting.WHITE),
                                 Component.literal("Teleported to: Alex")
                                         .withStyle(ChatFormatting.GREEN),
                                 Component.literal("Enchanted ")
@@ -465,6 +504,13 @@ public final class BrainageLibGameTests {
                                                             Component.literal(" (home:base)")
                                                                     .withStyle(
                                                                             ChatFormatting.GRAY)))
+                                    .change(
+                                            Component.literal("Home: Base"),
+                                            Component.literal("Home: Camp"))
+                                    .change(
+                                            Component.literal("Thorns III Book for 40 Emeralds"),
+                                            Component.literal("Mending Book for 17 Emeralds"))
+                                    .names(LONG_LIST)
                                     .text("Pick one.")
                                     .command("/limit [ore] <count>", "set it: at once")
                                     .links(List.of(AnswerRows.Link.run("Reset", "/reset"))));
@@ -472,6 +518,38 @@ public final class BrainageLibGameTests {
                     CommandAnswers.unsharedLines(player.messages()),
                     List.of(),
                     "Lines that the check must accept");
+            final List<String> lines =
+                    player.messageTexts().stream().flatMap(String::lines).toList();
+            context.assertTrue(
+                    lines.containsAll(
+                            List.of(
+                                    "Home: Base \u2192 Home: Camp",
+                                    "Thorns III Book for 40 Emeralds",
+                                    "\u2192 Mending Book for 17 Emeralds",
+                                    "Protection, Feather Falling, Unbreaking, Sharpness,",
+                                    "Efficiency, Mending")),
+                    "Long rows must break where the text does: " + lines);
+            player.clearMessages();
+            final ModFeedback named = ModFeedback.create("Test Tools");
+            named.rows(player.player(), AnswerRows.create().names(LONG_LIST));
+            named.rows(
+                    player.player(),
+                    AnswerRows.create()
+                            .change(
+                                    Component.literal("Home: Base in the Overworld hills"),
+                                    Component.literal("Home: Camp")));
+            context.assertValueEqual(
+                    player.messageTexts().stream().flatMap(String::lines).toList(),
+                    List.of(
+                            "[Test Tools] Protection, Feather Falling,",
+                            "Unbreaking, Sharpness, Efficiency, Mending",
+                            "[Test Tools] Home: Base in the Overworld hills",
+                            "\u2192 Home: Camp"),
+                    "The first line has less room, because it names the mod");
+            context.assertValueEqual(
+                    CommandAnswers.unsharedLines(player.messages()),
+                    List.of(),
+                    "Broken lines that the check must accept");
         }
         context.succeed();
     }
@@ -557,6 +635,13 @@ public final class BrainageLibGameTests {
         final var entry =
                 ServerModHelpEntry.playerOnly(
                         "gametest_join", "Join Test Tools", "Join tools.", "/join help");
+        final var configurable =
+                new ServerModHelpEntry(
+                        "gametest_settings",
+                        "Join Settings Tools",
+                        "Settings.",
+                        "/settings help",
+                        "/settings config");
         final byte[] original;
         try {
             original = Files.exists(path) ? Files.readAllBytes(path) : null;
@@ -575,6 +660,10 @@ public final class BrainageLibGameTests {
                         notices(fixture, "Join Test Tools"),
                         1,
                         "First join must send exactly one notice");
+                context.assertValueEqual(
+                        CommandAnswers.unsharedLines(fixture.messages()),
+                        List.of(),
+                        "The notice has the colours of every answer");
                 context.assertTrue(
                         Files.readString(path).contains(player.getUUID().toString()),
                         "Acknowledgement must be written immediately");
@@ -595,16 +684,33 @@ public final class BrainageLibGameTests {
                 Files.delete(path);
                 FirstJoinHelpState.serverStopped();
                 FirstJoinHelpState.serverStarted(server);
+                context.assertTrue(
+                        notices(fixture, "[Show commands]") == 1
+                                && notices(fixture, "[Server settings]") == 0,
+                        "A player gets no link to the settings, got " + fixture.messageTexts());
+                ServerModHelpRegistry.register(configurable);
+                // The GameTest server gives operators no level of their own.
+                server.getPlayerList()
+                        .op(
+                                player.nameAndId(),
+                                Optional.of(LevelBasedPermissionSet.OWNER),
+                                Optional.empty());
                 FirstJoinHelpState.playerJoined(player, server);
                 context.assertValueEqual(
                         notices(fixture, "Join Test Tools"),
                         2,
                         "A fresh world's state must not retain previous acknowledgements");
+                context.assertTrue(
+                        notices(fixture, "Join Settings Tools and Join Test Tools.") == 1
+                                && notices(fixture, "\n[Show commands] [Server settings]") == 1,
+                        "An operator gets the link to the settings, got " + fixture.messageTexts());
+                server.getPlayerList().deop(player.nameAndId());
             }
         } catch (IOException exception) {
             throw new AssertionError("First-join persistence failed", exception);
         } finally {
             ServerModHelpRegistry.unregister(entry);
+            ServerModHelpRegistry.unregister(configurable);
             restore(server, path, original);
         }
         context.succeed();
@@ -736,7 +842,7 @@ public final class BrainageLibGameTests {
             "[Test Tools] Saved settings",
             "[Test Tools] Cannot save settings"
         };
-        final int[] colors = {0xFFFF55, 0x55FF55, 0xFF5555};
+        final int[] colors = {0xFFFFFF, 0x55FF55, 0xFF5555};
         for (int index = 0; index < text.length; index++) {
             final Component message = messages.get(index);
             context.assertValueEqual(message.getString(), text[index], "Formatted feedback text");

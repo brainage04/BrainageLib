@@ -29,11 +29,11 @@ class ServerModHelpRegistryTest {
         assertEquals(List.of(alpha, zeta), testEntries);
         final String playerMessage = ServerModHelpRegistry.firstJoinMessage(false).getString();
         assertTrue(playerMessage.contains("Alpha Mod and Zeta Mod"));
-        assertTrue(playerMessage.contains("/brainagelib help"));
+        assertTrue(playerMessage.contains("[Show commands]"));
         assertTrue(
                 ServerModHelpRegistry.firstJoinMessage(true)
                         .getString()
-                        .contains("/brainagelib config"));
+                        .contains("[Server settings]"));
     }
 
     @Test

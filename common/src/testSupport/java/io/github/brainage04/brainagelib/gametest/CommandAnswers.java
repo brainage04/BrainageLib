@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -36,10 +37,13 @@ public final class CommandAnswers {
                     "(?<name>[^:]+: )(?<value>\\S.*?)(?<note> \\([^()]*\\))?(?<link> /\\S.*)?");
 
     private static final String CELL_GAP = "   ";
+    private static final String ARROW = "\u2192 ";
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
-            Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
+            Pattern.compile(".* is (now )?(?<value>enabled|disabled|On|Off)\\.?");
+
+    private static final Pattern NUMBER_STATE = Pattern.compile(".* is (now )?[0-9.]+");
 
     private static final Pattern OLD_STATE = Pattern.compile(" is (now )?(enabled|disabled)\\b");
 
@@ -116,10 +120,19 @@ public final class CommandAnswers {
         }
         final List<Line> lines =
                 answer.stream().flatMap(message -> lines(message).stream()).toList();
-        return lines.stream()
-                .filter(line -> !hasSharedColours(line, lines.size() > 1, settings, gameNames))
-                .map(line -> line.text().toString())
+        return IntStream.range(0, lines.size())
+                .filter(index -> !hasSharedColours(lines.get(index), settings, gameNames))
+                .filter(index -> !isOldSide(lines, index))
+                .mapToObj(index -> lines.get(index).text().toString())
                 .toList();
+    }
+
+    /** Whether the new side of a change that is too long for one line follows. */
+    private static boolean isOldSide(final List<Line> lines, final int index) {
+        final Line line = lines.get(index);
+        return index + 1 < lines.size()
+                && lines.get(index + 1).text().indexOf(ARROW) == 0
+                && line.is(0, line.text().length(), ChatFormatting.GRAY);
     }
 
     /** A line of chat with the colour of each of its characters. */
@@ -157,10 +170,7 @@ public final class CommandAnswers {
     }
 
     private static boolean hasSharedColours(
-            final Line line,
-            final boolean severalLines,
-            final Set<String> settings,
-            final Set<String> gameNames) {
+            final Line line, final Set<String> settings, final Set<String> gameNames) {
         final Matcher prefix = PREFIX.matcher(line.text());
         final int start =
                 prefix.find() && line.is(0, prefix.end(), ChatFormatting.GRAY) ? prefix.end() : 0;
@@ -187,6 +197,13 @@ public final class CommandAnswers {
                                                             .region(name.length(), body.length())
                                                             .lookingAt());
             return !setting && !oldWords && hasSentenceColours(line, start, end, gameNames);
+        }
+        final int arrow = body.indexOf(ARROW);
+        if (arrow >= 0) {
+            final int after = start + arrow + ARROW.length();
+            if (line.is(start, after, ChatFormatting.GRAY)) {
+                return line.is(after, end, ChatFormatting.WHITE);
+            }
         }
         final Matcher entry = ENTRY.matcher(body);
         if (entry.matches()) {
@@ -218,8 +235,18 @@ public final class CommandAnswers {
             }
             return true;
         }
+        // A change and a number have rows of their own.
+        if (arrow >= 0 || NUMBER_STATE.matcher(body).matches()) {
+            return false;
+        }
+        final Matcher state = STATE.matcher(body);
         return !line.is(start, start + 1, ChatFormatting.YELLOW)
-                || !severalLines && !STATE.matcher(body).matches();
+                && (!state.matches()
+                        || hasValueColour(
+                                line,
+                                start + state.start("value"),
+                                start + state.end("value"),
+                                state.group("value")));
     }
 
     /**
@@ -275,18 +302,12 @@ public final class CommandAnswers {
         if (!cell.matches()) {
             return false;
         }
-        final String value = cell.group("value");
-        if (value.equals("enabled") || value.equals("disabled")) {
-            return false;
-        }
-        final ChatFormatting valueColour =
-                switch (value) {
-                    case "On" -> ChatFormatting.GREEN;
-                    case "Off" -> ChatFormatting.RED;
-                    default -> value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE;
-                };
         return line.is(start, start + cell.end("name"), ChatFormatting.GRAY)
-                && line.is(start + cell.start("value"), start + cell.end("value"), valueColour)
+                && hasValueColour(
+                        line,
+                        start + cell.start("value"),
+                        start + cell.end("value"),
+                        cell.group("value"))
                 && (cell.group("note") == null
                         || line.is(
                                 start + cell.start("note"),
@@ -298,6 +319,21 @@ public final class CommandAnswers {
                                 start + cell.start("link"),
                                 start + cell.end("link"),
                                 ChatFormatting.AQUA));
+    }
+
+    /** On green, Off red, a command aqua and any other value white. */
+    private static boolean hasValueColour(
+            final Line line, final int from, final int to, final String value) {
+        return switch (value) {
+            case "enabled", "disabled" -> false;
+            case "On" -> line.is(from, to, ChatFormatting.GREEN);
+            case "Off" -> line.is(from, to, ChatFormatting.RED);
+            default ->
+                    line.is(
+                            from,
+                            to,
+                            value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE);
+        };
     }
 
     private static void addExecutable(
