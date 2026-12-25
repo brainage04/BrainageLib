@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0
+
+- `KitOrder.slots` gives the inventory slot of each stack of a kit, so that every kit fills the hotbar in one order: sword, axe or fishing rod, shovel or bow, pickaxe or ender pearls, food, better food, lava, blocks, water
+
 ## 3.2.0
 
 - Every answer that `ModFeedback` sends to a command source clicks once for the player who ran the command: success, neutral and failure, however many lines it has. Messages to a player and output of the console, functions and command blocks stay silent
