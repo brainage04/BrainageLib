@@ -350,15 +350,16 @@ List<BlockPos> vein =
 | 1 | Sword |
 | 2 | Fishing rod or axe |
 | 3 | Bow or shovel |
-| 4 | Pickaxe or ender pearls |
+| 4 | Pickaxe, ender pearls or firework rockets |
 | 5 | Food |
 | 6 | The best food |
 | 7 | Lava buckets |
-| 8 | Full blocks, the largest stack first |
+| 8 | Full blocks without bookshelves, the largest stack first |
 | 9 | Water buckets |
 
 - Further stacks of a slot go above it, in the same column of the inventory
 - With both in one kit, the fishing rod, the bow and the pickaxe keep their slot. The axe, the shovel and the ender pearls take a free one of the first four, or the slot above
+- Further firework rockets take the free slots of the hotbar
 - A shield goes in the off hand, and arrows and armour stay out of the hotbar
 - Everything else, such as a spear, a mace, a crossbow or a trident, takes the first free slot of the hotbar
 - A stack that no longer fits gets `Inventory.NOT_FOUND_INDEX`

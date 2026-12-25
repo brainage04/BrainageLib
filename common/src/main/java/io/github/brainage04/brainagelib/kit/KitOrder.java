@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 
 /// The order in which every kit fills an empty inventory: sword, axe or fishing rod, shovel or bow,
 /// pickaxe or ender pearls, food, better food, lava, blocks, water.
@@ -74,7 +76,8 @@ public final class KitOrder {
     /// longer fits. The stacks themselves stay as they are.
     ///
     /// Where a kit has both, the fishing rod, the bow and the pickaxe keep their slot. The axe, the
-    /// shovel and the ender pearls then take a free one of the first four, or the slot above.
+    /// shovel and the ender pearls then take a free one of the first four, or the slot above. The
+    /// first firework rockets take the pickaxe's slot when it is free.
     public static int[] slots(final List<ItemStack> kit) {
         final KitOrder order = new KitOrder(kit);
         order.place(stack -> goesIn(stack, EquipmentSlot.Type.HAND), Inventory.SLOT_OFFHAND);
@@ -82,15 +85,16 @@ public final class KitOrder {
         order.place(stack -> stack.is(Items.FISHING_ROD), column(AXE_OR_ROD));
         order.place(stack -> stack.is(Items.BOW), column(SHOVEL_OR_BOW));
         order.place(stack -> stack.is(ItemTags.PICKAXES), column(PICKAXE_OR_PEARLS));
-        SHARING.stream()
-                .filter(sharing -> !order.placeFirst(sharing.wanted, sharing.hotbarSlot))
-                // All three look at their own slot before one of them takes another.
-                .toList()
-                .forEach(sharing -> order.placeFirst(sharing.wanted, FIRST_FOUR));
+        final List<Sharing> displaced =
+                SHARING.stream()
+                        .filter(sharing -> !order.placeFirst(sharing.wanted, sharing.hotbarSlot))
+                        .toList();
+        order.placeFirst(stack -> stack.is(Items.FIREWORK_ROCKET), PICKAXE_OR_PEARLS);
+        displaced.forEach(sharing -> order.placeFirst(sharing.wanted, FIRST_FOUR));
         SHARING.forEach(sharing -> order.place(sharing.wanted, column(sharing.hotbarSlot)));
         order.placeFood();
         order.place(stack -> stack.is(Items.LAVA_BUCKET), column(LAVA));
-        order.place(KitOrder::isFullBlock, LARGEST_FIRST, column(BLOCKS));
+        order.place(KitOrder::isBuildingBlock, LARGEST_FIRST, column(BLOCKS));
         order.place(stack -> stack.is(Items.WATER_BUCKET), column(WATER));
         order.place(KitOrder::staysInInventory, HOTBAR_LAST);
         order.place(stack -> true, HOTBAR_FIRST);
@@ -168,11 +172,14 @@ public final class KitOrder {
         return equippable != null && equippable.slot().getType() == type;
     }
 
-    private static boolean isFullBlock(final ItemStack stack) {
-        return stack.getItem() instanceof BlockItem item
-                && item.getBlock()
-                        .defaultBlockState()
-                        .isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    /// A full block, except bookshelves, which stay with the enchanting table.
+    private static boolean isBuildingBlock(final ItemStack stack) {
+        if (!(stack.getItem() instanceof BlockItem item)) {
+            return false;
+        }
+        final BlockState state = item.getBlock().defaultBlockState();
+        return state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
+                && !state.is(BlockTags.ENCHANTMENT_POWER_PROVIDER);
     }
 
     private static boolean isFood(final ItemStack stack) {

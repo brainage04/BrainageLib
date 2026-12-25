@@ -83,17 +83,23 @@ public final class KitOrderGameTests {
                         Items.GOLDEN_APPLE,
                         Items.ENCHANTED_GOLDEN_APPLE),
                 new int[] {4 + ABOVE - Inventory.SELECTION_SIZE, 4 + ABOVE, 4, 5});
-        // Further stacks go up the same column, and a block that is not a full cube does not.
+        // Rockets take the pickaxe's slot, then the free ones, and leave a pickaxe where it is.
+        kits.put(
+                kit(Items.CROSSBOW, Items.FIREWORK_ROCKET, Items.FIREWORK_ROCKET),
+                new int[] {0, 3, 1});
+        kits.put(kit(Items.FIREWORK_ROCKET, Items.IRON_PICKAXE), new int[] {0, 3});
+        // Further stacks go up the same column, and anvils and bookshelves are no such blocks.
         kits.put(
                 List.of(
                         new ItemStack(Items.ANVIL),
                         new ItemStack(Items.BOOKSHELF, 15),
+                        new ItemStack(Items.OAK_LOG, 32),
                         new ItemStack(Items.COBBLESTONE, 64),
                         new ItemStack(Items.WATER_BUCKET),
                         new ItemStack(Items.WATER_BUCKET),
                         new ItemStack(Items.LAVA_BUCKET),
                         new ItemStack(Items.LAVA_BUCKET)),
-                new int[] {0, 7 + ABOVE, 7, 8, 8 + ABOVE, 6, 6 + ABOVE});
+                new int[] {0, 1, 7 + ABOVE, 7, 8, 8 + ABOVE, 6, 6 + ABOVE});
         kits.forEach(
                 (kit, expected) -> {
                     final int[] slots = KitOrder.slots(kit);
