@@ -198,7 +198,8 @@ class ServerModHelpContractTest {
                                 ServerModHelpRegistry.validateCommands(
                                         nonExecutable, List.of(valid)));
         assertTrue(
-                executableError.getMessage().contains("does not execute"),
+                executableError.getMessage().contains("does not execute")
+                        && executableError.getMessage().contains("/tools config"),
                 executableError.getMessage());
         final CommandDispatcher<CommandSourceStack> redirected = new CommandDispatcher<>();
         redirected.register(

@@ -95,7 +95,7 @@ public final class ServerModHelpRegistry {
                 node = node.getRedirect();
             }
             node = node.getChild(word);
-            path.append('/').append(word);
+            path.append(path.isEmpty() ? '/' : ' ').append(word);
             if (node == null) {
                 throw new IllegalStateException(
                         "The "
