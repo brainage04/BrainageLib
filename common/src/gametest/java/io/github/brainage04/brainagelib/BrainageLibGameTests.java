@@ -199,6 +199,17 @@ public final class BrainageLibGameTests {
                     0,
                     "The click sound is a packet, not a chat message");
             context.assertValueEqual(player.clicks(), 1, "A player-only command clicks");
+            player.clearMessages();
+            feedback.rows(
+                    player.player(),
+                    AnswerRows.create()
+                            .heading("Trades")
+                            .links(List.of(AnswerRows.Link.run("Stop", "/trades stop"))));
+            context.assertValueEqual(
+                    player.messageTexts(),
+                    List.of("[Test Tools] Trades", "[Stop]"),
+                    "A player gets the rows and the links without a command");
+            context.assertValueEqual(player.clicks(), 0, "Rows without a command stay silent");
             assertOneClickPerCommand(context, feedback, player);
             CommandAnswers.check(
                     player,

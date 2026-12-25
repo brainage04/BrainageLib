@@ -129,6 +129,7 @@ FEEDBACK.rows(source, AnswerRows.create()
         .links(List.of(Link.run("Turn off", "/example disable"), Link.suggest("Change mode", "/example mode "))));
 ```
 
+- `rows(player, rows)` shows the same rows to a player who ran no command, without a click
 - `Cell.command(command)` puts the command in the chat box when a player clicks the value, and `Cell.hint(text)` explains the value when a player points at it. `Cell.note(text)` adds white text in brackets.
 - `links` is a line of clickable words that only a player gets. The console gets the other lines.
 - `heading`, `text`, `entry` and `command` write a title, a sentence, a list entry and a line of a help page.

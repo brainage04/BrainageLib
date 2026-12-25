@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSource;
@@ -90,19 +91,25 @@ public final class ModFeedback {
     /** Answers with {@code rows}, of which only the first line names the mod. */
     public int rows(final CommandSourceStack source, final AnswerRows rows) {
         clickOnce(source, CommandSource::acceptsSuccess);
-        String linePrefix = this.prefix;
-        for (Component line : rows.lines(runner(source) != null)) {
-            final Component message = prefixed(linePrefix, line);
-            source.sendSuccess(() -> message, false);
-            linePrefix = "";
-        }
+        this.eachLine(rows, runner(source) != null, line -> source.sendSuccess(() -> line, false));
         return 1;
     }
 
-    private static Component prefixed(final String prefix, final Component line) {
-        return Component.empty()
-                .append(Component.literal(prefix).withStyle(ChatFormatting.GRAY))
-                .append(line);
+    /** Shows {@code rows} to a player, for something they ran no command for. */
+    public void rows(final ServerPlayer player, final AnswerRows rows) {
+        this.eachLine(rows, true, player::sendSystemMessage);
+    }
+
+    private void eachLine(
+            final AnswerRows rows, final boolean forPlayer, final Consumer<Component> send) {
+        String linePrefix = this.prefix;
+        for (Component line : rows.lines(forPlayer)) {
+            send.accept(
+                    Component.empty()
+                            .append(Component.literal(linePrefix).withStyle(ChatFormatting.GRAY))
+                            .append(line));
+            linePrefix = "";
+        }
     }
 
     /** Answers with several lines, of which only the first names the mod. */
