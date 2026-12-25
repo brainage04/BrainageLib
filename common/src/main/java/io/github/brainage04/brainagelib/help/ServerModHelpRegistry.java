@@ -84,8 +84,7 @@ public final class ServerModHelpRegistry {
         final MutableComponent message =
                 Component.empty()
                         .append(Component.literal("[BrainageLib] ").withStyle(ChatFormatting.GRAY))
-                        .append(
-                                Component.literal(uses + ".\n").withStyle(ChatFormatting.WHITE))
+                        .append(Component.literal(uses + ".\n").withStyle(ChatFormatting.WHITE))
                         .append(AnswerRows.Link.run("Show commands", "/brainagelib help").text());
         if (operator && entries.stream().anyMatch(entry -> entry.adminConfigCommand() != null)) {
             message.append(" ")

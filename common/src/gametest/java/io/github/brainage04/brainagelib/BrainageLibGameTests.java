@@ -35,6 +35,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
@@ -640,7 +641,12 @@ public final class BrainageLibGameTests {
                                 && notices(fixture, "[Server settings]") == 0,
                         "A player gets no link to the settings, got " + fixture.messageTexts());
                 ServerModHelpRegistry.register(configurable);
-                server.getPlayerList().op(player.nameAndId());
+                // The GameTest server gives operators no level of their own.
+                server.getPlayerList()
+                        .op(
+                                player.nameAndId(),
+                                Optional.of(LevelBasedPermissionSet.OWNER),
+                                Optional.empty());
                 FirstJoinHelpState.playerJoined(player, server);
                 context.assertValueEqual(
                         notices(fixture, "Join Test Tools"),

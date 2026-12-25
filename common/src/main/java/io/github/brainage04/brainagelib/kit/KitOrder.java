@@ -42,7 +42,8 @@ public final class KitOrder {
                     new Sharing(stack -> stack.is(Items.ENDER_PEARL), PICKAXE_OR_PEARLS));
 
     private static final int[] FIRST_FOUR = {SWORD, AXE_OR_ROD, SHOVEL_OR_BOW, PICKAXE_OR_PEARLS};
-    private static final int[] HOTBAR_FIRST = IntStream.range(0, Inventory.INVENTORY_SIZE).toArray();
+    private static final int[] HOTBAR_FIRST =
+            IntStream.range(0, Inventory.INVENTORY_SIZE).toArray();
     private static final int[] HOTBAR_LAST =
             IntStream.concat(
                             IntStream.range(Inventory.SELECTION_SIZE, Inventory.INVENTORY_SIZE),
@@ -148,12 +149,14 @@ public final class KitOrder {
 
     /// The hotbar slot, then the slots above it from the bottom row of the inventory up.
     private static int[] column(final int hotbarSlot) {
-        return new int[] {
-            hotbarSlot,
-            hotbarSlot + 3 * Inventory.SELECTION_SIZE,
-            hotbarSlot + 2 * Inventory.SELECTION_SIZE,
-            hotbarSlot + Inventory.SELECTION_SIZE
-        };
+        final int bottomRow = Inventory.INVENTORY_SIZE - Inventory.SELECTION_SIZE;
+        return IntStream.concat(
+                        IntStream.of(hotbarSlot),
+                        IntStream.iterate(
+                                bottomRow + hotbarSlot,
+                                slot -> slot >= Inventory.SELECTION_SIZE,
+                                slot -> slot - Inventory.SELECTION_SIZE))
+                .toArray();
     }
 
     private static boolean staysInInventory(final ItemStack stack) {
