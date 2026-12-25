@@ -371,6 +371,11 @@ public final class BrainageLibGameTests {
                                                                 .withStyle(
                                                                         ChatFormatting.YELLOW))));
         wrong.put(
+                "yellow sentence",
+                Component.literal("Nothing changed.").withStyle(ChatFormatting.YELLOW));
+        wrong.put("white state", white("Vein Mining is enabled."));
+        wrong.put("white Off", white("Vein Mining is now Off."));
+        wrong.put(
                 "white name", Component.literal("Ore Limit: 128").withStyle(ChatFormatting.WHITE));
         wrong.put(
                 "white link",
@@ -425,6 +430,9 @@ public final class BrainageLibGameTests {
                         List.of(
                                 Component.literal("Unknown player: Alex")
                                         .withStyle(ChatFormatting.RED),
+                                white("Nothing changed."),
+                                AnswerRows.nowOnOff(white("Vein Mining"), false)
+                                        .withStyle(ChatFormatting.WHITE),
                                 Component.literal("Teleported to: Alex")
                                         .withStyle(ChatFormatting.GREEN),
                                 Component.literal("Enchanted ")
@@ -568,6 +576,13 @@ public final class BrainageLibGameTests {
         final var entry =
                 ServerModHelpEntry.playerOnly(
                         "gametest_join", "Join Test Tools", "Join tools.", "/join help");
+        final var configurable =
+                new ServerModHelpEntry(
+                        "gametest_settings",
+                        "Join Settings Tools",
+                        "Settings.",
+                        "/settings help",
+                        "/settings config");
         final byte[] original;
         try {
             original = Files.exists(path) ? Files.readAllBytes(path) : null;
@@ -586,6 +601,10 @@ public final class BrainageLibGameTests {
                         notices(fixture, "Join Test Tools"),
                         1,
                         "First join must send exactly one notice");
+                context.assertValueEqual(
+                        CommandAnswers.unsharedLines(fixture.messages()),
+                        List.of(),
+                        "The notice has the colours of every answer");
                 context.assertTrue(
                         Files.readString(path).contains(player.getUUID().toString()),
                         "Acknowledgement must be written immediately");
@@ -606,16 +625,28 @@ public final class BrainageLibGameTests {
                 Files.delete(path);
                 FirstJoinHelpState.serverStopped();
                 FirstJoinHelpState.serverStarted(server);
+                context.assertTrue(
+                        fixture.received("[Show commands]")
+                                && !fixture.received("[Server settings]"),
+                        "A player gets no link to the settings, got " + fixture.messageTexts());
+                ServerModHelpRegistry.register(configurable);
+                server.getPlayerList().op(player.nameAndId());
                 FirstJoinHelpState.playerJoined(player, server);
                 context.assertValueEqual(
                         notices(fixture, "Join Test Tools"),
                         2,
                         "A fresh world's state must not retain previous acknowledgements");
+                context.assertTrue(
+                        notices(fixture, "Join Settings Tools and Join Test Tools.") == 1
+                                && fixture.received("[Show commands] [Server settings]"),
+                        "An operator gets the link to the settings, got " + fixture.messageTexts());
+                server.getPlayerList().deop(player.nameAndId());
             }
         } catch (IOException exception) {
             throw new AssertionError("First-join persistence failed", exception);
         } finally {
             ServerModHelpRegistry.unregister(entry);
+            ServerModHelpRegistry.unregister(configurable);
             restore(server, path, original);
         }
         context.succeed();
@@ -747,7 +778,7 @@ public final class BrainageLibGameTests {
             "[Test Tools] Saved settings",
             "[Test Tools] Cannot save settings"
         };
-        final int[] colors = {0xFFFF55, 0x55FF55, 0xFF5555};
+        final int[] colors = {0xFFFFFF, 0x55FF55, 0xFF5555};
         for (int index = 0; index < text.length; index++) {
             final Component message = messages.get(index);
             context.assertValueEqual(message.getString(), text[index], "Formatted feedback text");

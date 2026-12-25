@@ -106,7 +106,7 @@ FEEDBACK.success(source, "Configuration saved.", false);
 FEEDBACK.failure(source, "Configuration could not be saved.");
 ```
 
-Messages receive a grey `[Example Mod]` prefix and a consistent yellow, green, or red body. The API accepts either components or formatted strings.
+Messages receive a grey `[Example Mod]` prefix and a white, green, or red body. The API accepts either components or formatted strings.
 
 An answer to a command source also plays the UI click once for the player who ran the command, however many lines the answer has. A message to a player does not click, so use it for what one player's command tells another. `notificationSound(player)` plays the click for something that happens to a player without a command of their own, such as a request from somebody else.
 

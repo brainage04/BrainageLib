@@ -4,6 +4,8 @@
 
 - `KitOrder.slots` gives the inventory slot of each stack of a kit, so that every kit fills the hotbar in one order: sword, axe or fishing rod, shovel or bow, pickaxe or ender pearls, food, better food, lava, blocks, water
 - `ModFeedback.rows` also takes a player, for rows that answer no command. It does not click
+- `ModFeedback.neutral` writes white instead of yellow, and a player's first join shows two clickable words under the list of mods instead of a yellow sentence with commands
+- `CommandAnswers.check` refuses every line that starts yellow, and a sentence such as `Vein Mining is enabled.` that is not written with `AnswerRows.nowOnOff`
 
 ## 3.2.0
 

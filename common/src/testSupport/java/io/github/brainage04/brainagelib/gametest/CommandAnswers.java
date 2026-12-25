@@ -39,7 +39,7 @@ public final class CommandAnswers {
 
     /** The same in a sentence, as in {@code Vein Mining is enabled.} */
     private static final Pattern STATE =
-            Pattern.compile(".* is (enabled|disabled|On|Off|[0-9.]+)\\.?");
+            Pattern.compile(".* is (now )?(?<value>enabled|disabled|On|Off|[0-9.]+)\\.?");
 
     private static final Pattern OLD_STATE = Pattern.compile(" is (now )?(enabled|disabled)\\b");
 
@@ -117,7 +117,7 @@ public final class CommandAnswers {
         final List<Line> lines =
                 answer.stream().flatMap(message -> lines(message).stream()).toList();
         return lines.stream()
-                .filter(line -> !hasSharedColours(line, lines.size() > 1, settings, gameNames))
+                .filter(line -> !hasSharedColours(line, settings, gameNames))
                 .map(line -> line.text().toString())
                 .toList();
     }
@@ -157,10 +157,7 @@ public final class CommandAnswers {
     }
 
     private static boolean hasSharedColours(
-            final Line line,
-            final boolean severalLines,
-            final Set<String> settings,
-            final Set<String> gameNames) {
+            final Line line, final Set<String> settings, final Set<String> gameNames) {
         final Matcher prefix = PREFIX.matcher(line.text());
         final int start =
                 prefix.find() && line.is(0, prefix.end(), ChatFormatting.GRAY) ? prefix.end() : 0;
@@ -218,8 +215,14 @@ public final class CommandAnswers {
             }
             return true;
         }
+        final Matcher state = STATE.matcher(body);
         return !line.is(start, start + 1, ChatFormatting.YELLOW)
-                || !severalLines && !STATE.matcher(body).matches();
+                && (!state.matches()
+                        || hasValueColour(
+                                line,
+                                start + state.start("value"),
+                                start + state.end("value"),
+                                state.group("value")));
     }
 
     /**
@@ -275,18 +278,12 @@ public final class CommandAnswers {
         if (!cell.matches()) {
             return false;
         }
-        final String value = cell.group("value");
-        if (value.equals("enabled") || value.equals("disabled")) {
-            return false;
-        }
-        final ChatFormatting valueColour =
-                switch (value) {
-                    case "On" -> ChatFormatting.GREEN;
-                    case "Off" -> ChatFormatting.RED;
-                    default -> value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE;
-                };
         return line.is(start, start + cell.end("name"), ChatFormatting.GRAY)
-                && line.is(start + cell.start("value"), start + cell.end("value"), valueColour)
+                && hasValueColour(
+                        line,
+                        start + cell.start("value"),
+                        start + cell.end("value"),
+                        cell.group("value"))
                 && (cell.group("note") == null
                         || line.is(
                                 start + cell.start("note"),
@@ -298,6 +295,21 @@ public final class CommandAnswers {
                                 start + cell.start("link"),
                                 start + cell.end("link"),
                                 ChatFormatting.AQUA));
+    }
+
+    /** On green, Off red, a command aqua and any other value white. */
+    private static boolean hasValueColour(
+            final Line line, final int from, final int to, final String value) {
+        return switch (value) {
+            case "enabled", "disabled" -> false;
+            case "On" -> line.is(from, to, ChatFormatting.GREEN);
+            case "Off" -> line.is(from, to, ChatFormatting.RED);
+            default ->
+                    line.is(
+                            from,
+                            to,
+                            value.startsWith("/") ? ChatFormatting.AQUA : ChatFormatting.WHITE);
+        };
     }
 
     private static void addExecutable(

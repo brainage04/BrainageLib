@@ -52,7 +52,7 @@ public final class ModFeedback {
     }
 
     public void neutral(final ServerPlayer player, final Component message) {
-        player.sendSystemMessage(this.decorate(ChatFormatting.YELLOW, message));
+        player.sendSystemMessage(this.decorate(ChatFormatting.WHITE, message));
     }
 
     public void neutral(
@@ -79,7 +79,7 @@ public final class ModFeedback {
 
     public int neutral(final CommandSourceStack source, final Component message) {
         clickOnce(source, CommandSource::acceptsSuccess);
-        source.sendSuccess(() -> this.decorate(ChatFormatting.YELLOW, message), false);
+        source.sendSuccess(() -> this.decorate(ChatFormatting.WHITE, message), false);
         return 1;
     }
 

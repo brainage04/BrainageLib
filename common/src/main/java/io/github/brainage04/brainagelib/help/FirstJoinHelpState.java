@@ -49,7 +49,7 @@ public final class FirstJoinHelpState {
         final boolean operator =
                 Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
                         .test(player.createCommandSourceStack());
-        player.sendSystemMessage(ServerModHelpRegistry.firstJoinMessage(operator));
+        ServerModHelpRegistry.welcome(player, operator);
         save();
     }
 
