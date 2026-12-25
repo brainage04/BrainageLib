@@ -24,7 +24,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /// The order in which every kit fills an empty inventory: sword, axe or fishing rod, shovel or bow,
-/// pickaxe or ender pearls, food, better food, lava, blocks, water.
+/// pickaxe, ender pearls or firework rockets, food, better food, lava, blocks, water.
 public final class KitOrder {
     private static final int SWORD = 0;
     private static final int AXE_OR_ROD = 1;
