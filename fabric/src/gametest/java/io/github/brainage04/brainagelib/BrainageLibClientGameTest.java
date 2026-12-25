@@ -51,13 +51,17 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        ServerModHelpRegistry.register(PLAYER_HELP);
-        ServerModHelpRegistry.register(OPERATOR_CONFIG);
         try {
             ClientGameTestServers.withDedicatedServer(
                     context,
                     ClientGameTestServers.flatServerProperties(),
                     "BrainageLib client chat behavior",
+                    server ->
+                            server.runOnServer(
+                                    _ -> {
+                                        ServerModHelpRegistry.register(PLAYER_HELP);
+                                        ServerModHelpRegistry.register(OPERATOR_CONFIG);
+                                    }),
                     server -> {
                         awaitChat(
                                 context,
@@ -159,11 +163,11 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                     });
             // The test's dedicated server runs in this game instance, so its end must clear it.
             context.waitFor(client -> CurrentServer.get() == null);
-            theOwnerChangesSettingsWithCheatsOff(context);
         } finally {
             ServerModHelpRegistry.unregister(OPERATOR_CONFIG);
             ServerModHelpRegistry.unregister(PLAYER_HELP);
         }
+        theOwnerChangesSettingsWithCheatsOff(context);
     }
 
     private static void theOwnerChangesSettingsWithCheatsOff(final ClientGameTestContext context) {

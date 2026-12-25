@@ -2,6 +2,7 @@ package io.github.brainage04.brainagelib.feedback;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import io.github.brainage04.brainagelib.help.PlayerHints;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -33,14 +34,17 @@ public final class ModFeedback {
     private static final Set<CommandSourceStack> CLICKED =
             Collections.newSetFromMap(new WeakHashMap<>());
 
+    private final String modName;
     private final String prefix;
 
-    private ModFeedback(final String prefix) {
+    private ModFeedback(final String modName, final String prefix) {
+        this.modName = modName;
         this.prefix = prefix;
     }
 
     public static ModFeedback create(final String modName) {
-        return new ModFeedback("[" + requireText(modName, "modName") + "] ");
+        final String name = requireText(modName, "modName");
+        return new ModFeedback(name, "[" + name + "] ");
     }
 
     /**
@@ -48,7 +52,29 @@ public final class ModFeedback {
      * {@link #neutralLines} does this for lines that are all neutral.
      */
     public ModFeedback withoutPrefix() {
-        return new ModFeedback("");
+        return new ModFeedback(this.modName, "");
+    }
+
+    /**
+     * Shows a hint to {@code player} once across worlds, after the mod's grey name and in white. It
+     * waits its turn behind another hint for the same player.
+     */
+    public boolean hintOnce(
+            final ServerPlayer player, final String hintId, final Component message) {
+        return PlayerHints.showOnce(player, this.modName, hintId, message);
+    }
+
+    public boolean hintOnce(
+            final ServerPlayer player,
+            final String hintId,
+            final String message,
+            final Object... arguments) {
+        return this.hintOnce(player, hintId, literal(message, arguments));
+    }
+
+    /** Records {@code hintId} as seen without showing it, such as when the player acted first. */
+    public void markHintSeen(final ServerPlayer player, final String hintId) {
+        PlayerHints.markSeen(player, this.modName, hintId);
     }
 
     public void neutral(final ServerPlayer player, final Component message) {
@@ -173,15 +199,6 @@ public final class ModFeedback {
      * as another player's request. The answer to a command already clicks.
      */
     public void notificationSound(final ServerPlayer player) {
-        playClick(player);
-    }
-
-    /**
-     * @deprecated an answer to a command source clicks by itself, and {@link #notificationSound} is
-     *     for everything else
-     */
-    @Deprecated(forRemoval = true)
-    public void click(final ServerPlayer player) {
         playClick(player);
     }
 

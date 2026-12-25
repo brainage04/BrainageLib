@@ -45,6 +45,21 @@ public final class BrainageLibGameTest {
     }
 
     @GameTest
+    public void helpEntriesRequireSubcommandsAndRegisteredCommands(final GameTestHelper context) {
+        BrainageLibGameTests.helpEntriesRequireSubcommandsAndRegisteredCommands(context);
+    }
+
+    @GameTest
+    public void configurationPermissionMatchesMayChangeSettings(final GameTestHelper context) {
+        BrainageLibGameTests.configurationPermissionMatchesMayChangeSettings(context);
+    }
+
+    @GameTest(maxTicks = 120)
+    public void hintsShowOncePerPlayerAcrossWorlds(final GameTestHelper context) {
+        BrainageLibGameTests.hintsShowOncePerPlayerAcrossWorlds(context);
+    }
+
+    @GameTest
     public void highestGoverningPolicyDecides(final GameTestHelper context) {
         DropCaptureGameTests.highestGoverningPolicyDecides(context);
     }

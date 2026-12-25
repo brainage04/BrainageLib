@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import io.github.brainage04.brainagelib.BrainageLib;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.storage.JsonFile;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,7 +12,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
@@ -46,9 +46,7 @@ public final class FirstJoinHelpState {
         if (ServerModHelpRegistry.entries().isEmpty() || !NOTIFIED_PLAYERS.add(player.getUUID())) {
             return;
         }
-        final boolean operator =
-                Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
-                        .test(player.createCommandSourceStack());
+        final boolean operator = ConfigCommand.mayChangeSettings(player.createCommandSourceStack());
         player.sendSystemMessage(ServerModHelpRegistry.firstJoinMessage(operator));
         save();
     }

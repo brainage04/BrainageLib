@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.0
+
+- `ServerModHelpEntry` requires `helpCommand` to be null or `/<command> help` and `adminConfigCommand` to be null or `/<command> config`, so a bare `/veinminer` is refused when the mod registers it. `ServerModHelpEntry.descriptionOnly(...)` adds a mod to `/brainagelib help` without a command
+- `ServerModHelpRegistry.validateCommands` checks every registered help and config command against the server's Brigadier tree when the server starts, and fails with the mod id and missing command
+- `/brainagelib help` rows show a mod's one-sentence description and link only the mods that have a help command
+- `HelpPage.line` refuses text that starts with `/`; add every command with `command(...)` or `operatorCommand(...)`
+- `ModFeedback.hintOnce` shows a mod's one-sentence hint to a player for the first time only, with the grey mod prefix and white body. Seen hints are saved per player UUID in `config/brainagelib-hints.json`, so a hint is not repeated in another world or after a restart. Hints for one player are at least `PlayerHints.SPACING_TICKS` apart, hints of the same mod on the same tick share one line, and `ModFeedback.markHintSeen` records a hint the player already performed
+- `/brainagelib config` and the operator link in the first-join notice follow `ConfigCommand.mayChangeSettings`: operators of level 2, the owner of a single-player world and the console, never command blocks or functions
+- Removed the deprecated `ModFeedback.click`; answers to commands click by themselves and `ModFeedback.notificationSound` is for messages a player did not run a command for
+
 ## 3.3.0
 
 - `KitOrder.slots` gives the inventory slot of each stack of a kit, so that every kit fills the hotbar in one order: sword, axe or fishing rod, shovel or bow, pickaxe, ender pearls or firework rockets, food, better food, lava, blocks, water

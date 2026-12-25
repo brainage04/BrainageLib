@@ -16,7 +16,15 @@ class HelpPageTest {
         assertThrows(IllegalArgumentException.class, () -> this.page.line(""));
         assertThrows(IllegalArgumentException.class, () -> this.page.line("   "));
         assertThrows(NullPointerException.class, () -> this.page.line(null));
-        assertDoesNotThrow(() -> this.page.line("/example - show this page"));
+        assertDoesNotThrow(() -> this.page.line("A note about the command."));
+    }
+
+    @Test
+    void slashCommandsMustUseCommandRows() {
+        assertThrows(
+                IllegalArgumentException.class, () -> this.page.line("/example - show this page"));
+        assertThrows(IllegalArgumentException.class, () -> this.page.line("/example %s", "help"));
+        assertDoesNotThrow(() -> this.page.line("You can have up to %d lines.", 2));
     }
 
     @Test

@@ -1,12 +1,17 @@
 package io.github.brainage04.brainagelib.help;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.brigadier.CommandDispatcher;
+import java.util.List;
 import net.minecraft.SharedConstants;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -87,6 +92,99 @@ class ServerModHelpContractTest {
                 () -> ServerModHelpEntry.playerOnly("valid", "Tools", "Description", "tools"));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new ServerModHelpEntry("valid", "Tools", "Description", "/tools", "config"));
+                () ->
+                        new ServerModHelpEntry(
+                                "valid", "Tools", "Description", "/tools help", "config"));
+    }
+
+    @Test
+    void helpAndConfigCommandsMustNameTheirSubcommand() {
+        final ServerModHelpEntry valid =
+                new ServerModHelpEntry(
+                        "vein_miner",
+                        "VeinMiner",
+                        "Mines connected blocks.",
+                        "/veinminer help",
+                        "/veinminer config");
+        assertEquals("/veinminer help", valid.helpCommand());
+        assertEquals("/veinminer config", valid.adminConfigCommand());
+        final ServerModHelpEntry descriptionOnly =
+                ServerModHelpEntry.descriptionOnly("flooded_end", "FloodedEnd", "Floods the End.");
+        assertNull(descriptionOnly.helpCommand());
+        assertNull(descriptionOnly.adminConfigCommand());
+        assertNull(
+                ServerModHelpEntry.playerOnly("plain", "Plain", "Description", null).helpCommand());
+        for (String invalid :
+                List.of(
+                        "/veinminer",
+                        "/veinminer help me",
+                        "/VeinMiner help",
+                        "/vein-miner help",
+                        "veinminer help",
+                        "/help")) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () ->
+                            ServerModHelpEntry.playerOnly(
+                                    "vein_miner", "VeinMiner", "Description", invalid),
+                    invalid);
+        }
+        for (String invalid :
+                List.of(
+                        "/veinminer",
+                        "/veinminer config now",
+                        "/VeinMiner config",
+                        "veinminer config")) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () ->
+                            new ServerModHelpEntry(
+                                    "vein_miner",
+                                    "VeinMiner",
+                                    "Description",
+                                    "/veinminer help",
+                                    invalid),
+                    invalid);
+        }
+    }
+
+    @Test
+    void registeredCommandsMustExistInTheServerCommandTree() {
+        final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        dispatcher.register(
+                Commands.literal("tools")
+                        .then(Commands.literal("help").executes(_ -> 1))
+                        .then(Commands.literal("config").executes(_ -> 1)));
+        final ServerModHelpEntry valid =
+                new ServerModHelpEntry(
+                        "tools_mod", "Tools", "Tools.", "/tools help", "/tools config");
+        assertDoesNotThrow(
+                () -> ServerModHelpRegistry.validateCommands(dispatcher, List.of(valid)));
+        final ServerModHelpEntry missingHelp =
+                ServerModHelpEntry.playerOnly(
+                        "missing_mod", "Missing", "Missing.", "/missing help");
+        final IllegalStateException helpError =
+                assertThrows(
+                        IllegalStateException.class,
+                        () ->
+                                ServerModHelpRegistry.validateCommands(
+                                        dispatcher, List.of(missingHelp)));
+        assertTrue(
+                helpError.getMessage().contains("missing_mod")
+                        && helpError.getMessage().contains("/missing"),
+                helpError.getMessage());
+        final ServerModHelpEntry missingConfig =
+                new ServerModHelpEntry(
+                        "tools_mod", "Tools", "Tools.", "/tools help", "/other config");
+        final IllegalStateException configError =
+                assertThrows(
+                        IllegalStateException.class,
+                        () ->
+                                ServerModHelpRegistry.validateCommands(
+                                        dispatcher, List.of(missingConfig)));
+        assertTrue(
+                configError.getMessage().contains("tools_mod")
+                        && configError.getMessage().contains("/other"),
+                configError.getMessage());
     }
 }

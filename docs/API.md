@@ -6,8 +6,8 @@ BrainageLib is on Maven Central from 1.3.0 onward: `io.github.brainage04:brainag
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib:3.3.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib:3.3.0"
+    implementation "io.github.brainage04:brainagelib:3.4.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib:3.4.0"
 }
 ```
 
@@ -15,7 +15,7 @@ For NeoForge, use the loader-specific artifact:
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib-neoforge:3.3.0"
+    implementation "io.github.brainage04:brainagelib-neoforge:3.4.0"
 }
 ```
 
@@ -24,7 +24,7 @@ Declare the runtime requirement in `fabric.mod.json`, capped below the next majo
 ```json
 {
   "depends": {
-    "brainagelib": ">=3.3.0 <4.0.0"
+    "brainagelib": ">=3.4.0 <4.0.0"
   }
 }
 ```
@@ -35,7 +35,7 @@ For NeoForge, declare `brainagelib` as a required dependency in `META-INF/neofor
 [[dependencies.examplemod]]
 modId="brainagelib"
 type="required"
-versionRange="[3.3.0,4.0.0)"
+versionRange="[3.4.0,4.0.0)"
 ordering="AFTER"
 side="BOTH"
 ```
@@ -49,7 +49,7 @@ For workspace development, MinecraftModConventions' `workspaceDependencies` comp
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLib') {
-        coordinate.set("io.github.brainage04:brainagelib:3.3.0")
+        coordinate.set("io.github.brainage04:brainagelib:3.4.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
@@ -152,7 +152,7 @@ ServerModHelpRegistry.register(new ServerModHelpEntry(
 ));
 ```
 
-Use `ServerModHelpEntry.playerOnly(...)` when the mod has no operator configuration command.
+The description says what the player does with the mod, in one sentence. `helpCommand` is null or `/<command> help`; `adminConfigCommand` is null or `/<command> config`. Use `ServerModHelpEntry.playerOnly(...)` when the mod has no operator configuration command, or `ServerModHelpEntry.descriptionOnly(...)` when it has no help command either. The server checks that every registered command exists in its command tree when it starts and fails with the mod id and missing command.
 
 `HelpPage` prints a mod's own `/<mod>` page in the same style and registers the root and its `help` child together:
 
@@ -166,9 +166,19 @@ HelpPage.create(FEEDBACK, "example")
 
 The third text shows when a player points at the command. An operator command appears, under its own heading, only for a source that the server's command tree lets use it. Chat shows ten lines of 320 pixels to a player who is not typing, so keep each command on one line. In a client GameTest, `ChatFit.check(ChatFit.answer(server, "example help"))` checks both, with `answer` on the server thread and `check` on the client thread.
 
-The first line defaults to `Player commands:`, and `heading(...)` replaces it. `line(...)` throws `IllegalArgumentException` for a blank message, so a bad page fails when the mod registers it. `show(source)` prints the page wherever it is called and returns 1.
+The first line defaults to `Player commands:`, and `heading(...)` replaces it. `line(...)` adds plain text only and refuses a message that starts with `/`, so every command goes through `command(...)` or `operatorCommand(...)`; it throws `IllegalArgumentException` for a blank message too, so a bad page fails when the mod registers it. `show(source)` prints the page wherever it is called and returns 1.
 
 Brigadier merges the page's `/example` root with the mod's own `/example` root. The root registered first keeps its `requires`, and the root registered last decides what `/example` alone runs. Put permission checks on the mod's subcommands, not on its `/example` root, so that they hold in either registration order.
+
+## One-time hints
+
+A mod shows a one-sentence hint to a player once, at the first moment it is useful:
+
+```java
+FEEDBACK.hintOnce(player, "reroll", "Sneak and right-click a villager with an emerald to reroll its trades.");
+```
+
+The message has the grey `[ModName]` prefix and a white body (or `Component` styled through `AnswerRows`), so vanilla clients see it as server chat. Seen hints are saved per player UUID in `brainagelib-hints.json` in the server's config folder, not the world folder, so a hint does not repeat in another world or after a restart. Hints for one player are at least `PlayerHints.SPACING_TICKS` ticks apart and same-tick hints from one mod share one line, so two mods never talk at once. Call `FEEDBACK.markHintSeen(player, "reroll")` when the player performs the action themselves, so a hint does not arrive after they already know it.
 
 ## Saved files
 
@@ -451,14 +461,14 @@ A chunk that is not loaded is loaded off the server thread first. The method the
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLibGameTest') {
-        coordinate.set("io.github.brainage04:brainagelib-gametest:3.3.0")
+        coordinate.set("io.github.brainage04:brainagelib-gametest:3.4.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
 
 dependencies {
-    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.3.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.3.0"
+    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.4.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.4.0"
 }
 ```
 

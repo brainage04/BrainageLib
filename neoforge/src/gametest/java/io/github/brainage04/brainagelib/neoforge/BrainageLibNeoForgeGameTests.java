@@ -111,6 +111,16 @@ public final class BrainageLibNeoForgeGameTests {
                             "game_test_player_joins_runs_commands_and_cleans_up",
                             BrainageLibGameTests::gameTestPlayerJoinsRunsCommandsAndCleansUp),
                     new TestFunction(
+                            "help_entries_require_subcommands_and_registered_commands",
+                            BrainageLibGameTests
+                                    ::helpEntriesRequireSubcommandsAndRegisteredCommands),
+                    new TestFunction(
+                            "configuration_permission_matches_may_change_settings",
+                            BrainageLibGameTests::configurationPermissionMatchesMayChangeSettings),
+                    new TestFunction(
+                            "hints_show_once_per_player_across_worlds",
+                            BrainageLibGameTests::hintsShowOncePerPlayerAcrossWorlds),
+                    new TestFunction(
                             "highest_governing_drop_policy_decides",
                             DropCaptureGameTests::highestGoverningPolicyDecides),
                     new TestFunction(

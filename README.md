@@ -5,7 +5,8 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 ## Features
 
 - **Consistent messages**: grey mod-name prefix, white/green/red body
-- **Combined help**: player help and operator config command lists for all registered mods
+- **Combined help**: player help and operator config command lists for all registered mods, with one-sentence descriptions
+- **One-time hints**: a mod's one-sentence hint sent once per player across worlds (saved in `config/brainagelib-hints.json` and spaced apart so two mods never talk at once)
 - **One first-join notice**: one notice per world on a player's first join, naming every registered mod (acknowledged per player UUID in `brainagelib-first-join-help.json` in the world folder)
 - **Drop capture**: shared by Telekinesis and others - sends drops and experience to the responsible player (blocks they break, mobs they kill, item frames, glow item frames, paintings, cushions, armour stands, boats and minecarts with contents, their explosions including beds and respawn anchors, leaves of trees they fell, columns losing support), does nothing alone
 - **Connected-block search**: shared by VeinMiner and others - connected blocks nearest first (loaded chunks only)
@@ -21,8 +22,8 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 
 ## Commands
 
-- `/brainagelib [help]` - lists registered mods, their descriptions and player help commands
-- `/brainagelib config` - lists operator configuration commands, and requires operator permission level 2
+- `/brainagelib [help]` - lists registered mods, their one-sentence descriptions and player help commands
+- `/brainagelib config` - lists operator configuration commands for operators of level 2, single-player world owners and the console
 
 ## Documentation
 

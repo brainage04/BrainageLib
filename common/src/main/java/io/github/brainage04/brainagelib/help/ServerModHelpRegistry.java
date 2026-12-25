@@ -1,5 +1,7 @@
 package io.github.brainage04.brainagelib.help;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import java.util.ArrayList;
@@ -48,11 +50,62 @@ public final class ServerModHelpRegistry {
         }
         final AnswerRows rows = AnswerRows.create().heading("Installed mods:");
         for (ServerModHelpEntry entry : entries) {
-            rows.row(
-                    AnswerRows.Cell.of(Component.literal(entry.displayName()), entry.description())
-                            .link(entry.helpCommand()));
+            final AnswerRows.Cell cell =
+                    AnswerRows.Cell.of(Component.literal(entry.displayName()), entry.description());
+            if (entry.helpCommand() != null) {
+                cell.link(entry.helpCommand());
+            }
+            rows.row(cell);
         }
         return FEEDBACK.rows(source, rows);
+    }
+
+    /**
+     * Refuses to start when a registered mod's help or config command is absent from the server's
+     * command tree, so that a wrong command is caught when the server starts rather than in a chat
+     * answer.
+     */
+    public static void validateCommands(final CommandDispatcher<CommandSourceStack> dispatcher) {
+        validateCommands(dispatcher, entries());
+    }
+
+    public static void validateCommands(
+            final CommandDispatcher<CommandSourceStack> dispatcher,
+            final List<ServerModHelpEntry> entries) {
+        Objects.requireNonNull(dispatcher, "dispatcher");
+        Objects.requireNonNull(entries, "entries");
+        for (final ServerModHelpEntry entry : entries) {
+            validateCommand(dispatcher, entry.modId(), "help", entry.helpCommand());
+            validateCommand(dispatcher, entry.modId(), "config", entry.adminConfigCommand());
+        }
+    }
+
+    private static void validateCommand(
+            final CommandDispatcher<CommandSourceStack> dispatcher,
+            final String modId,
+            final String kind,
+            final String command) {
+        if (command == null) {
+            return;
+        }
+        CommandNode<CommandSourceStack> node = dispatcher.getRoot();
+        final StringBuilder path = new StringBuilder();
+        for (final String word : command.substring(1).split(" ")) {
+            node = node.getChild(word);
+            path.append('/').append(word);
+            if (node == null) {
+                throw new IllegalStateException(
+                        "The "
+                                + kind
+                                + " command of mod "
+                                + modId
+                                + " is "
+                                + command
+                                + ", but "
+                                + path
+                                + " is not registered on this server");
+            }
+        }
     }
 
     public static int showAdminConfig(final CommandSourceStack source) {

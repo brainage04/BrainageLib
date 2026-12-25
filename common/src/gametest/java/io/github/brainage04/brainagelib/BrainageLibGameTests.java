@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
@@ -11,11 +12,14 @@ import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.FirstJoinHelpState;
 import io.github.brainage04.brainagelib.help.HelpPage;
+import io.github.brainage04.brainagelib.help.PlayerHints;
 import io.github.brainage04.brainagelib.help.ServerModHelpEntry;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
+import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -121,7 +125,7 @@ public final class BrainageLibGameTests {
                                                                                     .LEVEL_GAMEMASTERS))
                                                             .executes(_ -> 1))));
             HelpPage.create(ModFeedback.create("Help Tools"), "helppagetest")
-                    .line("/helppagetest - show this page")
+                    .command("/helppagetest", "show this page")
                     .command("/helppagetest <page>", "show a page", "Pages count from 1.")
                     .line("You can have up to %d lines.", 2)
                     .operatorCommand("/brainagelib config", "show the settings")
@@ -655,6 +659,9 @@ public final class BrainageLibGameTests {
             FirstJoinHelpState.serverStarted(server);
             try (var fixture = GameTestPlayer.join(context, "JoinTest")) {
                 final var player = fixture.player();
+                context.assertFalse(
+                        ConfigCommand.mayChangeSettings(player.createCommandSourceStack()),
+                        "A player without operator permission must not change settings");
                 FirstJoinHelpState.playerJoined(player, server);
                 context.assertValueEqual(
                         notices(fixture, "Join Test Tools"),
@@ -693,8 +700,11 @@ public final class BrainageLibGameTests {
                 server.getPlayerList()
                         .op(
                                 player.nameAndId(),
-                                Optional.of(LevelBasedPermissionSet.OWNER),
+                                Optional.of(LevelBasedPermissionSet.GAMEMASTER),
                                 Optional.empty());
+                context.assertTrue(
+                        ConfigCommand.mayChangeSettings(player.createCommandSourceStack()),
+                        "An operator of level 2 must change settings");
                 FirstJoinHelpState.playerJoined(player, server);
                 context.assertValueEqual(
                         notices(fixture, "Join Test Tools"),
@@ -810,6 +820,261 @@ public final class BrainageLibGameTests {
             restore(server, path, original);
         }
         context.succeed();
+    }
+
+    public static void helpEntriesRequireSubcommandsAndRegisteredCommands(
+            final GameTestHelper context) {
+        try {
+            ServerModHelpEntry.playerOnly("gametest_bad", "Bad Tools", "Bad tools.", "/veinminer");
+            context.fail("A bare command must be refused as a help command");
+        } catch (IllegalArgumentException expected) {
+            context.assertTrue(
+                    expected.getMessage().contains("helpCommand"),
+                    "The error must name helpCommand: " + expected.getMessage());
+        }
+        final ServerModHelpEntry valid =
+                ServerModHelpEntry.playerOnly(
+                        "gametest_valid", "Valid Tools", "Valid tools.", "/gametesthelp help");
+        context.assertValueEqual(
+                valid.helpCommand(), "/gametesthelp help", "A help subcommand is accepted");
+        final ServerModHelpEntry descriptionOnly =
+                ServerModHelpEntry.descriptionOnly(
+                        "gametest_description", "Description Tools", "Description only.");
+        context.assertTrue(
+                descriptionOnly.helpCommand() == null,
+                "A description-only entry must have no help command");
+        final var server = context.getLevel().getServer();
+        final var dispatcher = server.getCommands().getDispatcher();
+        dispatcher.register(
+                Commands.literal("gametesthelp").then(Commands.literal("help").executes(_ -> 1)));
+        ServerModHelpRegistry.validateCommands(dispatcher, List.of(valid));
+        final ServerModHelpEntry missing =
+                ServerModHelpEntry.playerOnly(
+                        "gametest_missing",
+                        "Missing Tools",
+                        "Missing tools.",
+                        "/gametestmissing help");
+        try {
+            ServerModHelpRegistry.validateCommands(dispatcher, List.of(missing));
+            context.fail("A help command missing from Brigadier must fail validation");
+        } catch (IllegalStateException expected) {
+            context.assertTrue(
+                    expected.getMessage().contains("gametest_missing")
+                            && expected.getMessage().contains("/gametestmissing help"),
+                    "The error must name the mod and the missing command: "
+                            + expected.getMessage());
+        }
+        context.succeed();
+    }
+
+    public static void configurationPermissionMatchesMayChangeSettings(
+            final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final var dispatcher = server.getCommands().getDispatcher();
+        final var output = new CapturedCommandOutput();
+        final GameTestPlayer fixture = GameTestPlayer.join(context, "PermissionTest");
+        try {
+            final var unprivileged =
+                    output.source(server).withPermission(PermissionSet.NO_PERMISSIONS);
+            context.assertFalse(
+                    ConfigCommand.mayChangeSettings(unprivileged),
+                    "A source without permission must not change settings");
+            assertRefused(context, dispatcher, "brainagelib config", unprivileged);
+            final var function = Commands.createCompilationContext(LevelBasedPermissionSet.OWNER);
+            context.assertFalse(
+                    ConfigCommand.mayChangeSettings(function),
+                    "A function compiled at level 4 must not change settings");
+            assertRefused(context, dispatcher, "brainagelib config", function);
+            final var owner = output.source(server).withPermission(PermissionSet.ALL_PERMISSIONS);
+            context.assertTrue(
+                    ConfigCommand.mayChangeSettings(owner),
+                    "The console with owner permission may change settings");
+            final var player = fixture.player();
+            context.assertFalse(
+                    ConfigCommand.mayChangeSettings(player.createCommandSourceStack()),
+                    "A player without operator permission must not change settings");
+            assertRefused(
+                    context, dispatcher, "brainagelib config", player.createCommandSourceStack());
+            server.getPlayerList()
+                    .op(
+                            player.nameAndId(),
+                            Optional.of(LevelBasedPermissionSet.GAMEMASTER),
+                            Optional.empty());
+            context.assertTrue(
+                    ConfigCommand.mayChangeSettings(player.createCommandSourceStack()),
+                    "An operator of level 2 must change settings");
+            context.assertValueEqual(
+                    dispatcher.execute("brainagelib config", player.createCommandSourceStack()),
+                    1,
+                    "An operator of level 2 may run /brainagelib config");
+        } catch (CommandSyntaxException exception) {
+            throw new AssertionError(
+                    "An operator must be allowed to run /brainagelib config", exception);
+        } finally {
+            server.getPlayerList().deop(fixture.player().nameAndId());
+            fixture.close();
+        }
+        context.succeed();
+    }
+
+    public static void hintsShowOncePerPlayerAcrossWorlds(final GameTestHelper context) {
+        final var server = context.getLevel().getServer();
+        final Path configFile =
+                IServerPlatform.get().configDirectory().resolve("brainagelib-hints.json");
+        final Path worldFile =
+                server.getWorldPath(LevelResource.ROOT).resolve("brainagelib-hints.json");
+        final byte[] original;
+        try {
+            original = Files.exists(configFile) ? Files.readAllBytes(configFile) : null;
+            Files.deleteIfExists(configFile);
+        } catch (IOException exception) {
+            throw new AssertionError("Cannot preserve hint state", exception);
+        }
+        PlayerHints.serverStopping();
+        PlayerHints.serverStopped();
+        PlayerHints.serverStarted();
+        final ModFeedback feedback = ModFeedback.create("Hint Tools");
+        final GameTestPlayer fixture = GameTestPlayer.join(context, "HintTest");
+        try {
+            final var player = fixture.player();
+            context.assertTrue(
+                    feedback.hintOnce(
+                            player, "first", Component.literal("Sneak while mining an ore.")),
+                    "A new hint must be queued");
+            context.assertTrue(
+                    hintMessages(fixture).isEmpty(),
+                    "A hint must wait for the server tick that sends it");
+            PlayerHints.tick(server);
+            context.assertValueEqual(
+                    hintTexts(fixture),
+                    List.of("[Hint Tools] Sneak while mining an ore."),
+                    "The hint must arrive once with the mod's name");
+            final Component message = hintMessages(fixture).getFirst();
+            context.assertValueEqual(
+                    message.getStyle().getColor().getValue(),
+                    0xAAAAAA,
+                    "The mod name prefix must be grey");
+            context.assertValueEqual(
+                    message.getSiblings().getFirst().getStyle().getColor().getValue(),
+                    0xFFFFFF,
+                    "The hint body must be white");
+            context.assertTrue(
+                    Files.readString(configFile).contains(player.getUUID().toString()),
+                    "The seen hint must be saved in the config folder");
+            context.assertFalse(
+                    Files.exists(worldFile), "Hint state must not be stored in the world folder");
+            fixture.clearMessages();
+            context.assertFalse(
+                    feedback.hintOnce(
+                            player, "first", Component.literal("Sneak while mining an ore.")),
+                    "A hint already seen must not be queued again");
+            PlayerHints.tick(server);
+            context.assertTrue(
+                    hintMessages(fixture).isEmpty(), "A hint already seen must not repeat");
+            final ModFeedback other = ModFeedback.create("Other Tools");
+            feedback.hintOnce(player, "second", Component.literal("Second hint."));
+            other.hintOnce(player, "third", Component.literal("Third hint."));
+            PlayerHints.tick(server);
+            context.assertTrue(
+                    hintMessages(fixture).isEmpty(),
+                    "A second hint must wait behind the first, got " + hintTexts(fixture));
+            context.runAfterDelay(
+                    PlayerHints.SPACING_TICKS + 2,
+                    () -> {
+                        try {
+                            PlayerHints.tick(server);
+                            context.assertValueEqual(
+                                    hintTexts(fixture),
+                                    List.of("[Hint Tools] Second hint."),
+                                    "The next hint must arrive after the spacing, one mod at a"
+                                            + " time");
+                            fixture.clearMessages();
+                            feedback.markHintSeen(player, "acted");
+                            context.assertFalse(
+                                    feedback.hintOnce(
+                                            player, "acted", Component.literal("Acted hint.")),
+                                    "A hint marked seen must not be shown");
+                            PlayerHints.serverStopping();
+                            PlayerHints.serverStopped();
+                            PlayerHints.serverStarted();
+                            final ModFeedback restarted = ModFeedback.create("Hint Tools");
+                            context.assertFalse(
+                                    restarted.hintOnce(
+                                            player,
+                                            "first",
+                                            Component.literal("Sneak while mining an ore.")),
+                                    "A hint seen before a restart must stay seen");
+                            context.assertFalse(
+                                    restarted.hintOnce(
+                                            player, "second", Component.literal("Second hint.")),
+                                    "A hint sent before a restart must stay seen");
+                            PlayerHints.tick(server);
+                            context.assertTrue(
+                                    hintMessages(fixture).isEmpty(),
+                                    "A hint must not repeat in another world");
+                            context.assertFalse(
+                                    Files.exists(worldFile),
+                                    "Another world must still keep hint state in the config"
+                                            + " folder");
+                            context.succeed();
+                        } finally {
+                            fixture.close();
+                            restoreHintState(configFile, original);
+                        }
+                    });
+        } catch (IOException exception) {
+            fixture.close();
+            restoreHintState(configFile, original);
+            throw new AssertionError("Hint state is unreadable", exception);
+        } catch (RuntimeException | Error failure) {
+            fixture.close();
+            restoreHintState(configFile, original);
+            throw failure;
+        }
+    }
+
+    private static List<Component> hintMessages(final GameTestPlayer player) {
+        return player.messages().stream()
+                .filter(
+                        message -> {
+                            final String text = message.getString();
+                            return text.startsWith("[Hint Tools] ")
+                                    || text.startsWith("[Other Tools] ");
+                        })
+                .toList();
+    }
+
+    private static List<String> hintTexts(final GameTestPlayer player) {
+        return hintMessages(player).stream().map(Component::getString).toList();
+    }
+
+    private static void assertRefused(
+            final GameTestHelper context,
+            final CommandDispatcher<CommandSourceStack> dispatcher,
+            final String command,
+            final CommandSourceStack source) {
+        try {
+            dispatcher.execute(command, source);
+            context.fail(command + " must be refused");
+        } catch (CommandSyntaxException expected) {
+            // Refused.
+        }
+    }
+
+    private static void restoreHintState(final Path path, final byte[] original) {
+        PlayerHints.serverStopping();
+        PlayerHints.serverStopped();
+        try {
+            if (original == null) {
+                Files.deleteIfExists(path);
+            } else {
+                Files.write(path, original);
+            }
+        } catch (IOException exception) {
+            throw new AssertionError("Cannot restore hint state", exception);
+        } finally {
+            PlayerHints.serverStarted();
+        }
     }
 
     private static int notices(final GameTestPlayer player, final String modName) {

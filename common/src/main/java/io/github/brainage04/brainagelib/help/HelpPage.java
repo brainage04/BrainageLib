@@ -22,8 +22,6 @@ public final class HelpPage {
     private static final String DEFAULT_HEADING = "Player commands:";
     private static final String OPERATOR_HEADING = "Operator commands:";
 
-    private static final String DESCRIPTION = " - ";
-
     private final ModFeedback feedback;
     private final String command;
     private final List<ILine> lines = new ArrayList<>();
@@ -49,11 +47,16 @@ public final class HelpPage {
     }
 
     public HelpPage line(final String message, final Object... arguments) {
-        final String text = Objects.requireNonNull(message, "message");
-        if (text.isBlank()) {
+        final String template = Objects.requireNonNull(message, "message");
+        if (template.isBlank()) {
             throw new IllegalArgumentException("message must not be blank");
         }
-        this.lines.add(buildable(new Text(text, arguments.clone())));
+        final String text = arguments.length == 0 ? template : template.formatted(arguments);
+        if (text.startsWith("/")) {
+            throw new IllegalArgumentException(
+                    "a command row needs command(...) or operatorCommand(...): " + text);
+        }
+        this.lines.add(buildable(new Text(text)));
         return this;
     }
 
@@ -127,19 +130,10 @@ public final class HelpPage {
         void addTo(AnswerRows rows);
     }
 
-    private record Text(String message, Object[] arguments) implements ILine {
+    private record Text(String message) implements ILine {
         @Override
         public void addTo(final AnswerRows rows) {
-            final String text =
-                    this.arguments.length == 0
-                            ? this.message
-                            : this.message.formatted(this.arguments);
-            final int end = text.indexOf(DESCRIPTION);
-            if (text.startsWith("/") && end > 0) {
-                rows.command(text.substring(0, end), text.substring(end + DESCRIPTION.length()));
-            } else {
-                rows.heading(text);
-            }
+            rows.heading(this.message);
         }
     }
 
