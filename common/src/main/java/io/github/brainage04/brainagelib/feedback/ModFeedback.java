@@ -202,6 +202,15 @@ public final class ModFeedback {
         playClick(player);
     }
 
+    /**
+     * @deprecated an answer to a command source clicks by itself, and {@link #notificationSound} is
+     *     for everything else
+     */
+    @Deprecated(forRemoval = true)
+    public void click(final ServerPlayer player) {
+        playClick(player);
+    }
+
     private static void playClick(final ServerPlayer player) {
         player.connection.send(
                 new ClientboundSoundPacket(

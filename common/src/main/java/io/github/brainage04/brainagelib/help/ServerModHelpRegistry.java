@@ -91,6 +91,9 @@ public final class ServerModHelpRegistry {
         CommandNode<CommandSourceStack> node = dispatcher.getRoot();
         final StringBuilder path = new StringBuilder();
         for (final String word : command.substring(1).split(" ")) {
+            if (node.getRedirect() != null) {
+                node = node.getRedirect();
+            }
             node = node.getChild(word);
             path.append('/').append(word);
             if (node == null) {
@@ -105,6 +108,18 @@ public final class ServerModHelpRegistry {
                                 + path
                                 + " is not registered on this server");
             }
+        }
+        if (node.getCommand() == null && node.getRedirect() == null) {
+            throw new IllegalStateException(
+                    "The "
+                            + kind
+                            + " command of mod "
+                            + modId
+                            + " is "
+                            + command
+                            + ", but "
+                            + path
+                            + " does not execute a command on this server");
         }
     }
 

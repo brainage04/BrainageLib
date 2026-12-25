@@ -4,10 +4,12 @@ import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.brainagelib.storage.WorldPlayerStore;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -133,17 +135,20 @@ public final class PlayerHints {
                 players.remove();
                 continue;
             }
+            final List<String> keys = new ArrayList<>();
+            keys.add(first.key());
             Component body = first.message();
             PendingHint candidate = queue.peekFirst();
             while (candidate != null
                     && candidate.modName().equals(first.modName())
                     && candidate.queuedTick() == first.queuedTick()) {
                 queue.pollFirst();
+                keys.add(candidate.key());
                 body = Component.empty().append(body).append(" ").append(candidate.message());
                 candidate = queue.peekFirst();
             }
             ModFeedback.create(first.modName()).neutral(player, body);
-            recordSeen(playerId, first.key());
+            recordSeen(playerId, keys);
             NEXT_SEND_TICK.put(playerId, now + SPACING_TICKS);
             if (queue.isEmpty()) {
                 players.remove();
@@ -168,11 +173,19 @@ public final class PlayerHints {
     }
 
     private static void recordSeen(final UUID playerId, final String key) {
+        recordSeen(playerId, List.of(key));
+    }
+
+    private static void recordSeen(final UUID playerId, final List<String> keys) {
         final SeenHints seen = STORE.getOrCreate(playerId);
         if (seen.hints == null) {
             seen.hints = new LinkedHashSet<>();
         }
-        if (seen.hints.add(key)) {
+        boolean added = false;
+        for (final String key : keys) {
+            added |= seen.hints.add(key);
+        }
+        if (added) {
             STORE.save();
         }
     }

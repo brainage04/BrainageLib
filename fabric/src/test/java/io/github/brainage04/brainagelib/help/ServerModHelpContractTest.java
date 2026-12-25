@@ -186,5 +186,31 @@ class ServerModHelpContractTest {
                 configError.getMessage().contains("tools_mod")
                         && configError.getMessage().contains("/other"),
                 configError.getMessage());
+        final CommandDispatcher<CommandSourceStack> nonExecutable = new CommandDispatcher<>();
+        nonExecutable.register(
+                Commands.literal("tools")
+                        .then(Commands.literal("help").executes(_ -> 1))
+                        .then(Commands.literal("config")));
+        final IllegalStateException executableError =
+                assertThrows(
+                        IllegalStateException.class,
+                        () ->
+                                ServerModHelpRegistry.validateCommands(
+                                        nonExecutable, List.of(valid)));
+        assertTrue(
+                executableError.getMessage().contains("does not execute"),
+                executableError.getMessage());
+        final CommandDispatcher<CommandSourceStack> redirected = new CommandDispatcher<>();
+        redirected.register(
+                Commands.literal("tools")
+                        .then(Commands.literal("help").executes(_ -> 1))
+                        .then(Commands.literal("config").executes(_ -> 1)));
+        redirected.register(
+                Commands.literal("alias").redirect(redirected.getRoot().getChild("tools")));
+        final ServerModHelpEntry alias =
+                new ServerModHelpEntry(
+                        "alias_mod", "Alias", "Alias.", "/alias help", "/alias config");
+        assertDoesNotThrow(
+                () -> ServerModHelpRegistry.validateCommands(redirected, List.of(alias)));
     }
 }

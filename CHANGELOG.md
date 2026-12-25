@@ -8,7 +8,6 @@
 - `HelpPage.line` refuses text that starts with `/`, so add every command with `command(...)` or `operatorCommand(...)`
 - `ModFeedback.hintOnce` shows a mod's one-sentence hint to a player for the first time only, with the grey mod prefix and white body. Seen hints are saved per player UUID in `config/brainagelib-hints.json`, so a hint is not repeated in another world or after a restart. Hints for one player are at least `PlayerHints.SPACING_TICKS` apart, hints of the same mod on the same tick share one line, and `ModFeedback.markHintSeen` records a hint the player already performed
 - `/brainagelib config` and the operator link in the first-join notice follow `ConfigCommand.mayChangeSettings`: operators of level 2, the owner of a single-player world and the console, never command blocks or functions
-- Removed the deprecated `ModFeedback.click`. Answers to commands click by themselves and `ModFeedback.notificationSound` is for messages a player did not run a command for
 
 ## 3.3.0
 

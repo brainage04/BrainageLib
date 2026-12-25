@@ -1,0 +1,7 @@
+{
+  "environment": "minecraft:default",
+  "structure": "minecraftmodconventions:empty",
+  "max_ticks": 120,
+  "type": "minecraft:function",
+  "function": "brainagelib:hints_show_once_per_player_across_worlds"
+}

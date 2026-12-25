@@ -972,12 +972,23 @@ public final class BrainageLibGameTests {
             context.assertTrue(
                     hintMessages(fixture).isEmpty(), "A hint already seen must not repeat");
             final ModFeedback other = ModFeedback.create("Other Tools");
-            feedback.hintOnce(player, "second", Component.literal("Second hint."));
-            other.hintOnce(player, "third", Component.literal("Third hint."));
+            context.assertTrue(
+                    feedback.hintOnce(player, "merged-one", Component.literal("Merged one.")),
+                    "The first merged hint must be queued");
+            context.assertTrue(
+                    feedback.hintOnce(player, "merged-two", Component.literal("Merged two.")),
+                    "The second merged hint must be queued");
+            context.assertTrue(
+                    other.hintOnce(player, "other", Component.literal("Other hint.")),
+                    "Another mod's hint must be queued");
             PlayerHints.tick(server);
             context.assertTrue(
                     hintMessages(fixture).isEmpty(),
-                    "A second hint must wait behind the first, got " + hintTexts(fixture));
+                    "Queued hints must wait behind the first, got " + hintTexts(fixture));
+            feedback.markHintSeen(player, "acted");
+            context.assertFalse(
+                    feedback.hintOnce(player, "acted", Component.literal("Acted hint.")),
+                    "A hint marked seen must not be shown");
             context.runAfterDelay(
                     PlayerHints.SPACING_TICKS + 2,
                     () -> {
@@ -985,15 +996,22 @@ public final class BrainageLibGameTests {
                             PlayerHints.tick(server);
                             context.assertValueEqual(
                                     hintTexts(fixture),
-                                    List.of("[Hint Tools] Second hint."),
-                                    "The next hint must arrive after the spacing, one mod at a"
-                                            + " time");
+                                    List.of("[Hint Tools] Merged one. Merged two."),
+                                    "Same-tick hints of one mod must share one line, and another"
+                                            + " mod must wait");
                             fixture.clearMessages();
-                            feedback.markHintSeen(player, "acted");
                             context.assertFalse(
                                     feedback.hintOnce(
-                                            player, "acted", Component.literal("Acted hint.")),
-                                    "A hint marked seen must not be shown");
+                                            player, "merged-one", Component.literal("Merged one.")),
+                                    "The first merged hint must be marked seen");
+                            context.assertFalse(
+                                    feedback.hintOnce(
+                                            player, "merged-two", Component.literal("Merged two.")),
+                                    "Every merged hint must be marked seen");
+                            PlayerHints.tick(server);
+                            context.assertTrue(
+                                    hintMessages(fixture).isEmpty(),
+                                    "Another mod must still wait for the spacing");
                             PlayerHints.serverStopping();
                             PlayerHints.serverStopped();
                             PlayerHints.serverStarted();
@@ -1006,8 +1024,12 @@ public final class BrainageLibGameTests {
                                     "A hint seen before a restart must stay seen");
                             context.assertFalse(
                                     restarted.hintOnce(
-                                            player, "second", Component.literal("Second hint.")),
-                                    "A hint sent before a restart must stay seen");
+                                            player, "merged-one", Component.literal("Merged one.")),
+                                    "A merged hint seen before a restart must stay seen");
+                            context.assertFalse(
+                                    restarted.hintOnce(
+                                            player, "merged-two", Component.literal("Merged two.")),
+                                    "Every merged hint seen before a restart must stay seen");
                             PlayerHints.tick(server);
                             context.assertTrue(
                                     hintMessages(fixture).isEmpty(),
