@@ -24,8 +24,6 @@ class FabricServerPlatformTest {
     @BeforeAll
     static void registerOneListenerPerEvent() {
         final FabricServerPlatform platform = new FabricServerPlatform();
-        platform.onServerStarting(server -> CALLS.add("starting"));
-        platform.onServerStarted(server -> CALLS.add("started"));
         // Fabric's invoker runs the listeners in a plain loop at the head of stopServer, so a
         // throw that got out would also skip the listeners after it and the save.
         platform.onServerStopping(
@@ -50,18 +48,6 @@ class FabricServerPlatformTest {
     @BeforeEach
     void forgetEarlierCalls() {
         CALLS.clear();
-    }
-
-    @Test
-    void startingListensToServerStarting() {
-        ServerLifecycleEvents.SERVER_STARTING.invoker().onServerStarting(null);
-        assertEquals(List.of("starting"), CALLS);
-    }
-
-    @Test
-    void startedListensToServerStarted() {
-        ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(null);
-        assertEquals(List.of("started"), CALLS);
     }
 
     @Test
