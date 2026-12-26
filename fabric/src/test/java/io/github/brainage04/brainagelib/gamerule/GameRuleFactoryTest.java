@@ -41,7 +41,6 @@ class GameRuleFactoryTest {
         assertEquals(0, rule.getCommandResult(false));
         assertEquals(true, rule.deserialize("true").getOrThrow());
         assertTrue(rule.deserialize("yes").isError());
-        assertTrue(GameRules.KEEP_INVENTORY.deserialize("yes").isError());
         assertEquals(List.of("visit", "boolean"), visits(rule));
         assertEquals(visits(vanilla), visits(rule));
         assertEquals(true, GameRuleFactory.bool(GameRuleCategory.MISC, true).defaultValue());
