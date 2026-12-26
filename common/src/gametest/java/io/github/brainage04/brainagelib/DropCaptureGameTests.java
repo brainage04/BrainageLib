@@ -84,6 +84,10 @@ public final class DropCaptureGameTests {
 
     private static final int LEAF_WINDOW_TICKS = SharedConstants.TICKS_PER_MINUTE;
 
+    /// Further than the grid of tests is long. The order of the tests changes from run to run, so
+    /// with a shorter way the bed's room could be the one of the respawn anchor, a few rows down.
+    private static final int BED_ROOM_OFFSET = 1024;
+
     private DropCaptureGameTests() {}
 
     public static void highestGoverningPolicyDecides(final GameTestHelper helper) {
@@ -388,7 +392,7 @@ public final class DropCaptureGameTests {
         clickExplodes(
                 helper,
                 "DcBed",
-                32,
+                BED_ROOM_OFFSET,
                 (end, foot) -> {
                     final BlockState bed =
                             Blocks.BED
