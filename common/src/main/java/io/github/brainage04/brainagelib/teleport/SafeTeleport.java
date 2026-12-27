@@ -422,7 +422,8 @@ public final class SafeTeleport {
             if (fluid.is(FluidTags.LAVA) && pos.getY() + fluid.getHeight(level, pos) > floor) {
                 return "in lava";
             }
-            final boolean wet = fluid.is(FluidTags.WATER);
+            final boolean wet =
+                    fluid.is(FluidTags.WATER) && pos.getY() + fluid.getHeight(level, pos) > floor;
             water |= wet;
             if (pos.getX() == Mth.floor(landing.x())
                     && pos.getZ() == Mth.floor(landing.z())

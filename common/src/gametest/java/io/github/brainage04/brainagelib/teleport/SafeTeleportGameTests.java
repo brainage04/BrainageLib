@@ -674,10 +674,19 @@ public final class SafeTeleportGameTests {
             expect(helper, joined, high, ARRIVED);
             helper.setBlock(base, Blocks.STONE);
             helper.setBlock(base.above(), Blocks.POINTED_DRIPSTONE);
-            expect(helper, joined, ground.add(0, 3, 0), refused("above a dangerous drop") + FORCE_HINT);
-            helper.setBlock(base.above(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 7));
+            expect(
+                    helper,
+                    joined,
+                    ground.add(0, 3, 0),
+                    refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(
+                    base.above(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 7));
             helper.setBlock(base.above().east(), Blocks.STONE_SLAB);
-            expect(helper, joined, high.add(0.4, 0, 0), refused("above a dangerous drop") + FORCE_HINT);
+            expect(
+                    helper,
+                    joined,
+                    high.add(0.4, 0, 0),
+                    refused("above a dangerous drop") + FORCE_HINT);
             helper.setBlock(base.above().east(), Blocks.AIR);
             helper.setBlock(base.above(), Blocks.AIR);
             helper.setBlock(base.above(5), Blocks.COBWEB);
