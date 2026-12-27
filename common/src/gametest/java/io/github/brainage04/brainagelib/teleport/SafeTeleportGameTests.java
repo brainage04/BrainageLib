@@ -683,7 +683,7 @@ public final class SafeTeleportGameTests {
             expect(
                     helper,
                     joined,
-                    high.add(0.4, 0, 0),
+                    high.add(0.3, 0, 0),
                     refused("above a dangerous drop") + FORCE_HINT);
             expect(helper, joined, edge, ARRIVED);
             helper.setBlock(base.east(), Blocks.STONE);
