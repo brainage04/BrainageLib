@@ -20,6 +20,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -630,19 +631,24 @@ public final class SafeTeleportGameTests {
             final ServerPlayer player = joined.player();
             final Vec3 before = player.position();
             player.fallDistance = 12;
+            player.setIgnoreFallDamageFromCurrentImpulse(true, before);
             expect(helper, joined, high, refused("above a dangerous drop") + FORCE_HINT);
             helper.assertTrue(
                     player.position().equals(before) && player.fallDistance == 12,
                     "Refusal must leave the player and their fall alone");
             expect(helper, joined, high, ARRIVED);
             helper.assertTrue(
-                    player.position().equals(high) && player.fallDistance == 0,
+                    player.position().equals(high)
+                            && player.fallDistance == 0
+                            && !player.isIgnoringFallDamageFromCurrentImpulse(),
                     "Repeating must force the drop and reset the previous fall");
             player.fallDistance = 12;
+            player.setIgnoreFallDamageFromCurrentImpulse(true, high);
             final TeleportTarget safe = TeleportTarget.at(level, ground, 0, 0);
             helper.assertTrue(
                     SafeTeleport.teleport(FEEDBACK, player, safe, "home", false) == 1
-                            && player.fallDistance == 12,
+                            && player.fallDistance == 12
+                            && player.isIgnoringFallDamageFromCurrentImpulse(),
                     "A mod can keep the previous fall");
             helper.assertTrue(
                     SafeTeleport.teleportToRespawn(FEEDBACK, player, respawn, "bed") == 0,
@@ -656,9 +662,23 @@ public final class SafeTeleportGameTests {
             expect(helper, joined, ground.add(0, 3, 0), ARRIVED);
             helper.setBlock(base, Blocks.SLIME_BLOCK);
             expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.WHITE_CARPET);
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.AIR);
+            helper.setBlock(base, Blocks.POWDER_SNOW);
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base, Blocks.RED_BED);
+            expect(helper, joined, high, ARRIVED);
             helper.setBlock(base, Blocks.HAY_BLOCK);
             expect(helper, joined, high, ARRIVED);
             helper.setBlock(base, Blocks.STONE);
+            helper.setBlock(base.above(), Blocks.POINTED_DRIPSTONE);
+            expect(helper, joined, ground.add(0, 3, 0), refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(base.above(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 7));
+            helper.setBlock(base.above().east(), Blocks.STONE_SLAB);
+            expect(helper, joined, high.add(0.4, 0, 0), refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(base.above().east(), Blocks.AIR);
+            helper.setBlock(base.above(), Blocks.AIR);
             helper.setBlock(base.above(5), Blocks.COBWEB);
             expect(helper, joined, high, refused("above a dangerous drop") + FORCE_HINT);
             helper.setBlock(base.above(5), Blocks.AIR);
