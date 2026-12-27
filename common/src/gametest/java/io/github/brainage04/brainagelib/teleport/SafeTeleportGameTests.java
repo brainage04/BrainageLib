@@ -619,10 +619,10 @@ public final class SafeTeleportGameTests {
 
     private static void checkDrops(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        final BlockPos base = new BlockPos(3, 1, 3);
+        final BlockPos base = new BlockPos(3, 0, 3);
         helper.setBlock(base, Blocks.STONE);
         final Vec3 ground = Vec3.atBottomCenterOf(helper.absolutePos(base.above()));
-        final Vec3 high = ground.add(0, 6, 0);
+        final Vec3 high = ground.add(0, 5, 0);
         final TeleportTarget respawn = TeleportTarget.at(level, high, 0, 0);
         final boolean original = level.getGameRules().get(GameRules.FALL_DAMAGE);
         try (GameTestPlayer joined = GameTestPlayer.mock(helper, GameType.SURVIVAL)) {
@@ -663,11 +663,11 @@ public final class SafeTeleportGameTests {
             expect(helper, joined, high, refused("above a dangerous drop") + FORCE_HINT);
             helper.setBlock(base.above(5), Blocks.AIR);
             helper.setBlock(base.above(), Blocks.COBWEB);
-            expect(helper, joined, high.add(0, 1, 0), ARRIVED);
+            expect(helper, joined, high.add(0.1, 0, 0), ARRIVED);
             for (int y = 1; y <= 3; y++) {
                 helper.setBlock(base.above(y), Blocks.WATER);
             }
-            expect(helper, joined, high.add(0, 2, 0), ARRIVED);
+            expect(helper, joined, high.add(-0.1, 0, 0), ARRIVED);
         } finally {
             level.getGameRules().set(GameRules.FALL_DAMAGE, original, level.getServer());
         }
