@@ -1,7 +1,7 @@
 diff --git a/common/src/main/java/io/github/brainage04/brainagelib/teleport/SafeTeleport.java b/common/src/main/java/io/github/brainage04/brainagelib/teleport/SafeTeleport.java
 --- a/common/src/main/java/io/github/brainage04/brainagelib/teleport/SafeTeleport.java
 +++ b/common/src/main/java/io/github/brainage04/brainagelib/teleport/SafeTeleport.java
-@@ -427,7 +427,6 @@
+@@ -434,7 +434,6 @@
              return water ? null : "over the void";
          }
          if (fallStart <= floor

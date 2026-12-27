@@ -668,11 +668,25 @@ public final class SafeTeleportGameTests {
             helper.setBlock(base.above(), Blocks.AIR);
             helper.setBlock(base, Blocks.POWDER_SNOW);
             expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.CARPET.pick(DyeColor.WHITE));
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.AIR);
             helper.setBlock(base, Blocks.BED.pick(DyeColor.RED));
             expect(helper, joined, high, ARRIVED);
             helper.setBlock(base, Blocks.HAY_BLOCK);
             expect(helper, joined, high, ARRIVED);
+            final Vec3 edge = high.add(0.5, 0, 0);
+            helper.setBlock(base.east(), Blocks.STONE);
+            expect(helper, joined, edge, refused("above a dangerous drop") + FORCE_HINT);
             helper.setBlock(base, Blocks.STONE);
+            helper.setBlock(base.east(), Blocks.HAY_BLOCK);
+            expect(
+                    helper,
+                    joined,
+                    high.add(0.4, 0, 0),
+                    refused("above a dangerous drop") + FORCE_HINT);
+            expect(helper, joined, edge, ARRIVED);
+            helper.setBlock(base.east(), Blocks.STONE);
             helper.setBlock(base.above(), Blocks.POINTED_DRIPSTONE);
             expect(
                     helper,
