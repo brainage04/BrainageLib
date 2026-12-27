@@ -1,0 +1,16 @@
+LABEL_MISSING | ^\[(TeleportTest|Example|Help Tools|Test Tools|Client Test|Owner Test)\] | BrainageLib tests the caller's label with sample mods instead of its own name.
+LABEL_MISSING | ^(Test Limit: (4|10)|Reloaded other\.json\.)$ | These lines continue the Example mod's settings and reload replies.
+LABEL_MISSING | ^(/helppagetest( <page>)? - show (this page|a page)|You can have up to 2 lines\.|Operator commands:)$ | The Help Tools heading labels the whole help page.
+LABEL_MISSING | ^/helppageargument (\[page\]|<page>|<list> <size>|<help\|number>) - guarded (and optional|by its argument|at the end|in part)$ | Help Tools tests which guarded commands appear on the same page.
+LABEL_MISSING | ^/brainagelib (help \[page\] - for everyone|config - show the settings|<help\|config> - guarded in part)$ | These sample command rows belong to the Help Tools page.
+LABEL_MISSING | ^(\[(Stop|Turn off|Reset)\]|Saved|- Ore( \[Remove\])?|Pick one\.)$ | Test Tools sends buttons and continuation lines after its first labeled row.
+LABEL_MISSING | ^Ore Limit: (/limit|Iron Ore \(minecraft:iron_ore\)|A limit\. Of ores /limit)$ | These cells follow the first Test Tools row in the same answer.
+LABEL_MISSING | ^(Test Limit:|Limits:|- Alex \[Accept\]|/limit (\[ore\] )?<count> - set it(: at once)?)$ | The sample answer includes headings, a player entry and command links.
+LABEL_MISSING | ^(- Home: Base \(home:base\)|Home: Base → Home: Camp)$ | Test Tools shows a home entry and a change under the same label.
+LABEL_MISSING | ^Thorns III Book for 40 Emeralds\n→ Mending Book for 17 Emeralds$ | The trade change wraps inside the sample answer.
+LABEL_MISSING | ^Protection, Feather Falling, Unbreaking, Sharpness,\nEfficiency, Mending$ | The enchantment list wraps inside the sample answer.
+COLORS | ^\[(Test Tools|Client Test)\] Mode: safe$ | The neutral feedback test checks plain text rather than a formatted settings row.
+COLORS | ^\[Example\] Test Limit is now 3\.$ | The config test confirms a successful numeric change in green.
+COLORS | ^\[Example\] (Reloaded example\.json\.|example\.json was missing and has been recreated\.)\nReloaded other\.json\.$ | Each file reports its own success in green.
+COLORS | ^\[TeleportTest\] Teleported to the test spot\.(\n\[TeleportTest\] Teleported to the test spot\.)+$ | Separate successful teleports can finish in the same tick.
+COLORS | ^\[TeleportTest\] Could not teleport to the test spot because it is (obstructed|in lava|over the void)\. Run the command again within 30 seconds to teleport anyway\.(\n\[TeleportTest\] Could not teleport to the test spot because it is (obstructed|in lava|over the void)\. Run the command again within 30 seconds to teleport anyway\.)+$ | The safety tests can produce several independent red warnings in one tick.

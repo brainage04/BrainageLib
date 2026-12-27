@@ -150,7 +150,7 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 context,
                                 "brainagelib.feedback",
                                 "Consistent feedback",
-                                "ModFeedback adds the grey mod-name prefix and colours neutral, success and error messages");
+                                "ModFeedback adds the gray mod-name prefix and colors neutral, success and error messages");
 
                         if (!server.computeOnServer(
                                 minecraftServer -> CurrentServer.get() == minecraftServer)) {
