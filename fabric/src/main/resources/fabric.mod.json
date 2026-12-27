@@ -9,5 +9,6 @@
 	"license": "MIT", "icon": "assets/brainagelib/icon.png", "environment": "*",
 	"entrypoints": {"main": ["io.github.brainage04.brainagelib.fabric.BrainageLibFabric"]},
 	"mixins": ["brainagelib.mixins.json"],
+	"accessWidener": "brainagelib.accesswidener",
 	"depends": {"fabricloader": ">=0.19.5", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*"}
 }

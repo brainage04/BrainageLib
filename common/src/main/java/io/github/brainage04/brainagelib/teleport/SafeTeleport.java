@@ -18,11 +18,23 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HayBlock;
+import net.minecraft.world.level.block.HoneyBlock;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
+import net.minecraft.world.level.block.PowderSnowBlock;
+import net.minecraft.world.level.block.SlimeBlock;
+import net.minecraft.world.level.block.SpeleothemBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -32,9 +44,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Teleports a player to a saved spot unless it is in lava, over the void or built over. The answer
- * goes to the player through the mod's {@link ModFeedback}. A player who asks for the same refused
- * spot again within {@link #FORCE_SECONDS} seconds is taken there anyway. Server thread only.
+ * Refuses lava, the void, harmful drops and blocked destinations. The answer goes to the player
+ * through the mod's {@link ModFeedback}. A player who asks for the same refused spot again within
+ * {@link #FORCE_SECONDS} seconds is taken there anyway. Server thread only.
  */
 public final class SafeTeleport {
     /**
@@ -53,6 +65,16 @@ public final class SafeTeleport {
 
     private static final Map<MinecraftServer, Map<Request, Warning>> WARNINGS = new WeakHashMap<>();
 
+    // These fallOn overrides expose no damage getters (HayBlock.java:18, HoneyBlock.java:51,
+    // PointedDripstoneBlock.java:54-58).
+    private static final float SOFT_LANDING = 0.2F;
+    private static final double TIP_EXTRA_DISTANCE = 2.5D;
+    private static final float TIP_DAMAGE = 2.0F;
+
+    // Entity.java:708 and 1081-1082 use different depths for support and fallOn.
+    private static final double SUPPORT_DEPTH = 1.0E-6D;
+    private static final float EFFECT_DEPTH = 0.2F;
+
     private SafeTeleport() {}
 
     /**
@@ -67,10 +89,20 @@ public final class SafeTeleport {
             final ServerPlayer player,
             final TeleportTarget target,
             final String label) {
+        return teleport(feedback, player, target, label, true);
+    }
+
+    /** Set {@code resetFall} to false to keep the player's fall as /tp does. */
+    public static int teleport(
+            final ModFeedback feedback,
+            final ServerPlayer player,
+            final TeleportTarget target,
+            final String label,
+            final boolean resetFall) {
         final String accepted = takeWarning(player, target, label);
         final Vec3 nearby = target.withoutWorld();
         if (isLoaded(target.level(), chunksUnder(player, nearby))) {
-            return arrive(feedback, player, target, label, true, accepted);
+            return arrive(feedback, player, target, label, true, resetFall, accepted);
         }
         // The checks in arrive read blocks, which would generate the chunk on the server thread. A
         // ticket loads it off the server thread, as vanilla's own spawn search does for a chunk it
@@ -83,13 +115,13 @@ public final class SafeTeleport {
                 nearby,
                 label,
                 1,
-                () -> arrive(feedback, player, target, label, true, accepted));
+                () -> arrive(feedback, player, target, label, true, resetFall, accepted));
         return 1;
     }
 
     /**
      * Teleports {@code player} to a spot in a loaded chunk where vanilla already found room to
-     * stand, such as a respawn position. Only lava and the void are refused.
+     * stand, such as a respawn position. This skips only the room check.
      *
      * @return 1 when the player arrived, 0 when the target was refused
      */
@@ -98,7 +130,24 @@ public final class SafeTeleport {
             final ServerPlayer player,
             final TeleportTarget target,
             final String label) {
-        return arrive(feedback, player, target, label, false, takeWarning(player, target, label));
+        return teleportToRespawn(feedback, player, target, label, true);
+    }
+
+    /** Set {@code resetFall} to false to keep the player's fall as /tp does. */
+    public static int teleportToRespawn(
+            final ModFeedback feedback,
+            final ServerPlayer player,
+            final TeleportTarget target,
+            final String label,
+            final boolean resetFall) {
+        return arrive(
+                feedback,
+                player,
+                target,
+                label,
+                false,
+                resetFall,
+                takeWarning(player, target, label));
     }
 
     private static int arrive(
@@ -107,6 +156,7 @@ public final class SafeTeleport {
             final TeleportTarget target,
             final String label,
             final boolean checkRoom,
+            final boolean resetFall,
             final @Nullable String accepted) {
         final Vec3 landing = target.landing();
         final String refusal =
@@ -143,6 +193,10 @@ public final class SafeTeleport {
                 false)) {
             feedback.error(player, "Could not teleport to %s.", label);
             return 0;
+        }
+        if (resetFall) {
+            player.resetFallDistance();
+            player.resetCurrentImpulseContext();
         }
         feedback.success(player, "Teleported to %s.", label);
         return 1;
@@ -343,12 +397,6 @@ public final class SafeTeleport {
         return true;
     }
 
-    /**
-     * What would kill the player at {@code landing}: lava they touch there or on the way down to
-     * the floor below, or the void when there is no floor or water, or null. Vanilla's
-     * /spreadplayers asks the same of the one block column under a destination
-     * (SpreadPlayersCommand.java:344-368).
-     */
     private static @Nullable String dangerAt(
             final ServerLevel level, final ServerPlayer player, final Vec3 landing) {
         final AABB body =
@@ -365,16 +413,80 @@ public final class SafeTeleport {
                                 CollisionContext.positionContext(landing.y()),
                                 body.expandTowards(0.0D, toVoid, 0.0D)),
                         toVoid);
+        final double floor = body.minY + fall;
+        double fallStart = landing.y();
         boolean water = false;
         for (BlockPos pos : BlockPos.betweenClosed(body.expandTowards(0.0D, fall, 0.0D))) {
-            final FluidState fluid = level.getFluidState(pos);
-            if (fluid.is(FluidTags.LAVA)
-                    && pos.getY() + fluid.getHeight(level, pos) > body.minY + fall) {
+            final BlockState state = level.getBlockState(pos);
+            final FluidState fluid = state.getFluidState();
+            if (fluid.is(FluidTags.LAVA) && pos.getY() + fluid.getHeight(level, pos) > floor) {
                 return "in lava";
             }
-            water |= fluid.is(FluidTags.WATER);
+            final boolean wet = fluid.is(FluidTags.WATER);
+            water |= wet;
+            if (pos.getX() == Mth.floor(landing.x())
+                    && pos.getZ() == Mth.floor(landing.z())
+                    && (wet
+                            || state.is(BlockTags.FALL_DAMAGE_RESETTING)
+                            || state.getBlock() instanceof PowderSnowBlock)) {
+                fallStart = Math.min(fallStart, pos.getY());
+            }
         }
-        return fall <= toVoid && !water ? "over the void" : null;
+        if (fall <= toVoid) {
+            return water ? null : "over the void";
+        }
+        if (fallStart <= floor
+                || player.getAbilities().mayfly
+                || !level.getGameRules().get(GameRules.FALL_DAMAGE)) {
+            return null;
+        }
+        final BlockState support = supportAt(level, body, landing, floor);
+        return hurts(player, support, fallStart - floor) ? "above a dangerous drop" : null;
+    }
+
+    // CollisionGetter.findSupportingBlock ranks ties from the player's old position
+    // (CollisionGetter.java:138-153). Rank them from the destination instead.
+    private static BlockState supportAt(
+            final ServerLevel level, final AABB body, final Vec3 landing, final double floor) {
+        final AABB face = body.setMinY(floor - SUPPORT_DEPTH).setMaxY(floor);
+        final BlockCollisions<BlockPos> supports =
+                new BlockCollisions<>(
+                        level,
+                        CollisionContext.positionContext(landing.y()),
+                        face,
+                        false,
+                        (pos, shape) -> pos);
+        final Vec3 feet = body.getBottomCenter().with(Direction.Axis.Y, floor);
+        BlockPos nearest = BlockPos.containing(feet);
+        double best = Double.POSITIVE_INFINITY;
+        while (supports.hasNext()) {
+            final BlockPos pos = supports.next();
+            final double distance = pos.distToCenterSqr(feet);
+            if (distance < best || distance == best && pos.compareTo(nearest) > 0) {
+                nearest = pos.immutable();
+                best = distance;
+            }
+        }
+        return level.getBlockState(nearest.atY(Mth.floor(floor - EFFECT_DEPTH)));
+    }
+
+    private static boolean hurts(
+            final ServerPlayer player, final BlockState state, final double distance) {
+        final Block block = state.getBlock();
+        if (block instanceof SlimeBlock || block instanceof PowderSnowBlock) {
+            return false;
+        }
+        if (block instanceof PointedDripstoneBlock
+                && state.getValue(SpeleothemBlock.TIP_DIRECTION) == Direction.UP
+                && state.getValue(SpeleothemBlock.THICKNESS) == SpeleothemThickness.TIP) {
+            return player.calculateFallDamage(distance + TIP_EXTRA_DISTANCE, TIP_DAMAGE) > 0;
+        }
+        if (block instanceof HayBlock || block instanceof HoneyBlock) {
+            return player.calculateFallDamage(distance, SOFT_LANDING) > 0;
+        }
+        return player.calculateFallDamage(
+                        distance * (1.0F - block.getFallDistanceReduction()), 1.0F)
+                > 0;
     }
 
     /** One player's request for one spot. The level is named, since keeping it would leak it. */
