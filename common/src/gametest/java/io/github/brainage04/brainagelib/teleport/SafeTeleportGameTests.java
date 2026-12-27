@@ -13,14 +13,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -592,6 +596,7 @@ public final class SafeTeleportGameTests {
     }
 
     public static void aRespawnTargetIsRefusedOnlyForDanger(final GameTestHelper helper) {
+        checkDrops(helper);
         final BlockPos lava = new BlockPos(2, 1, 2);
         helper.setBlock(lava, Blocks.LAVA);
         final BlockPos buried = new BlockPos(5, 1, 2);
@@ -612,6 +617,104 @@ public final class SafeTeleportGameTests {
             }
         }
         helper.succeed();
+    }
+
+    private static void checkDrops(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos base = new BlockPos(3, 0, 3);
+        helper.setBlock(base, Blocks.STONE);
+        final Vec3 ground = Vec3.atBottomCenterOf(helper.absolutePos(base.above()));
+        final Vec3 high = ground.add(0, 5, 0);
+        final TeleportTarget respawn = TeleportTarget.at(level, high, 0, 0);
+        final boolean original = level.getGameRules().get(GameRules.FALL_DAMAGE);
+        try (GameTestPlayer joined = GameTestPlayer.mock(helper, GameType.SURVIVAL)) {
+            level.getGameRules().set(GameRules.FALL_DAMAGE, true, level.getServer());
+            final ServerPlayer player = joined.player();
+            final Vec3 before = player.position();
+            player.fallDistance = 12;
+            player.setIgnoreFallDamageFromCurrentImpulse(true, before);
+            expect(helper, joined, high, refused("above a dangerous drop") + FORCE_HINT);
+            helper.assertTrue(
+                    player.position().equals(before) && player.fallDistance == 12,
+                    "Refusal must leave the player and their fall alone");
+            expect(helper, joined, high, ARRIVED);
+            helper.assertTrue(
+                    player.position().equals(high)
+                            && player.fallDistance == 0
+                            && !player.isIgnoringFallDamageFromCurrentImpulse(),
+                    "Repeating must force the drop and reset the previous fall");
+            player.fallDistance = 12;
+            player.setIgnoreFallDamageFromCurrentImpulse(true, high);
+            final TeleportTarget safe = TeleportTarget.at(level, ground, 0, 0);
+            helper.assertTrue(
+                    SafeTeleport.teleport(FEEDBACK, player, safe, "home", false) == 1
+                            && player.fallDistance == 12
+                            && player.isIgnoringFallDamageFromCurrentImpulse(),
+                    "A mod can keep the previous fall");
+            helper.assertTrue(
+                    SafeTeleport.teleportToRespawn(FEEDBACK, player, respawn, "bed") == 0,
+                    "A respawn above a harmful drop must be refused too");
+            level.getGameRules().set(GameRules.FALL_DAMAGE, false, level.getServer());
+            helper.assertTrue(
+                    SafeTeleport.teleportToRespawn(FEEDBACK, player, respawn, "spawn", false) == 1
+                            && player.fallDistance == 12,
+                    "With damage off a respawn may keep the fall");
+            level.getGameRules().set(GameRules.FALL_DAMAGE, true, level.getServer());
+            expect(helper, joined, ground.add(0, 3, 0), ARRIVED);
+            helper.setBlock(base, Blocks.SLIME_BLOCK);
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.CARPET.pick(DyeColor.WHITE));
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.AIR);
+            helper.setBlock(base, Blocks.POWDER_SNOW);
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.CARPET.pick(DyeColor.WHITE));
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base.above(), Blocks.AIR);
+            helper.setBlock(base, Blocks.BED.pick(DyeColor.RED));
+            expect(helper, joined, high, ARRIVED);
+            helper.setBlock(base, Blocks.HAY_BLOCK);
+            expect(helper, joined, high, ARRIVED);
+            final Vec3 edge = high.add(0.5, 0, 0);
+            helper.setBlock(base.east(), Blocks.STONE);
+            expect(helper, joined, edge, refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(base, Blocks.STONE);
+            helper.setBlock(base.east(), Blocks.HAY_BLOCK);
+            expect(
+                    helper,
+                    joined,
+                    high.add(0.3, 0, 0),
+                    refused("above a dangerous drop") + FORCE_HINT);
+            expect(helper, joined, edge, ARRIVED);
+            helper.setBlock(base.east(), Blocks.STONE);
+            helper.setBlock(base.above(), Blocks.POINTED_DRIPSTONE);
+            expect(
+                    helper,
+                    joined,
+                    ground.add(0, 3, 0),
+                    refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(
+                    base.above(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 7));
+            helper.setBlock(base.above().east(), Blocks.STONE_SLAB);
+            expect(
+                    helper,
+                    joined,
+                    high.add(0.4, 0, 0),
+                    refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(base.above().east(), Blocks.AIR);
+            helper.setBlock(base.above(), Blocks.AIR);
+            helper.setBlock(base.above(5), Blocks.COBWEB);
+            expect(helper, joined, high, refused("above a dangerous drop") + FORCE_HINT);
+            helper.setBlock(base.above(5), Blocks.AIR);
+            helper.setBlock(base.above(), Blocks.COBWEB);
+            expect(helper, joined, high.add(0.1, 0, 0), ARRIVED);
+            for (int y = 1; y <= 3; y++) {
+                helper.setBlock(base.above(y), Blocks.WATER);
+            }
+            expect(helper, joined, high.add(-0.1, 0, 0), ARRIVED);
+        } finally {
+            level.getGameRules().set(GameRules.FALL_DAMAGE, original, level.getServer());
+        }
     }
 
     public static void twoRequestsForAnUnloadedTargetBothWaitForTheLoad(

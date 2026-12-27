@@ -12,11 +12,13 @@ import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.brainagelib.server.CurrentServer;
 import io.github.brainage04.brainagelib.storage.ConfigFile;
+import io.github.brainage04.brainagelib.teleport.SafeTeleport;
+import io.github.brainage04.brainagelib.teleport.TeleportTarget;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -24,12 +26,12 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.commands.FunctionCommand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.level.GameType;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class BrainageLibClientGameTest implements FabricClientGameTest {
@@ -151,6 +153,28 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                                 "brainagelib.feedback",
                                 "Consistent feedback",
                                 "ModFeedback adds the gray mod-name prefix and colors neutral, success and error messages");
+
+                        clearChat(context);
+                        server.runOnServer(
+                                minecraftServer -> {
+                                    final ServerPlayer player =
+                                            minecraftServer.getPlayerList().getPlayers().getFirst();
+                                    final TeleportTarget target =
+                                            TeleportTarget.at(
+                                                    player.level(),
+                                                    player.position().add(0, 12, 0),
+                                                    0,
+                                                    0);
+                                    final ModFeedback feedback = ModFeedback.create("Client Test");
+                                    player.setGameMode(GameType.SURVIVAL);
+                                    SafeTeleport.teleport(feedback, player, target, "the cliff");
+                                    player.setGameMode(GameType.CREATIVE);
+                                    SafeTeleport.teleport(feedback, player, target, "the lookout");
+                                });
+                        awaitChat(
+                                context,
+                                "[Client Test] Could not teleport to the cliff because it is above a dangerous drop.",
+                                "[Client Test] Teleported to the lookout.");
 
                         if (!server.computeOnServer(
                                 minecraftServer -> CurrentServer.get() == minecraftServer)) {
@@ -281,20 +305,6 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
     }
 
     private static List<String> chat(final ClientGameTestContext context) {
-        return context.computeOnClient(
-                client -> {
-                    try {
-                        final Field field = ChatComponent.class.getDeclaredField("allMessages");
-                        field.setAccessible(true);
-                        @SuppressWarnings("unchecked")
-                        final List<GuiMessage> messages =
-                                (List<GuiMessage>) field.get(client.gui.hud.getChat());
-                        return messages.stream()
-                                .map(message -> message.content().getString())
-                                .toList();
-                    } catch (ReflectiveOperationException exception) {
-                        throw new AssertionError("Cannot inspect actual client chat", exception);
-                    }
-                });
+        return ClientGameTestCommands.chatLines(context);
     }
 }

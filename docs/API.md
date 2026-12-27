@@ -442,7 +442,9 @@ SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.at(level, position, yaw, 
 SafeTeleport.teleport(FEEDBACK, player, TeleportTarget.onFloorOf(level, block, yaw, pitch), "world spawn");
 ```
 
-A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, or not fit. The answer says why, and the same request again within 30 seconds takes the player there anyway. That counts once, and another player, a moved spot, another label or a new danger gets its own warning. A refused spot outside the world border or the build height is never forced. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
+A chunk that is not loaded is loaded off the server thread first. The method then returns 1 and the player arrives, or is told why not, a few ticks later. A spot is refused when the player would touch or fall into lava, fall into the void, take fall damage or not fit. The answer says why, and the same request again within 30 seconds takes the player there anyway. That counts once, and another player, a moved spot, another label or a new danger gets its own warning. A refused spot outside the world border or the build height is never forced. `teleportToRespawn` skips the chunk load and the check for room, for a position vanilla's respawn search returned.
+
+Both methods reset the player's fall on arrival. Pass `false` after the label to keep the fall as `/tp` does. The drop check uses the destination's `fall_damage` rule and measures the drop from the destination, not the distance the player has already fallen.
 
 ## GameTest support
 
