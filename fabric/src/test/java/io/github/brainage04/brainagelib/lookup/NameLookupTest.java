@@ -34,16 +34,6 @@ class NameLookupTest {
     }
 
     @Test
-    void aFoundNameReachesTheServerThread() {
-        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        final NameLookup lookup = lookup(name -> found(profile));
-        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
-        lookup.lookup("steve", answer::set);
-        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
-        assertEquals(profile, answer.get().profile());
-    }
-
-    @Test
     void anUnknownNameIsNotFoundAndNothingIsInvented() {
         final NameLookup lookup = lookup(name -> notFound());
         final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
@@ -64,30 +54,8 @@ class NameLookupTest {
         assertEquals(NameLookup.EnumStatus.FAILED, answer.get().status());
     }
 
-    /**
-     * A lookup is charged for the three requests a failed one can make, so the server's 100
-     * requests per window allow 33 lookups and the 34th is refused.
-     */
     @Test
-    void theServerStopsAskingMojangAfterItsShareOfTheLimit() {
-        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        final NameLookup lookup = lookup(name -> found(profile));
-        for (int use = 0; use < 33; use++) {
-            final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
-            lookup.lookup("Steve", answer::set);
-            assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status(), "lookup " + use);
-        }
-        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
-        lookup.lookup("Steve", answer::set);
-        assertEquals(NameLookup.EnumStatus.TOO_MANY, answer.get().status());
-    }
-
-    /**
-     * The share is a window, not a lifetime cap: once the oldest request is two minutes old its
-     * place is free again, so a server that has been up for hours can still look names up.
-     */
-    @Test
-    void theServersShareFreesUpOnceTheWindowHasPassed() {
+    void theServerRefusesTheThirtyFourthLookupUntilTheWindowExpires() {
         final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
         final long[] now = {0};
         final NameLookup lookup = lookup(name -> found(profile), () -> now[0]);
@@ -136,20 +104,6 @@ class NameLookupTest {
         assertEquals(
                 7,
                 answers.stream().filter(a -> a.status() == NameLookup.EnumStatus.TOO_MANY).count());
-    }
-
-    @Test
-    void theAnswerArrivesOnlyWhenTheWorkerAndTheServerThreadRun() {
-        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        final AtomicReference<Runnable> queued = new AtomicReference<>();
-        final NameLookup lookup =
-                new NameLookup(
-                        name -> found(profile), queued::set, Runnable::run, () -> true, LOGGER);
-        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
-        lookup.lookup("Steve", answer::set);
-        assertNull(answer.get(), "nothing may reach the player before the lookup runs");
-        queued.get().run();
-        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
     }
 
     /**
@@ -226,36 +180,15 @@ class NameLookupTest {
         assertNull(answer.get(), "nothing may be applied off the server thread");
     }
 
-    /**
-     * A found name that arrives too late to act on is reported as stale, so a grant cannot land
-     * minutes after the command that asked for it.
-     */
     @Test
-    void aFoundNameThatArrivesTooLateIsNotActedOn() {
-        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        final AtomicReference<Runnable> queued = new AtomicReference<>();
-        final long[] now = {0};
-        final LongSupplier clock = () -> now[0];
-        final NameLookup lookup =
-                new NameLookup(
-                        name -> found(profile),
-                        queued::set,
-                        Runnable::run,
-                        () -> true,
-                        LOGGER,
-                        clock);
-        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
-        lookup.lookup("Steve", answer::set);
-        // The clock moves while the lookup waits in the queue, which is the wait the bound is for.
-        now[0] = Duration.ofSeconds(31).toNanos();
-        queued.get().run();
-        assertEquals(NameLookup.EnumStatus.STALE, answer.get().status());
-        assertEquals(profile, answer.get().profile(), "the player is told which account was found");
+    void aFoundNameIsStaleOnlyAfterThirtySeconds() {
+        assertLookupAfter(29, NameLookup.EnumStatus.FOUND);
+        assertLookupAfter(30, NameLookup.EnumStatus.FOUND);
+        assertLookupAfter(31, NameLookup.EnumStatus.STALE);
     }
 
-    /** Exactly at the bound the answer is still acted on, so the bound is not "30 s or more". */
-    @Test
-    void aFoundNameExactlyAtTheBoundIsActedOn() {
+    private static void assertLookupAfter(
+            final long seconds, final NameLookup.EnumStatus expected) {
         final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
         final AtomicReference<Runnable> queued = new AtomicReference<>();
         final long[] now = {0};
@@ -270,31 +203,10 @@ class NameLookupTest {
                         clock);
         final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
         lookup.lookup("Steve", answer::set);
-        now[0] = Duration.ofSeconds(30).toNanos();
+        assertNull(answer.get(), "nothing may reach the player before the lookup runs");
+        now[0] = Duration.ofSeconds(seconds).toNanos();
         queued.get().run();
-        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
-    }
-
-    /** An answer inside the bound is acted on, so the bound is not simply "always stale". */
-    @Test
-    void aFoundNameInsideTheBoundIsActedOn() {
-        final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
-        final AtomicReference<Runnable> queued = new AtomicReference<>();
-        final long[] now = {0};
-        final LongSupplier clock = () -> now[0];
-        final NameLookup lookup =
-                new NameLookup(
-                        name -> found(profile),
-                        queued::set,
-                        Runnable::run,
-                        () -> true,
-                        LOGGER,
-                        clock);
-        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
-        lookup.lookup("Steve", answer::set);
-        now[0] = Duration.ofSeconds(29).toNanos();
-        queued.get().run();
-        assertEquals(NameLookup.EnumStatus.FOUND, answer.get().status());
+        assertEquals(new NameLookup.Answer(expected, profile), answer.get(), seconds + " seconds");
     }
 
     /** A late answer that only sends a message is still delivered. */

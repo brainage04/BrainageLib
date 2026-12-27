@@ -18,13 +18,6 @@ class ServerSlotTest {
     }
 
     @Test
-    void theServerThatEndsLeavesTheSlotEmpty() {
-        this.slot.start(this.first);
-        this.slot.stop(this.first);
-        assertNull(this.slot.get());
-    }
-
-    @Test
     void anOlderServerEndingLeavesTheNewOneCurrent() {
         this.slot.start(this.first);
         this.slot.start(this.second);

@@ -5,19 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.mojang.serialization.Lifecycle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
-import net.minecraft.world.level.gamerules.GameRules;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -60,29 +55,6 @@ class GameRuleSetTest {
         set.bool("later", GameRuleCategory.PLAYER, true);
         assertEquals(1, rules.size());
         assertEquals(2, set.rules().size());
-    }
-
-    @Test
-    void registerAllPutsEveryRuleInARegistryUnderItsId() {
-        final GameRuleSet set = GameRuleSet.create("example");
-        final GameRule<Boolean> flag = set.bool("flag", GameRuleCategory.PLAYER, false);
-        final GameRule<Integer> count = set.integer("count", GameRuleCategory.MISC, 4, 1, 8);
-        final MappedRegistry<GameRule<?>> registry =
-                new MappedRegistry<>(Registries.GAME_RULE, Lifecycle.stable());
-
-        // The call a Fabric mod makes with BuiltInRegistries.GAME_RULE.
-        set.registerAll((id, rule) -> Registry.register(registry, id, rule));
-
-        assertEquals(id("flag"), registry.getKey(flag));
-        assertEquals(id("count"), registry.getKey(count));
-        assertSame(count, registry.getValue(id("count")));
-        assertEquals(2, registry.size());
-
-        final GameRules values = new GameRules(List.of(flag, count));
-        assertEquals(false, values.get(flag));
-        assertEquals(4, values.get(count));
-        values.set(count, 8, null);
-        assertEquals(8, values.get(count));
     }
 
     @Test

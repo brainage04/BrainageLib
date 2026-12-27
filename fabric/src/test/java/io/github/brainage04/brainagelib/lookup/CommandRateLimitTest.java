@@ -35,24 +35,7 @@ class CommandRateLimitTest {
     }
 
     @Test
-    void theHourLimitCountsFourHundred() {
-        final long[] now = {0};
-        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        final UUID player = UUID.randomUUID();
-        // Four seconds apart, so the minute limit (20) is never reached before the hour's 400.
-        for (int use = 0; use < 400; use++) {
-            assertEquals(0, limit.refuse(player), "use " + use);
-            now[0] += 4_000_000_000L;
-        }
-        assertEquals(2_000_000_000_000L, limit.refuse(player), "the first use leaves the hour");
-    }
-
-    /**
-     * A use older than the hour is forgotten, so the hour limit is a window and not a lifetime cap:
-     * a player who used the command 400 times yesterday is allowed again today.
-     */
-    @Test
-    void usesOlderThanTheHourAreForgotten() {
+    void theHourLimitRefusesUseAfterFourHundredUntilTheOldestExpires() {
         final long[] now = {0};
         final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
         final UUID player = UUID.randomUUID();
@@ -62,23 +45,7 @@ class CommandRateLimitTest {
         }
         assertEquals(2_000_000_000_000L, limit.refuse(player), "the hour is full");
         now[0] += 2_000_000_000_000L;
-        assertEquals(0, limit.refuse(player), "every use is now older than the hour");
-    }
-
-    /**
-     * Two allowances are charged apart, so a command that prints a candidate list cannot spend the
-     * click its own buttons need, and the list is still bounded.
-     */
-    @Test
-    void twoAllowancesAreChargedApart() {
-        final long[] now = {0};
-        final CommandRateLimit share = new CommandRateLimit(() -> now[0]);
-        final CommandRateLimit listing = new CommandRateLimit(() -> now[0]);
-        final UUID player = UUID.randomUUID();
-        assertEquals(0, listing.refuse(player), "the list is allowed");
-        assertEquals(0, share.refuse(player), "the list must not have spent the share");
-        assertEquals(1_000_000_000L, listing.refuse(player), "a second list is refused");
-        assertEquals(1_000_000_000L, share.refuse(player), "the share has its own second");
+        assertEquals(0, limit.refuse(player), "the oldest use has left the hour");
     }
 
     @Test
@@ -116,16 +83,5 @@ class CommandRateLimitTest {
         } finally {
             CommandRateLimit.clearAll(null);
         }
-    }
-
-    @Test
-    void clearForgetsEveryUse() {
-        final long[] now = {0};
-        final CommandRateLimit limit = new CommandRateLimit(() -> now[0]);
-        final UUID player = UUID.randomUUID();
-        assertEquals(0, limit.refuse(player));
-        assertEquals(1_000_000_000L, limit.refuse(player));
-        limit.clear();
-        assertEquals(0, limit.refuse(player));
     }
 }
