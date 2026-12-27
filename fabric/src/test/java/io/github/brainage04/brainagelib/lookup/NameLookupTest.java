@@ -187,7 +187,8 @@ class NameLookupTest {
         assertLookupAfter(31, NameLookup.EnumStatus.STALE);
     }
 
-    private static void assertLookupAfter(final long seconds, final NameLookup.EnumStatus expected) {
+    private static void assertLookupAfter(
+            final long seconds, final NameLookup.EnumStatus expected) {
         final NameAndId profile = new NameAndId(UUID.randomUUID(), "Steve");
         final AtomicReference<Runnable> queued = new AtomicReference<>();
         final long[] now = {0};
