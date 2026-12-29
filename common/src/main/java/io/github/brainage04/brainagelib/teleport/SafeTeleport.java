@@ -513,9 +513,9 @@ public final class SafeTeleport {
     }
 
     /**
-     * Slow Falling resets the fall each tick. Starting at rest, count only the distance left
-     * when it expires, allowing one uncertain tick and counting its last step in full. This
-     * models game ticks, not network delay (LivingEntity.java:518-520, 2409, 2450-2476, 3119).
+     * Slow Falling resets the fall each tick. Starting at rest, count only the distance left when
+     * it expires, allowing one uncertain tick and counting its last step in full. This models game
+     * ticks, not network delay (LivingEntity.java:518-520, 2409, 2450-2476, 3119).
      */
     private static double countedFall(
             final ServerPlayer player, final MobEffectInstance slow, final double drop) {
