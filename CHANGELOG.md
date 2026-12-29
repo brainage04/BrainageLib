@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.0
+
+- `SafeTeleport.dropHurts` checks a drop without moving the player, including a fall already in progress if requested. `SafeTeleport.resetFall` clears the fall and its impulse protection after arrival
+- The drop check accounts for Slow Falling and infinite Levitation
+
 ## 3.3.0
 
 - `KitOrder.slots` gives the inventory slot of each stack of a kit, so that every kit fills the hotbar in one order: sword, axe or fishing rod, shovel or bow, pickaxe, ender pearls or firework rockets, food, better food, lava, blocks, water

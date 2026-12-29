@@ -633,6 +633,14 @@ public final class SafeTeleportGameTests {
             final Vec3 before = player.position();
             player.fallDistance = 12;
             player.setIgnoreFallDamageFromCurrentImpulse(true, before);
+            final var arrival = player.getBoundingBox().move(ground.subtract(before));
+            helper.assertTrue(
+                    !SafeTeleport.dropHurts(level, player, arrival, ground.y, true)
+                            && SafeTeleport.dropHurts(level, player, arrival, ground.y, false)
+                            && player.position().equals(before)
+                            && player.fallDistance == 12
+                            && player.isIgnoringFallDamageFromCurrentImpulse(),
+                    "Checking the same floor with and without the previous fall must not move or reset the player");
             expect(helper, joined, high, refused("above a dangerous drop") + FORCE_HINT);
             helper.assertTrue(
                     player.position().equals(before) && player.fallDistance == 12,

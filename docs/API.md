@@ -6,8 +6,8 @@ BrainageLib is on Maven Central from 1.3.0 onward: `io.github.brainage04:brainag
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib:3.3.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib:3.3.0"
+    implementation "io.github.brainage04:brainagelib:3.4.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib:3.4.0"
 }
 ```
 
@@ -15,7 +15,7 @@ For NeoForge, use the loader-specific artifact:
 
 ```groovy
 dependencies {
-    implementation "io.github.brainage04:brainagelib-neoforge:3.3.0"
+    implementation "io.github.brainage04:brainagelib-neoforge:3.4.0"
 }
 ```
 
@@ -24,7 +24,7 @@ Declare the runtime requirement in `fabric.mod.json`, capped below the next majo
 ```json
 {
   "depends": {
-    "brainagelib": ">=3.3.0 <4.0.0"
+    "brainagelib": ">=3.4.0 <4.0.0"
   }
 }
 ```
@@ -35,7 +35,7 @@ For NeoForge, declare `brainagelib` as a required dependency in `META-INF/neofor
 [[dependencies.examplemod]]
 modId="brainagelib"
 type="required"
-versionRange="[3.3.0,4.0.0)"
+versionRange="[3.4.0,4.0.0)"
 ordering="AFTER"
 side="BOTH"
 ```
@@ -49,7 +49,7 @@ For workspace development, MinecraftModConventions' `workspaceDependencies` comp
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLib') {
-        coordinate.set("io.github.brainage04:brainagelib:3.3.0")
+        coordinate.set("io.github.brainage04:brainagelib:3.4.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
@@ -446,6 +446,8 @@ A chunk that is not loaded is loaded off the server thread first. The method the
 
 Both methods reset the player's fall on arrival. Pass `false` after the label to keep the fall as `/tp` does. The drop check uses the destination's `fall_damage` rule and measures the drop from the destination, not the distance the player has already fallen.
 
+For a mod that handles the move itself, `SafeTeleport.dropHurts(level, player, arrivalBox, floorY, resetFall)` (since 3.4.0) checks the drop without sending messages or moving the player. Supply the player's bounds at the destination in loaded chunks and the top of the first block or entity that will stop them. Use `Double.NEGATIVE_INFINITY` for the void. `false` counts the previous fall too. The check accounts for Slow Falling in game ticks, not network delay. Check other hazards separately. Call `SafeTeleport.resetFall(player)` after a successful move with reset enabled to clear both distance and impulse protection.
+
 ## GameTest support
 
 `io.github.brainage04:brainagelib-gametest` is a test-only artifact. Never ship it or depend on it from main code. It is a small mod on both loaders, so GameTest runs load it next to the test mod:
@@ -453,14 +455,14 @@ Both methods reset the player's fall on arrival. Pass `false` after the label to
 ```groovy
 workspaceDependencies {
     siblingMaven('BrainageLibGameTest') {
-        coordinate.set("io.github.brainage04:brainagelib-gametest:3.3.0")
+        coordinate.set("io.github.brainage04:brainagelib-gametest:3.4.0")
         siblingDirectory.set(rootProject.layout.projectDirectory.dir('../BrainageLib'))
     }
 }
 
 dependencies {
-    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.3.0"
-    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.3.0"
+    gametestImplementation "io.github.brainage04:brainagelib-gametest:3.4.0"
+    productionRuntimeMods "io.github.brainage04:brainagelib-gametest:3.4.0"
 }
 ```
 

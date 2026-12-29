@@ -19,13 +19,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HayBlock;
 import net.minecraft.world.level.block.HoneyBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
@@ -70,6 +76,7 @@ public final class SafeTeleport {
     private static final float SOFT_LANDING = 0.2F;
     private static final double TIP_EXTRA_DISTANCE = 2.5D;
     private static final float TIP_DAMAGE = 2.0F;
+    private static final double SLOW_FALLING_GRAVITY_CAP = 0.01;
 
     // Entity.java:708 and 1081-1082 use different depths for support and fallOn.
     private static final double SUPPORT_DEPTH = 1.0E-6D;
@@ -195,11 +202,16 @@ public final class SafeTeleport {
             return 0;
         }
         if (resetFall) {
-            player.resetFallDistance();
-            player.resetCurrentImpulseContext();
+            resetFall(player);
         }
         feedback.success(player, "Teleported to %s.", label);
         return 1;
+    }
+
+    /** Clears the previous fall and its impulse protection after a successful arrival. */
+    public static void resetFall(final ServerPlayer player) {
+        player.resetFallDistance();
+        player.resetCurrentImpulseContext();
     }
 
     /**
@@ -399,22 +411,21 @@ public final class SafeTeleport {
 
     private static @Nullable String dangerAt(
             final ServerLevel level, final ServerPlayer player, final Vec3 landing) {
-        final AABB body =
-                player.getLocalBoundsForPose(Pose.STANDING).move(landing).deflate(Shapes.EPSILON);
+        final AABB arrival = player.getLocalBoundsForPose(Pose.STANDING).move(landing);
+        final AABB body = arrival.deflate(Shapes.EPSILON);
         final double toVoid = level.getMinY() - body.minY;
         if (toVoid > 0.0D) {
             return "over the void";
         }
+        final CollisionContext context = CollisionContext.positionContext(landing.y());
         final double fall =
                 Shapes.collide(
                         Direction.Axis.Y,
                         body,
                         level.getBlockCollisionsFromContext(
-                                CollisionContext.positionContext(landing.y()),
-                                body.expandTowards(0.0D, toVoid, 0.0D)),
+                                context, body.expandTowards(0.0D, toVoid, 0.0D)),
                         toVoid);
         final double floor = body.minY + fall;
-        double fallStart = landing.y();
         boolean water = false;
         for (BlockPos pos : BlockPos.betweenClosed(body.expandTowards(0.0D, fall, 0.0D))) {
             final BlockState state = level.getBlockState(pos);
@@ -422,53 +433,141 @@ public final class SafeTeleport {
             if (fluid.is(FluidTags.LAVA) && pos.getY() + fluid.getHeight(level, pos) > floor) {
                 return "in lava";
             }
-            final boolean wet =
-                    fluid.is(FluidTags.WATER) && pos.getY() + fluid.getHeight(level, pos) > floor;
-            water |= wet;
-            if (pos.getX() == Mth.floor(landing.x())
-                    && pos.getZ() == Mth.floor(landing.z())
-                    && (wet
-                            || state.is(BlockTags.FALL_DAMAGE_RESETTING)
-                            || state.getBlock() instanceof PowderSnowBlock)) {
-                fallStart = Math.min(fallStart, pos.getY());
-            }
+            water |= fluid.is(FluidTags.WATER) && pos.getY() + fluid.getHeight(level, pos) > floor;
         }
         if (fall <= toVoid) {
             return water ? null : "over the void";
         }
-        if (fallStart <= floor
-                || player.getAbilities().mayfly
-                || !level.getGameRules().get(GameRules.FALL_DAMAGE)) {
-            return null;
+        // Saved spots are judged from rest, even if the caller elects to keep the previous fall.
+        return dropHurts(level, player, arrival, floor, true, context)
+                ? "above a dangerous drop"
+                : null;
+    }
+
+    /**
+     * Checks fall damage without moving or messaging the player. Supply their destination bounds
+     * and the height of the first support below them, which may be an entity. A floor below the
+     * world's minimum means a drop into the void. The caller checks other hazards and loads chunks.
+     * Set {@code resetFall} to false to include the player's current fall distance.
+     */
+    public static boolean dropHurts(
+            final ServerLevel level,
+            final ServerPlayer player,
+            final AABB arrival,
+            final double floor,
+            final boolean resetFall) {
+        return dropHurts(level, player, arrival, floor, resetFall, CollisionContext.of(player));
+    }
+
+    // Use the same collision context that found the floor. A player in leather boots can
+    // stand on powder snow, but a position-only search for a saved spot sees no support there.
+    private static boolean dropHurts(
+            final ServerLevel level,
+            final ServerPlayer player,
+            final AABB arrival,
+            final double floor,
+            final boolean resetFall,
+            final CollisionContext context) {
+        final MobEffectInstance levitation = player.getEffect(MobEffects.LEVITATION);
+        if (levitation != null && levitation.isInfiniteDuration()) {
+            return false;
         }
-        final BlockState support = supportAt(level, body, landing, floor);
-        return hurts(player, support, fallStart - floor) ? "above a dangerous drop" : null;
+        if (floor < level.getMinY()) {
+            return true;
+        }
+        final MobEffectInstance slow = player.getEffect(MobEffects.SLOW_FALLING);
+        if (player.getAbilities().mayfly
+                || player.is(EntityTypeTags.FALL_DAMAGE_IMMUNE)
+                || !level.getGameRules().get(GameRules.FALL_DAMAGE)
+                || (slow != null && slow.isInfiniteDuration())) {
+            return false;
+        }
+        final double drop = arrival.minY - floor;
+        double distance = drop + (resetFall ? 0.0 : player.fallDistance);
+        if (distance <= 0.0) {
+            return false;
+        }
+        final Vec3 landing = arrival.getBottomCenter();
+        // Only the fall below the lowest reset counts. The movement ray ends at the floor,
+        // so a tagged block we stand on rather than fall through must not reset the fall.
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = Mth.floor(floor + Shapes.EPSILON); y < arrival.minY; y++) {
+            pos.set(landing.x(), y, landing.z());
+            final BlockState state = level.getBlockState(pos);
+            final FluidState fluid = state.getFluidState();
+            if (state.is(BlockTags.FALL_DAMAGE_RESETTING)
+                    || state.getBlock() instanceof PowderSnowBlock
+                    || fluid.is(FluidTags.WATER) && y + fluid.getHeight(level, pos) > floor) {
+                distance = y - floor;
+                break;
+            }
+        }
+        if (slow != null) {
+            distance = Math.min(distance, countedFall(player, slow, drop));
+        }
+        return distance > 0.0
+                && hurts(
+                        player,
+                        supportAt(level, arrival.deflate(Shapes.EPSILON), context, floor),
+                        distance);
+    }
+
+    /**
+     * Slow Falling resets the fall each tick. Starting at rest, count only the distance left
+     * when it expires, allowing one uncertain tick and counting its last step in full. This
+     * models game ticks, not network delay (LivingEntity.java:518-520, 2409, 2450-2476, 3119).
+     */
+    private static double countedFall(
+            final ServerPlayer player, final MobEffectInstance slow, final double drop) {
+        final double gravity = player.getAttributeValue(Attributes.GRAVITY);
+        if (gravity <= 0.0) {
+            return drop;
+        }
+        final float drag =
+                Mth.clamp(
+                        1.0F
+                                - (1.0F - LivingEntity.BASE_VERTICAL_AIR_DRAG)
+                                        * (float)
+                                                player.getAttributeValue(
+                                                        Attributes.AIR_DRAG_MODIFIER),
+                        0.0F,
+                        1.0F);
+        final int slowTicks = slow.getDuration() - 1;
+        double fallen = 0.0;
+        double speed = 0.0;
+        for (int tick = 0; tick < slowTicks - 1 && fallen + speed < drop; tick++) {
+            fallen += speed;
+            speed = (speed + Math.min(gravity, SLOW_FALLING_GRAVITY_CAP)) * drag;
+        }
+        return drop - fallen;
     }
 
     // CollisionGetter.findSupportingBlock ranks ties from the player's old position
     // (CollisionGetter.java:138-153). Rank them from the destination instead.
     private static BlockState supportAt(
-            final ServerLevel level, final AABB body, final Vec3 landing, final double floor) {
+            final ServerLevel level,
+            final AABB body,
+            final CollisionContext context,
+            final double floor) {
         final AABB face = body.setMinY(floor - SUPPORT_DEPTH).setMaxY(floor);
         final BlockCollisions<BlockPos> supports =
-                new BlockCollisions<>(
-                        level,
-                        CollisionContext.positionContext(landing.y()),
-                        face,
-                        false,
-                        (pos, shape) -> pos);
+                new BlockCollisions<>(level, context, face, false, (pos, shape) -> pos);
         final Vec3 feet = body.getBottomCenter().with(Direction.Axis.Y, floor);
-        BlockPos nearest = BlockPos.containing(feet);
+        BlockPos nearest = null;
         double best = Double.POSITIVE_INFINITY;
         while (supports.hasNext()) {
             final BlockPos pos = supports.next();
             final double distance = pos.distToCenterSqr(feet);
-            if (distance < best || distance == best && pos.compareTo(nearest) > 0) {
+            if (nearest == null
+                    || distance < best
+                    || distance == best && pos.compareTo(nearest) > 0) {
                 nearest = pos.immutable();
                 best = distance;
             }
         }
-        return level.getBlockState(nearest.atY(Mth.floor(floor - EFFECT_DEPTH)));
+        return nearest == null
+                ? Blocks.AIR.defaultBlockState()
+                : level.getBlockState(nearest.atY(Mth.floor(floor - EFFECT_DEPTH)));
     }
 
     private static boolean hurts(
