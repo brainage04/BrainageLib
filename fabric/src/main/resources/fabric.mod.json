@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Provides shared command feedback, help, drop capture and connected-block search for brainage04's server projects",
+	"authors": ["brainage04"],
+	"contact": {"homepage": "https://github.com/brainage04/BrainageLib", "sources": "https://github.com/brainage04/BrainageLib"},
+	"license": "MIT", "icon": "assets/brainagelib/icon.png", "environment": "*",
+	"entrypoints": {"main": ["io.github.brainage04.brainagelib.fabric.BrainageLibFabric"]},
+	"mixins": ["brainagelib.mixins.json"],
+	"accessWidener": "brainagelib.accesswidener",
+	"depends": {"fabricloader": ">=0.19.5", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*"}
+}

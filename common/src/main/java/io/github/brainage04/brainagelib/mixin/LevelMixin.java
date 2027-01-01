@@ -1,0 +1,41 @@
+package io.github.brainage04.brainagelib.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.github.brainage04.brainagelib.drops.SupportTicks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Mixin;
+
+@Mixin(Level.class)
+public abstract class LevelMixin {
+    @WrapMethod(
+            method =
+                    "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z")
+    private boolean destroyBlock$captureSupportBreakDrops(
+            final BlockPos pos,
+            final boolean dropResources,
+            @Nullable final Entity breaker,
+            final int updateLimit,
+            final Operation<Boolean> original) {
+        if (breaker != null || !dropResources || !((Object) this instanceof ServerLevel level)) {
+            return original.call(pos, dropResources, breaker, updateLimit);
+        }
+        final BlockState state = level.getBlockState(pos);
+        final ServerPlayer player = SupportTicks.owner(level, pos, state.getBlock());
+        if (player == null) {
+            return original.call(pos, dropResources, breaker, updateLimit);
+        }
+        SupportTicks.enter(player);
+        try {
+            return original.call(pos, dropResources, breaker, updateLimit);
+        } finally {
+            SupportTicks.exit();
+        }
+    }
+}

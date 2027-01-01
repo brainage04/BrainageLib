@@ -1,0 +1,9 @@
+plugins {
+	id 'io.github.brainage04.multiloader-mod-conventions' version "${minecraftmodconventions_version}"
+}
+
+tasks.register('publishAllToMavenCentral') {
+	group = 'publishing'
+	description = 'Uploads both loader publications before finalizing one Maven Central deployment.'
+	dependsOn ':fabric:publishToMavenCentral'
+}
