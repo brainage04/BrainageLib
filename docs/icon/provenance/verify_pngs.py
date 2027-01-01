@@ -49,7 +49,7 @@ for name in NAMES:
             assert 130<yellow_bounds[0]<160 and 90<yellow_bounds[1]<120 and 860<yellow_bounds[2]<900 and 920<yellow_bounds[3]<950
             check.update(saturated_green_plus_pixels=green,head_yellow_bounds_pixels=yellow_bounds,retained_geometry_identical=meta['geometry_diff']['retained_geometry_identical'])
             notes = 'Exact approved NPCAddons head-2 packed scene minus the two plus bars and their empty parent. Removed plus depth 0.06 block. NMSR-equivalent yaw +45°, elevation 35.264389682754654°. All retained geometry/UVs/transforms, supplied skin, materials, camera, lights, world and compositor unchanged, independently verified by saved-blend geometry hashes. Candidate 1 retains approved 64 samples; candidate 2 changes only maximum samples to 128.'
-            source = 'Approved blender-h/npc-addons-head-2.blend; supplied skin /home/thomas/Downloads/6b252bfa5cbcdd98.png, SHA256 e9ebbeece495d9c96040e235dc865fdb1a530cf6a2243a6c8fcec22e72f03e3f, packed unchanged.'
+            source = 'Approved blender-h/npc-addons-head-2.blend; supplied skin <downloads>/6b252bfa5cbcdd98.png, SHA256 e9ebbeece495d9c96040e235dc865fdb1a530cf6a2243a6c8fcec22e72f03e3f, packed unchanged.'
         assert hashlib.sha256((ROOT/(name+'.png')).read_bytes()).hexdigest()==meta['hashes']['png']
         checks.append(check)
         manifest.append({'project':meta['project'],'label':meta['label'],'path':'blender-n/'+name+'.png',

@@ -1,7 +1,7 @@
 {
   "mod": "BrainageLib",
   "source_folder": "round3/blender-n",
-  "source_folder_absolute": "/home/thomas/01_TM/Coding/Websites/brainage04.github.io/.local-icon-variants/round3/blender-n",
+  "source_folder_absolute": "<local-icon-variants>/round3/blender-n",
   "icon_source": "blender-n/brainage-lib-01-matched.png",
   "icon_sha256_source": "c7c3092727db19dadb2a53aa8fc05efeccba3a584f0432ab8959655986ca6b78",
   "icon_sha256_copy": "c7c3092727db19dadb2a53aa8fc05efeccba3a584f0432ab8959655986ca6b78",
