@@ -117,6 +117,9 @@ public final class BrainageLibNeoForgeGameTests {
                             "ungoverned_player_keeps_drops_in_world",
                             DropCaptureGameTests::ungovernedPlayerKeepsDropsInWorld),
                     new TestFunction(
+                            "creative_overflow_keeps_only_the_uninserted_items",
+                            DropCaptureGameTests::creativeOverflowKeepsOnlyTheUninsertedItems),
+                    new TestFunction(
                             "refused_drop_stays_where_it_spawned",
                             DropCaptureGameTests::refusedStackStaysWhereItSpawned),
                     new TestFunction(

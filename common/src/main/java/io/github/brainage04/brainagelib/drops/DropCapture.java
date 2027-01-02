@@ -9,6 +9,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ServerExplosion;
@@ -86,7 +87,16 @@ public final class DropCapture {
 
         final Item item = stack.getItem();
         final int originalCount = stack.getCount();
-        player.getInventory().add(stack);
+        final Inventory inventory = player.getInventory();
+        if (player.hasInfiniteMaterials()) {
+            // Inventory.add clears the remainder on a stalled creative insert, even after a
+            // partial merge. Only the inventory delta represents a real pickup.
+            final int before = inventory.countItem(item);
+            inventory.add(stack);
+            stack.setCount(originalCount - (inventory.countItem(item) - before));
+        } else {
+            inventory.add(stack);
+        }
 
         final int insertedCount = originalCount - stack.getCount();
         if (insertedCount > 0) {

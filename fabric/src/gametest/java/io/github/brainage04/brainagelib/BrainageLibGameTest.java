@@ -55,6 +55,11 @@ public final class BrainageLibGameTest {
     }
 
     @GameTest
+    public void creativeOverflowKeepsOnlyTheUninsertedItems(final GameTestHelper context) {
+        DropCaptureGameTests.creativeOverflowKeepsOnlyTheUninsertedItems(context);
+    }
+
+    @GameTest
     public void refusedStackStaysWhereItSpawned(final GameTestHelper context) {
         DropCaptureGameTests.refusedStackStaysWhereItSpawned(context);
     }
