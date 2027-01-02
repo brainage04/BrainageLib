@@ -78,7 +78,9 @@ public final class JsonFile<T> {
                                         : new IOException(exception.getMessage(), exception));
             } catch (JsonParseException exception) {
                 result = new ILoadResult.Invalid<>(exception);
-            } catch (IllegalStateException | UnsupportedOperationException exception) {
+            } catch (IllegalStateException
+                    | UnsupportedOperationException
+                    | NumberFormatException exception) {
                 result =
                         new ILoadResult.Invalid<>(
                                 new JsonParseException(exception.getMessage(), exception));

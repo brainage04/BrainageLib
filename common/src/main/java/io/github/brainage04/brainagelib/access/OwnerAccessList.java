@@ -29,8 +29,9 @@ public final class OwnerAccessList<K> {
     }
 
     public boolean allows(final K key, final UUID player) {
-        return this.ownerOf.apply(key).equals(player)
-                || this.guests.getOrDefault(key, Set.of()).contains(player);
+        return player != null
+                && (this.ownerOf.apply(key).equals(player)
+                        || this.guests.getOrDefault(key, Set.of()).contains(player));
     }
 
     public Set<UUID> guests(final K key) {
@@ -42,7 +43,7 @@ public final class OwnerAccessList<K> {
         Set<UUID> keyGuests = this.guests.get(key);
         int added = 0;
         for (UUID player : players) {
-            if (owner.equals(player)) {
+            if (player == null || owner.equals(player)) {
                 continue;
             }
             if (keyGuests == null) {
@@ -86,9 +87,12 @@ public final class OwnerAccessList<K> {
         this.guests.clear();
         saved.forEach(
                 (key, players) -> {
-                    final UUID owner = this.ownerOf.apply(key);
+                    if (key == null || players == null) {
+                        return;
+                    }
                     final Set<UUID> keyGuests = new LinkedHashSet<>(players);
-                    keyGuests.remove(owner);
+                    keyGuests.remove(null);
+                    keyGuests.remove(this.ownerOf.apply(key));
                     if (!keyGuests.isEmpty()) {
                         this.guests.put(key, keyGuests);
                     }

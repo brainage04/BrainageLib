@@ -785,7 +785,11 @@ public final class BrainageLibGameTests {
             for (String document :
                     List.of(
                             "{\"schemaVersion\": 1, \"notifiedPlayers\": [",
-                            "{\"schemaVersion\": 2, \"notifiedPlayers\": []}")) {
+                            "{\"schemaVersion\": 2, \"notifiedPlayers\": []}",
+                            "{\"schemaVersion\": 1.5, \"notifiedPlayers\": []}",
+                            "{\"schemaVersion\": 4294967297, \"notifiedPlayers\": []}",
+                            "{\"schemaVersion\": 1, \"notifiedPlayers\": null}",
+                            "{\"schemaVersion\": 1}")) {
                 final byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
                 Files.write(path, bytes);
                 FirstJoinHelpState.serverStopped();

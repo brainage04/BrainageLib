@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import io.github.brainage04.brainagelib.BrainageLib;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -91,7 +92,8 @@ public final class WorldPlayerStore<P> {
     }
 
     public synchronized P getOrCreate(final UUID id) {
-        return this.preferences.computeIfAbsent(id, ignored -> this.defaults.get());
+        return this.preferences.computeIfAbsent(
+                Objects.requireNonNull(id, "id"), ignored -> this.defaults.get());
     }
 
     public synchronized void put(final UUID id, final P preference) {
@@ -122,8 +124,20 @@ public final class WorldPlayerStore<P> {
         final JsonElement version = object.get("schemaVersion");
         if (version == null
                 || !version.isJsonPrimitive()
-                || !version.getAsJsonPrimitive().isNumber()
-                || version.getAsInt() != this.schemaVersion) {
+                || !version.getAsJsonPrimitive().isNumber()) {
+            throw new JsonParseException(
+                    "Unsupported schemaVersion " + version + "; expected " + this.schemaVersion);
+        }
+        final int schemaVersion;
+        try {
+            schemaVersion =
+                    new BigDecimal(version.getAsJsonPrimitive().getAsString()).intValueExact();
+        } catch (NumberFormatException | ArithmeticException exception) {
+            throw new JsonParseException(
+                    "Unsupported schemaVersion " + version + "; expected " + this.schemaVersion,
+                    exception);
+        }
+        if (schemaVersion != this.schemaVersion) {
             throw new JsonParseException(
                     "Unsupported schemaVersion " + version + "; expected " + this.schemaVersion);
         }

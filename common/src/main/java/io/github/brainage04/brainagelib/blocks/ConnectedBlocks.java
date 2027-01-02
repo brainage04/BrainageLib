@@ -19,7 +19,13 @@ public final class ConnectedBlocks {
         FACES_EDGES_CORNERS;
 
         public boolean includes(final int dx, final int dy, final int dz) {
+            if (dx < -1 || dx > 1 || dy < -1 || dy > 1 || dz < -1 || dz > 1) {
+                return false;
+            }
             final int axes = (dx == 0 ? 0 : 1) + (dy == 0 ? 0 : 1) + (dz == 0 ? 0 : 1);
+            if (axes == 0) {
+                return false;
+            }
             return switch (this) {
                 case FACES -> axes == 1;
                 case FACES_EDGES -> axes <= 2;
@@ -48,7 +54,7 @@ public final class ConnectedBlocks {
             for (int x = -1; x <= 1; x++) {
                 for (int y = -1; y <= 1; y++) {
                     for (int z = -1; z <= 1; z++) {
-                        if (x == 0 && y == 0 && z == 0 || !adjacency.includes(x, y, z)) {
+                        if (!adjacency.includes(x, y, z)) {
                             continue;
                         }
                         final BlockPos next = current.offset(x, y, z);

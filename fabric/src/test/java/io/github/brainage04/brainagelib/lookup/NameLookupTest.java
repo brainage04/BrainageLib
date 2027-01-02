@@ -166,6 +166,22 @@ class NameLookupTest {
         assertEquals(0, calls[0], "no invalid name may reach the repository");
     }
 
+    @Test
+    void aNullNameIsNotFoundWithoutReachingTheRepository() {
+        final int[] calls = {0};
+        final NameLookup lookup =
+                lookup(
+                        name -> {
+                            calls[0]++;
+                            return notFound();
+                        });
+        final AtomicReference<NameLookup.Answer> answer = new AtomicReference<>();
+        lookup.lookup(null, answer::set);
+        assertEquals(NameLookup.EnumStatus.NOT_FOUND, answer.get().status());
+        assertNull(answer.get().profile());
+        assertEquals(0, calls[0], "no invalid name may reach the repository");
+    }
+
     /** An answer that arrives after the server has stopped is dropped, not applied. */
     @Test
     void anAnswerIsDroppedWhenTheServerThreadIsGone() {

@@ -27,6 +27,33 @@ class ConnectedBlocksTest {
     }
 
     @Test
+    void adjacencyIncludesCountsOnlyOffsetsInTheNeighbourhood() {
+        for (EnumAdjacency adjacency : EnumAdjacency.values()) {
+            final int expected =
+                    switch (adjacency) {
+                        case FACES -> 6;
+                        case FACES_EDGES -> 18;
+                        case FACES_EDGES_CORNERS -> 26;
+                    };
+            int included = 0;
+            for (int x = -1; x <= 1; x++) {
+                for (int y = -1; y <= 1; y++) {
+                    for (int z = -1; z <= 1; z++) {
+                        if (adjacency.includes(x, y, z)) {
+                            included++;
+                        }
+                    }
+                }
+            }
+            assertEquals(expected, included, adjacency + " neighbours");
+            assertFalse(adjacency.includes(0, 0, 0), adjacency + " includes the origin");
+            assertFalse(adjacency.includes(2, 0, 0), adjacency + " includes a non-neighbour");
+            assertFalse(adjacency.includes(0, -2, 0), adjacency + " includes a non-neighbour");
+            assertFalse(adjacency.includes(0, 0, Integer.MIN_VALUE));
+        }
+    }
+
+    @Test
     void nearestComeFirstInAFixedOrderAndTheLimitCutsTheFarEnd() {
         final Set<BlockPos> world = new HashSet<>();
         for (int x = 1; x <= 5; x++) {
