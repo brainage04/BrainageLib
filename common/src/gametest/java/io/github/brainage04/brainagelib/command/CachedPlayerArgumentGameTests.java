@@ -11,6 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,9 +41,8 @@ public final class CachedPlayerArgumentGameTests {
                         .then(
                                 argument("player", GameProfileArgument.gameProfile())
                                         .suggests(
-                                                (context, builder) ->
-                                                        CachedPlayerArgument.suggest(
-                                                                context, builder, candidates))
+                                                CachedPlayerArgument.suggestions(
+                                                        context -> candidates))
                                         .executes(
                                                 context -> {
                                                     resolved.clear();
@@ -51,28 +54,42 @@ public final class CachedPlayerArgumentGameTests {
                                                     return resolved.size();
                                                 })));
         final var source = helper.getLevel().getServer().createCommandSourceStack();
+        final ParseBox parseBox = ParseBox.fromFullTree(dispatcher);
         try {
             helper.assertTrue(
-                    dispatcher.execute("player cachedknown", source) == 1
+                    parseBox.parse("player cachedknown", ParseContext.of(source))
+                                            .unpack()
+                                            .executeAll(source, (context, success, result) -> {})
+                                    == 1
                             && resolved.equals(List.of(known)),
                     "A candidate must be found by their cached name in any case, got " + resolved);
             helper.assertTrue(
-                    dispatcher.execute("player CachedOther", source) == 0,
+                    parseBox.parse("player CachedOther", ParseContext.of(source))
+                                    .unpack()
+                                    .executeAll(source, (context, success, result) -> {})
+                            == 0,
                     "A cached player who is no candidate must not be found: " + other);
             helper.assertTrue(
-                    dispatcher.execute("player CachedNeverSeen", source) == 0,
+                    parseBox.parse("player CachedNeverSeen", ParseContext.of(source))
+                                    .unpack()
+                                    .executeAll(source, (context, success, result) -> {})
+                            == 0,
                     "A name the server has not cached must not be looked up");
         } catch (CommandSyntaxException exception) {
             throw new AssertionError(exception);
         }
-        final List<String> suggested =
-                dispatcher
-                        .getCompletionSuggestions(dispatcher.parse("player ", source))
-                        .join()
-                        .getList()
-                        .stream()
-                        .map(Suggestion::getText)
-                        .toList();
+        final List<String> suggested;
+        try (GameTestPlayer requester = GameTestPlayer.join(helper, "CachedRequester")) {
+            suggested =
+                    SuggestionBox.fromFullTree(dispatcher)
+                            .parse("player ", new ServerPlayerSuggestionContext(requester.player()))
+                            .computeSuggestions()
+                            .join()
+                            .getList()
+                            .stream()
+                            .map(Suggestion::getText)
+                            .toList();
+        }
         helper.assertTrue(
                 suggested.equals(List.of("CachedKnown")),
                 "Only candidates with a cached name must be suggested, got " + suggested);

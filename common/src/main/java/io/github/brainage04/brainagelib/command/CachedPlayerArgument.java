@@ -3,16 +3,20 @@ package io.github.brainage04.brainagelib.command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import java.util.Collection;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.NameAndId;
 
 /** Reads a {@link GameProfileArgument} that names offline players the mod already knows by UUID. */
@@ -60,13 +64,31 @@ public final class CachedPlayerArgument {
             final CommandContext<CommandSourceStack> context,
             final SuggestionsBuilder builder,
             final Collection<UUID> candidates) {
-        return SharedSuggestionProvider.suggest(
-                cached(context, candidates).map(NameAndId::name), builder);
+        return suggest(context.getSource().getServer(), builder, candidates);
+    }
+
+    public static CompletableFuture<Suggestions> suggest(
+            final MinecraftServer server,
+            final SuggestionsBuilder builder,
+            final Collection<UUID> candidates) {
+        return SuggestionContext.suggest(cached(server, candidates).map(NameAndId::name), builder);
+    }
+
+    public static SuggestionProvider<CommandSourceStack> suggestions(
+            final Function<CommandContext<? extends SuggestionContext>, Collection<UUID>>
+                    candidates) {
+        return SuggestionProviders.serverOnly(
+                (server, context, builder) -> suggest(server, builder, candidates.apply(context)));
     }
 
     private static Stream<NameAndId> cached(
             final CommandContext<CommandSourceStack> context, final Collection<UUID> players) {
-        final var names = context.getSource().getServer().services().nameToIdCache();
+        return cached(context.getSource().getServer(), players);
+    }
+
+    private static Stream<NameAndId> cached(
+            final MinecraftServer server, final Collection<UUID> players) {
+        final var names = server.services().nameToIdCache();
         return players.stream().flatMap(player -> names.get(player).stream());
     }
 }

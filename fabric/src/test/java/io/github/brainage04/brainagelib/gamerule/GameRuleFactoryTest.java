@@ -6,11 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonPrimitive;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.SharedConstants;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
@@ -112,11 +113,13 @@ class GameRuleFactoryTest {
     private static void assertSameShape(final GameRule<?> vanilla, final GameRule<?> rule) {
         assertEquals(vanilla.category(), rule.category());
         assertEquals(vanilla.gameRuleType(), rule.gameRuleType());
-        // BoolArgumentType declares no equals (brigadier 1.3.11), so compare its class.
-        // IntegerArgumentType.equals compares the range, so compare the values.
-        assertEquals(vanilla.argument().getClass(), rule.argument().getClass());
-        if (rule.argument() instanceof IntegerArgumentType) {
-            assertEquals(vanilla.argument(), rule.argument());
+        final SerializableArgument<?> vanillaArgument =
+                SerializableArgument.unwrapOrThrow(vanilla.argument());
+        final SerializableArgument<?> ruleArgument =
+                SerializableArgument.unwrapOrThrow(rule.argument());
+        assertEquals(vanillaArgument.getClass(), ruleArgument.getClass());
+        if (ruleArgument instanceof IntegerArgument) {
+            assertEquals(vanillaArgument, ruleArgument);
         }
         assertEquals(vanilla.requiredFeatures(), rule.requiredFeatures());
         assertEquals(vanilla.valueClass(), rule.valueClass());

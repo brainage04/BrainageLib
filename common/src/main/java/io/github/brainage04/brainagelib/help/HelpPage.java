@@ -7,11 +7,13 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
+import io.github.brainage04.brainagelib.mixin.CommandBoxAccessMixin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -158,21 +160,25 @@ public final class HelpPage {
         }
 
         /** Whether the server's command tree lets {@code source} use all that the usage names. */
+        @SuppressWarnings("unchecked")
         private boolean canUse(final CommandSourceStack source) {
+            final CommandNode<ParseContext> root =
+                    ((CommandBoxAccessMixin<ParseContext>)
+                                    source.getServer().getCommands().parseBox())
+                            .brainagelib$dispatcher()
+                            .getRoot();
             return this.canUse(
-                    source,
-                    source.getServer().getCommands().getDispatcher().getRoot(),
-                    List.of(this.usage.substring(1).split(" ")));
+                    ParseContext.of(source), root, List.of(this.usage.substring(1).split(" ")));
         }
 
         private boolean canUse(
-                final CommandSourceStack source,
-                final CommandNode<CommandSourceStack> node,
+                final ParseContext context,
+                final CommandNode<ParseContext> node,
                 final List<String> words) {
             if (words.isEmpty()) {
                 return true;
             }
-            final List<CommandNode<CommandSourceStack>> meant = children(node, words.getFirst());
+            final List<CommandNode<ParseContext>> meant = children(node, words.getFirst());
             if (meant.isEmpty()) {
                 // "[status]" may stand for a word that the command tree does not name.
                 if (words.getFirst().startsWith("[")) {
@@ -182,19 +188,19 @@ public final class HelpPage {
             }
             final List<String> rest = words.subList(1, words.size());
             return meant.stream()
-                    .allMatch(child -> child.canUse(source) && this.canUse(source, child, rest));
+                    .allMatch(child -> child.canUse(context) && this.canUse(context, child, rest));
         }
 
         /**
          * The literal {@code home}, the literals of {@code <add|remove>}, or any argument for
          * {@code <name>}.
          */
-        private static List<CommandNode<CommandSourceStack>> children(
-                final CommandNode<CommandSourceStack> node, final String word) {
+        private static List<CommandNode<ParseContext>> children(
+                final CommandNode<ParseContext> node, final String word) {
             final boolean argument = word.startsWith("<") || word.startsWith("[");
             final List<String> names =
                     List.of((argument ? word.substring(1, word.length() - 1) : word).split("\\|"));
-            final List<CommandNode<CommandSourceStack>> named =
+            final List<CommandNode<ParseContext>> named =
                     node.getChildren().stream()
                             .filter(child -> names.contains(child.getName()))
                             .toList();

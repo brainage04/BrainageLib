@@ -10,7 +10,7 @@ mavenCentralPublishing {
 }
 
 tasks.named('publishToMavenCentral') {
-	dependsOn ':neoforge:publishMavenJavaPublicationToCentralRepository'
+	dependsOn ':neoforge:publishMavenJavaPublicationToCentralRepository', ':forge:publishMavenJavaPublicationToCentralRepository'
 }
 
 tasks.register('javadocJar', Jar) {

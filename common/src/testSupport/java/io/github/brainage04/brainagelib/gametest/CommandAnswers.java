@@ -1,7 +1,11 @@
 package io.github.brainage04.brainagelib.gametest;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.ContextChain;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
+import io.github.brainage04.brainagelib.mixin.CommandBoxAccessMixin;
+import io.github.brainage04.brainagelib.mixin.ParseBoxResultAccessMixin;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -19,6 +23,8 @@ import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -56,15 +62,30 @@ public final class CommandAnswers {
     private CommandAnswers() {}
 
     /**
+     * Parses and runs {@code command} on {@code source}'s server, returning the command's result or
+     * throwing on syntax or permission failure.
+     */
+    public static int execute(final CommandSourceStack source, final String command)
+            throws CommandSyntaxException {
+        final ParseBox.Result parsed =
+                source.getServer().getCommands().parseBox().parse(command, ParseContext.of(source));
+        final ContextChain<CommandSourceStack> chain = parsed.unpack();
+        return chain.executeAll(source, (context, success, result) -> {});
+    }
+
+    /**
      * Runs each of {@code commands} once as {@code player}, with every permission. Fails when one
      * does not click exactly once, when it sends no message, when it shows names and values without
      * {@code AnswerRows}, or when a command below {@code roots} is missing from the list.
      */
+    @SuppressWarnings("unchecked")
     public static void check(
             final GameTestPlayer player, final Set<String> roots, final List<String> commands) {
         final Commands server = player.player().level().getServer().getCommands();
-        final CommandDispatcher<CommandSourceStack> dispatcher = server.getDispatcher();
-        final Map<CommandNode<CommandSourceStack>, String> missing = new IdentityHashMap<>();
+        final ParseBox parseBox = server.parseBox();
+        final CommandDispatcher<ParseContext> dispatcher =
+                ((CommandBoxAccessMixin<ParseContext>) parseBox).brainagelib$dispatcher();
+        final Map<CommandNode<ParseContext>, String> missing = new IdentityHashMap<>();
         for (String root : roots) {
             addExecutable(dispatcher.getRoot().getChild(root), root, missing);
         }
@@ -75,7 +96,11 @@ public final class CommandAnswers {
                     player.player()
                             .createCommandSourceStack()
                             .withPermission(PermissionSet.ALL_PERMISSIONS);
-            final var nodes = dispatcher.parse(command, source).getContext().getNodes();
+            final var nodes =
+                    ((ParseBoxResultAccessMixin) parseBox.parse(command, ParseContext.of(source)))
+                            .brainagelib$parseResults()
+                            .getContext()
+                            .getNodes();
             if (!nodes.isEmpty()) {
                 missing.remove(nodes.getLast().getNode());
             }
@@ -153,7 +178,7 @@ public final class CommandAnswers {
     private static List<Line> lines(final Component message) {
         final List<Line> lines = new ArrayList<>();
         lines.add(new Line(new StringBuilder(), new ArrayList<>()));
-        message.visit(
+        message.visitWithoutResult(
                 (style, text) -> {
                     for (char character : text.toCharArray()) {
                         if (character == '\n') {
@@ -337,13 +362,13 @@ public final class CommandAnswers {
     }
 
     private static void addExecutable(
-            final CommandNode<CommandSourceStack> node,
+            final CommandNode<ParseContext> node,
             final String path,
-            final Map<CommandNode<CommandSourceStack>, String> executable) {
+            final Map<CommandNode<ParseContext>, String> executable) {
         if (node.getCommand() != null) {
             executable.put(node, path);
         }
-        for (CommandNode<CommandSourceStack> child : node.getChildren()) {
+        for (CommandNode<ParseContext> child : node.getChildren()) {
             addExecutable(child, path + " " + child.getUsageText(), executable);
         }
     }

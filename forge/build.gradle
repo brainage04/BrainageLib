@@ -1,0 +1,34 @@
+plugins {
+	id 'io.github.brainage04.maven-central-publishing' version "${minecraftmodconventions_version}"
+}
+
+mavenCentralPublishing {
+	repository.set('brainage04/BrainageLib')
+	publicationName.set(rootProject.mod_name)
+	description.set('Shared server-side command feedback and mod discovery for brainage04 Forge mods.')
+	localRepository.set(rootProject.layout.buildDirectory.dir('local-repo'))
+}
+
+tasks.named('publishToMavenCentral') {
+	enabled = false
+}
+
+tasks.register('javadocJar', Jar) {
+	archiveClassifier = 'javadoc'
+	from rootProject.file('README.md')
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			artifactId = "${rootProject.archives_base_name}-forge"
+			from components.java
+			artifact tasks.named('javadocJar')
+		}
+	}
+}
+
+// BrainageLib's own GameTests use the published fixtures from source.
+sourceSets.matching { it.name == 'gametest' }.configureEach {
+	java.srcDir(rootProject.file('common/src/testSupport/java'))
+}

@@ -1,11 +1,18 @@
 package io.github.brainage04.brainagelib.neoforge;
 
 import io.github.brainage04.brainagelib.BrainageLib;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +25,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck;
 import org.jetbrains.annotations.Nullable;
 
 public final class NeoForgeServerPlatform implements IServerPlatform {
@@ -109,5 +117,33 @@ public final class NeoForgeServerPlatform implements IServerPlatform {
         this.bus.addListener(
                 (PlayerEvent.PlayerLoggedInEvent event) ->
                         listener.accept((ServerPlayer) event.getEntity()));
+    }
+
+    @Override
+    public Predicate<CommandSourceStack> settingsPermission() {
+        return new NeoPermissionProviderCheck<>(
+                supplier -> {
+                    if (supplier instanceof CommandSourceStack source) {
+                        return ConfigCommand.mayChangeSettings(source);
+                    }
+                    if (supplier instanceof ParseContext.Simple simple) {
+                        final ServerPlayer player = simple.player();
+                        if (player != null) {
+                            return Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)
+                                            .test(supplier)
+                                    || player.level()
+                                            .getServer()
+                                            .isSingleplayerOwner(player.nameAndId());
+                        }
+                        return Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)
+                                .test(supplier);
+                    }
+                    if (supplier instanceof SuggestionContext suggestion
+                            && suggestion.entity() instanceof ServerPlayer player) {
+                        return ConfigCommand.mayChangeSettings(player.createCommandSourceStack());
+                    }
+                    return Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)
+                            .test(supplier);
+                });
     }
 }

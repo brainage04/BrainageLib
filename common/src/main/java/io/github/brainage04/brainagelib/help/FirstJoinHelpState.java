@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +51,7 @@ public final class FirstJoinHelpState {
             return;
         }
         final boolean operator =
-                Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
+                Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)
                         .test(player.createCommandSourceStack());
         player.sendSystemMessage(ServerModHelpRegistry.firstJoinMessage(operator));
         save();

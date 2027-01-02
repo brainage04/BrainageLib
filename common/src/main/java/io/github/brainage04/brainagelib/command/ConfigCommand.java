@@ -3,12 +3,13 @@ package io.github.brainage04.brainagelib.command;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
+import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import io.github.brainage04.brainagelib.storage.ConfigFile;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,8 +26,10 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -71,7 +74,7 @@ public final class ConfigCommand {
         this.reloads.put(file.fileName(), file::reloadOrCreate);
         this.root =
                 literal(ROOT)
-                        .requires(ConfigCommand::mayChangeSettings)
+                        .requires(IServerPlatform.get().settingsPermission())
                         .executes(this::showAll)
                         .then(literal(STATUS).executes(this::showAll))
                         .then(
@@ -93,17 +96,14 @@ public final class ConfigCommand {
         // (CommandSourceStack.withEntity).
         final ServerPlayer player = source.getPlayer();
         if (player != null && source.withSource(player.commandSource()) == source) {
-            return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source)
+            return Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source)
                     || source.getServer().isSingleplayerOwner(player.nameAndId());
         }
         // The console and RCON have the highest level (MinecraftServer.createCommandSourceStack,
         // RconConsoleSource.java:29-34), a command block never more than level 2
         // (CommandBlockEntity.java:45-55).
-        // A function is compiled without a server, at function-permission-level of
-        // server.properties
-        // (Commands.createCompilationContext).
         return source.getServer() != null
-                && Commands.hasPermission(Commands.LEVEL_OWNERS).test(source);
+                && Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS).test(source);
     }
 
     /**
@@ -175,11 +175,11 @@ public final class ConfigCommand {
                 setting,
                 this.show(setting)
                         .then(
-                                argument("count", IntegerArgumentType.integer(minimum))
+                                argument("count", IntegerArgument.integer(minimum))
                                         .executes(
                                                 context -> {
                                                     final int count =
-                                                            IntegerArgumentType.getInteger(
+                                                            IntegerArgument.getInteger(
                                                                     context, "count");
                                                     return this.change(
                                                             context.getSource(),
@@ -226,15 +226,26 @@ public final class ConfigCommand {
                 .then(literal(STATUS).executes(context -> this.showOne(context, setting)));
     }
 
-    private int showAll(final CommandContext<CommandSourceStack> context) {
+    private int showAll(final CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        requireAllowed(context.getSource());
         final AnswerRows rows = AnswerRows.create();
         this.settings.forEach(setting -> rows.row(setting.shown(path(context))));
         return this.feedback.rows(context.getSource(), rows);
     }
 
-    private int showOne(final CommandContext<CommandSourceStack> context, final Setting setting) {
+    private int showOne(final CommandContext<CommandSourceStack> context, final Setting setting)
+            throws CommandSyntaxException {
+        requireAllowed(context.getSource());
         return this.feedback.rows(
                 context.getSource(), AnswerRows.create().row(setting.shown(path(context))));
+    }
+
+    private static void requireAllowed(final CommandSourceStack source)
+            throws CommandSyntaxException {
+        if (!mayChangeSettings(source)) {
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().create();
+        }
     }
 
     /** The command up to and with {@code config}, whatever name the mod gave its root. */
@@ -250,7 +261,9 @@ public final class ConfigCommand {
     }
 
     private int change(
-            final CommandSourceStack source, final Setting setting, final Runnable change) {
+            final CommandSourceStack source, final Setting setting, final Runnable change)
+            throws CommandSyntaxException {
+        requireAllowed(source);
         change.run();
         if (!this.file.save()) {
             return this.feedback.failure(
@@ -264,7 +277,8 @@ public final class ConfigCommand {
         return this.feedback.success(source, setting.sentence(" is now ", "."), true);
     }
 
-    private int reload(final CommandSourceStack source) {
+    private int reload(final CommandSourceStack source) throws CommandSyntaxException {
+        requireAllowed(source);
         int result = 1;
         ModFeedback line = this.feedback;
         for (Map.Entry<String, Supplier<ConfigFile.EnumReloadResult>> entry :

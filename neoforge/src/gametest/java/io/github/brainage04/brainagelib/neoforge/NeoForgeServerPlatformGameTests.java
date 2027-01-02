@@ -77,7 +77,7 @@ public final class NeoForgeServerPlatformGameTests {
                 new RegisterCommandsEvent(
                         new CommandDispatcher<>(),
                         Commands.CommandSelection.INTEGRATED,
-                        Commands.createValidationContext(server.registryAccess())));
+                        Commands.createValidationContext()));
         context.assertValueEqual(
                 calls,
                 List.of("commands INTEGRATED"),

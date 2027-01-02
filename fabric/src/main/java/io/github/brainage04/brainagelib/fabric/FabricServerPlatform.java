@@ -1,14 +1,19 @@
 package io.github.brainage04.brainagelib.fabric;
 
 import io.github.brainage04.brainagelib.BrainageLib;
+import io.github.brainage04.brainagelib.command.ConfigCommand;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import java.nio.file.Path;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -67,5 +72,22 @@ public final class FabricServerPlatform implements IServerPlatform {
     public void onPlayerJoined(final Consumer<ServerPlayer> listener) {
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> listener.accept(handler.player));
+    }
+
+    @Override
+    public Predicate<CommandSourceStack> settingsPermission() {
+        return PermissionPredicates.custom(
+                context -> {
+                    final CommandSourceStack source =
+                            context.get(PermissionContext.COMMAND_SOURCE_STACK);
+                    if (source != null) {
+                        return ConfigCommand.mayChangeSettings(source);
+                    }
+                    if (context.get(PermissionContext.ENTITY) instanceof ServerPlayer player) {
+                        return ConfigCommand.mayChangeSettings(player.createCommandSourceStack());
+                    }
+                    return false;
+                },
+                false);
     }
 }
