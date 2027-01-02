@@ -2,6 +2,7 @@ package io.github.brainage04.brainagelib;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.platform.IServerPlatform;
 import java.nio.file.Files;
@@ -83,9 +84,7 @@ public final class ServerPlatformGameTests {
         final var output = new CapturedCommandOutput();
         try {
             context.assertValueEqual(
-                    server.getCommands()
-                            .getDispatcher()
-                            .execute(PROBE_COMMAND, output.source(server)),
+                    CommandAnswers.execute(output.source(server), PROBE_COMMAND),
                     PROBE_RESULT,
                     "The registered command runs");
         } catch (CommandSyntaxException exception) {

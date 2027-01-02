@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EntityTypeTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -41,6 +40,7 @@ import net.minecraft.world.level.block.SpeleothemBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -275,7 +275,11 @@ public final class SafeTeleport {
                             try {
                                 if (failure != null) {
                                     feedback.error(player, "Could not teleport to %s.", label);
-                                } else if (player.hasDisconnected()) {
+                                } else if (player.hasDisconnected()
+                                        || level.getServer()
+                                                        .getPlayerList()
+                                                        .getPlayer(player.getUUID())
+                                                != player) {
                                     return;
                                 } else if (isLoaded(level, chunks)) {
                                     arrive.run();
@@ -430,10 +434,10 @@ public final class SafeTeleport {
         for (BlockPos pos : BlockPos.betweenClosed(body.expandTowards(0.0D, fall, 0.0D))) {
             final BlockState state = level.getBlockState(pos);
             final FluidState fluid = state.getFluidState();
-            if (fluid.is(FluidTags.LAVA) && pos.getY() + fluid.getHeight(level, pos) > floor) {
+            if (fluid.is(FluidIds.LAVA) && pos.getY() + fluid.getHeight(level, pos) > floor) {
                 return "in lava";
             }
-            water |= fluid.is(FluidTags.WATER) && pos.getY() + fluid.getHeight(level, pos) > floor;
+            water |= fluid.is(FluidIds.WATER) && pos.getY() + fluid.getHeight(level, pos) > floor;
         }
         if (fall <= toVoid) {
             return water ? null : "over the void";
@@ -497,7 +501,7 @@ public final class SafeTeleport {
             final FluidState fluid = state.getFluidState();
             if (state.is(BlockTags.FALL_DAMAGE_RESETTING)
                     || state.getBlock() instanceof PowderSnowBlock
-                    || fluid.is(FluidTags.WATER) && y + fluid.getHeight(level, pos) > floor) {
+                    || fluid.is(FluidIds.WATER) && y + fluid.getHeight(level, pos) > floor) {
                 distance = y - floor;
                 break;
             }
@@ -524,7 +528,7 @@ public final class SafeTeleport {
             return drop;
         }
         final float drag =
-                Mth.clamp(
+                Math.clamp(
                         1.0F
                                 - (1.0F - LivingEntity.BASE_VERTICAL_AIR_DRAG)
                                         * (float)

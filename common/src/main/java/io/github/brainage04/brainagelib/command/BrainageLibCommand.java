@@ -4,6 +4,7 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
@@ -25,7 +26,8 @@ public final class BrainageLibCommand {
                         .then(
                                 literal("config")
                                         .requires(
-                                                Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                                Commands.hasPermission(
+                                                        CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                         .executes(
                                                 context ->
                                                         ServerModHelpRegistry.showAdminConfig(

@@ -2,7 +2,8 @@ package io.github.brainage04.brainagelib;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.feedback.AnswerRows;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
@@ -13,6 +14,7 @@ import io.github.brainage04.brainagelib.help.FirstJoinHelpState;
 import io.github.brainage04.brainagelib.help.HelpPage;
 import io.github.brainage04.brainagelib.help.ServerModHelpEntry;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
+import io.github.brainage04.brainagelib.mixin.CommandBoxAccessMixin;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,8 +29,11 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -50,6 +55,7 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class BrainageLibGameTests {
     private BrainageLibGameTests() {}
 
+    @SuppressWarnings("unchecked")
     public static void helpCommandsExecuteAndRestrictConfiguration(final GameTestHelper context) {
         final var server = context.getLevel().getServer();
         final var playerOnly =
@@ -67,9 +73,11 @@ public final class BrainageLibGameTests {
         try {
             final var output = new CapturedCommandOutput();
             final var source = output.source(server).withPermission(PermissionSet.NO_PERMISSIONS);
-            final var dispatcher = server.getCommands().getDispatcher();
+            final var parseDispatcher =
+                    ((CommandBoxAccessMixin<ParseContext>) server.getCommands().parseBox())
+                            .brainagelib$dispatcher();
             context.assertValueEqual(
-                    dispatcher.execute("brainagelib", source), 1, "Root command result");
+                    CommandAnswers.execute(source, "brainagelib"), 1, "Root command result");
             final var rootMessages = output.text();
             context.assertTrue(
                     rootMessages.contains("Alpha Test Tools: Player tools. /alpha help"),
@@ -79,20 +87,20 @@ public final class BrainageLibGameTests {
                             < rootMessages.indexOf("Zeta Test Tools"),
                     "Help must be sorted by display name");
             output.clear();
-            dispatcher.execute("brainagelib help", source);
+            CommandAnswers.execute(source, "brainagelib help");
             context.assertValueEqual(
                     output.text(), rootMessages, "Root and help must produce the same output");
             output.clear();
             try {
-                dispatcher.execute("brainagelib config", source);
+                CommandAnswers.execute(source, "brainagelib config");
                 context.fail("Non-operators must not execute the config command");
             } catch (CommandSyntaxException expected) {
                 context.assertTrue(
                         output.messages().isEmpty(),
                         "Denied config must not leak command listings");
             }
-            dispatcher.execute(
-                    "brainagelib config", source.withPermission(PermissionSet.ALL_PERMISSIONS));
+            CommandAnswers.execute(
+                    source.withPermission(PermissionSet.ALL_PERMISSIONS), "brainagelib config");
             context.assertTrue(
                     output.text().contains("Zeta Test Tools: /zeta config"),
                     "Operators must see configuration commands");
@@ -100,24 +108,29 @@ public final class BrainageLibGameTests {
                     output.text().contains("Alpha Test Tools"),
                     "Player-only mods must not appear in config output");
             final var helpPage = new CommandDispatcher<CommandSourceStack>();
-            dispatcher.register(
-                    Commands.literal("helppageargument")
+            parseDispatcher.register(
+                    LiteralArgumentBuilder.<ParseContext>literal("helppageargument")
                             .then(
-                                    Commands.argument("page", IntegerArgumentType.integer())
+                                    RequiredArgumentBuilder.<ParseContext, Integer>argument(
+                                                    "page", IntegerArgument.integer())
                                             .requires(
                                                     Commands.hasPermission(
-                                                            Commands.LEVEL_GAMEMASTERS))
+                                                            CommandPermissionLevels
+                                                                    .LEVEL_GAMEMASTERS))
                                             .executes(_ -> 1))
-                            .then(Commands.literal("help").executes(_ -> 1))
                             .then(
-                                    Commands.literal("list")
+                                    LiteralArgumentBuilder.<ParseContext>literal("help")
+                                            .executes(_ -> 1))
+                            .then(
+                                    LiteralArgumentBuilder.<ParseContext>literal("list")
                                             .then(
-                                                    Commands.argument(
+                                                    RequiredArgumentBuilder
+                                                            .<ParseContext, Integer>argument(
                                                                     "size",
-                                                                    IntegerArgumentType.integer())
+                                                                    IntegerArgument.integer())
                                                             .requires(
                                                                     Commands.hasPermission(
-                                                                            Commands
+                                                                            CommandPermissionLevels
                                                                                     .LEVEL_GAMEMASTERS))
                                                             .executes(_ -> 1))));
             HelpPage.create(ModFeedback.create("Help Tools"), "helppagetest")
@@ -851,7 +864,7 @@ public final class BrainageLibGameTests {
             final Component message = messages.get(index);
             context.assertValueEqual(message.getString(), text[index], "Formatted feedback text");
             final List<Integer> visibleColors = new ArrayList<>();
-            message.visit(
+            message.visitWithoutResult(
                     (style, segment) -> {
                         if (!segment.isEmpty()) {
                             visibleColors.add(style.getColor().getValue());

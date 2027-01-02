@@ -141,6 +141,7 @@ public final class GameTestPlayer implements AutoCloseable {
         }
         this.closed = true;
         try {
+            this.player.disconnect();
             if (this.server.getPlayerList().getPlayer(this.player.getUUID()) == this.player) {
                 this.server.getPlayerList().remove(this.player);
             }

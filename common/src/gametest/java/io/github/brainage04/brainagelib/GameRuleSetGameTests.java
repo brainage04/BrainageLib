@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gamerule.GameRuleSet;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
@@ -41,26 +42,25 @@ public final class GameRuleSetGameTests {
         final GameRules rules = server.getGameRules();
         final var output = new CapturedCommandOutput();
         final var source = output.source(server);
-        final var dispatcher = server.getCommands().getDispatcher();
         try {
             context.assertValueEqual(rules.get(FLAG), true, "The flag starts at its default");
             context.assertValueEqual(rules.get(COUNT), 2, "The count starts at its default");
             context.assertValueEqual(
-                    dispatcher.execute("gamerule brainagelib:gametest_flag", source),
+                    CommandAnswers.execute(source, "gamerule brainagelib:gametest_flag"),
                     1,
                     "Querying a true flag returns 1");
             context.assertValueEqual(
-                    dispatcher.execute("gamerule brainagelib:gametest_flag false", source),
+                    CommandAnswers.execute(source, "gamerule brainagelib:gametest_flag false"),
                     0,
                     "Setting the flag to false returns 0");
             context.assertValueEqual(rules.get(FLAG), false, "The command sets the flag");
             context.assertValueEqual(
-                    dispatcher.execute("gamerule brainagelib:gametest_count 8", source),
+                    CommandAnswers.execute(source, "gamerule brainagelib:gametest_count 8"),
                     8,
                     "Setting the count returns the value");
             context.assertValueEqual(rules.get(COUNT), 8, "The command sets the count");
             try {
-                dispatcher.execute("gamerule brainagelib:gametest_count 9", source);
+                CommandAnswers.execute(source, "gamerule brainagelib:gametest_count 9");
                 context.fail("A count above the maximum must be refused");
             } catch (CommandSyntaxException expected) {
                 context.assertValueEqual(rules.get(COUNT), 8, "A refused count changes nothing");

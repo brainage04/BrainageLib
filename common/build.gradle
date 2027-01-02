@@ -14,7 +14,7 @@ tasks.register('javadocJar', Jar) {
 // it is never part of BrainageLib's runtime JAR.
 sourceSets {
 	testSupport {
-		compileClasspath += sourceSets.main.compileClasspath
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
 	}
 }
 

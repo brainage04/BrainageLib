@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.level.ServerPlayer;
@@ -230,7 +231,8 @@ public final class BrainageLibClientGameTest implements FabricClientGameTest {
                             server -> {
                                 final var owner = server.getPlayerList().getPlayers().getFirst();
                                 final var source = owner.createCommandSourceStack();
-                                if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)
+                                if (Commands.hasPermission(
+                                                CommandPermissionLevels.LEVEL_GAMEMASTERS)
                                         .test(source)) {
                                     throw new AssertionError("Cheats must be off");
                                 }

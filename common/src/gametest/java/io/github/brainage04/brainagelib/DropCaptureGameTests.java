@@ -15,7 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -1080,8 +1080,8 @@ public final class DropCaptureGameTests {
         Object outbound;
         while ((outbound = channel.readOutbound()) != null) {
             hit |=
-                    outbound instanceof ClientboundExplodePacket explosion
-                            && explosion.playerKnockback().isPresent();
+                    outbound instanceof ClientboundAddEntityMotionPacket motion
+                            && motion.id() == fixture.player().getId();
             ReferenceCountUtil.release(outbound);
         }
         return hit;

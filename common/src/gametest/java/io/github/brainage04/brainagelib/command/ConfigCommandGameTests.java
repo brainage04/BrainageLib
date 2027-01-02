@@ -16,14 +16,16 @@ import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public final class ConfigCommandGameTests {
     private static final String FILE_NAME = "example.json";
@@ -77,7 +79,14 @@ public final class ConfigCommandGameTests {
                             commandBlock.withEntity(player),
                             FunctionCommand.modifySenderForExecution(fixture.operator),
                             FunctionCommand.modifySenderForExecution(console),
-                            Commands.createCompilationContext(LevelBasedPermissionSet.OWNER));
+                            new CommandSourceStack(
+                                    CommandSource.NULL,
+                                    Vec3.ZERO,
+                                    Vec2.ZERO,
+                                    null,
+                                    LevelBasedPermissionSet.OWNER,
+                                    Component.empty(),
+                                    null));
             for (String command :
                     List.of("config", "config reload", "config enabled enable", "config limit 5")) {
                 refused.forEach(source -> fixture.expectRefused(source, command));

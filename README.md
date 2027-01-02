@@ -1,6 +1,6 @@
 # BrainageLib
 
-BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that provides consistent command feedback, one combined first-join help surface, a shared drop capture engine and a connected-block search for brainage04's server-side mods.
+BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.4.1 that provides consistent command feedback, one combined first-join help surface, a shared drop capture engine and a connected-block search for brainage04's server-side mods.
 
 ## Features
 
@@ -15,9 +15,9 @@ BrainageLib is a server-side Fabric and NeoForge library for Minecraft 26.3 that
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4.1
 - Java 25+
-- Fabric Loader 0.19.5+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.3.0.99+
+- Fabric Loader 0.20.0+ w/ [Fabric API](https://modrinth.com/mod/fabric-api) or NeoForge 26.4.0.0-beta+
 
 ## Commands
 
