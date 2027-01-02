@@ -19,6 +19,8 @@
 		"LivingEntityMixin",
 		"MinecraftServerStoppingMixin",
 		"ParseBoxResultAccessMixin",
+		"ParseContextMixin",
+		"ParseContextSimpleMixin",
 		"RespawnAnchorBlockMixin",
 		"ServerExplosionMixin",
 		"ServerLevelMixin",

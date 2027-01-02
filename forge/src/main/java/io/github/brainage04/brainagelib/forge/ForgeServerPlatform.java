@@ -11,7 +11,6 @@ import java.util.function.Predicate;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -129,13 +128,20 @@ public final class ForgeServerPlatform implements IServerPlatform {
                     if (supplier instanceof CommandSourceStack source) {
                         return ConfigCommand.mayChangeSettings(source);
                     }
+                    if (supplier instanceof IParseContextSourceExtension extension) {
+                        final CommandSourceStack source = extension.brainagelib$commandSource();
+                        if (source != null) {
+                            return ConfigCommand.mayChangeSettings(source);
+                        }
+                        final ServerPlayer player = extension.brainagelib$player();
+                        if (player != null) {
+                            return ConfigCommand.mayChangeSettings(
+                                    player.createCommandSourceStack());
+                        }
+                    }
                     if (supplier instanceof SuggestionContext suggestion
                             && suggestion.entity() instanceof ServerPlayer player) {
                         return ConfigCommand.mayChangeSettings(player.createCommandSourceStack());
-                    }
-                    if (supplier instanceof ParseContext.Simple) {
-                        return Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)
-                                .test(supplier);
                     }
                     return Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)
                             .test(supplier);
