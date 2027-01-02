@@ -160,7 +160,7 @@ public final class NameLookup {
     }
 
     public void lookup(final String name, final Consumer<Answer> callback) {
-        if (!StringUtil.isValidPlayerName(name)) {
+        if (name == null || !StringUtil.isValidPlayerName(name)) {
             callback.accept(new Answer(EnumStatus.NOT_FOUND, null));
             return;
         }

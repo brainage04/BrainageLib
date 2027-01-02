@@ -64,6 +64,26 @@ class JsonFileTest {
     }
 
     @Test
+    void aMalformedNumberReadByTheDecoderIsInvalidAndKept() throws IOException {
+        final Path path = this.directory.resolve("settings.json");
+        final String document = "{\"version\": \"not a number\", \"enabled\": true}";
+        Files.writeString(path, document);
+        final JsonFile<Settings> file =
+                JsonFile.builder(path, GSON, Settings.class)
+                        .decoder(
+                                json ->
+                                        new Settings(
+                                                json.getAsJsonObject().get("version").getAsInt(),
+                                                true))
+                        .build();
+        final JsonFile.ILoadResult<Settings> result = file.load();
+        assertInstanceOf(JsonFile.ILoadResult.Invalid.class, result);
+        assertTrue(result.failed());
+        assertEquals(JsonFile.EnumSaveResult.KEPT_ORIGINAL, file.save(new Settings(1, false)));
+        assertEquals(document, Files.readString(path));
+    }
+
+    @Test
     void unreadableFileIsAnIoErrorAndKept() throws IOException {
         Files.createDirectory(this.directory.resolve("settings.json"));
         final JsonFile<Settings> file = this.file(JsonFile.EnumFailedLoadPolicy.KEEP_ORIGINAL);

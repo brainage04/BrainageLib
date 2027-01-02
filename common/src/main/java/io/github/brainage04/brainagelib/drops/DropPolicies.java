@@ -3,6 +3,7 @@ package io.github.brainage04.brainagelib.drops;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +21,7 @@ public final class DropPolicies {
     private DropPolicies() {}
 
     public static synchronized void register(final int priority, final IDropPolicy policy) {
+        Objects.requireNonNull(policy, "policy");
         if (entries.stream().anyMatch(entry -> entry.policy() == policy)) {
             return;
         }
@@ -30,6 +32,7 @@ public final class DropPolicies {
     }
 
     public static synchronized void unregister(final IDropPolicy policy) {
+        Objects.requireNonNull(policy, "policy");
         final List<Entry> next = new ArrayList<>(entries);
         if (next.removeIf(entry -> entry.policy() == policy)) {
             entries = List.copyOf(next);

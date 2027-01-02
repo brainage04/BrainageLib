@@ -2,9 +2,12 @@ package io.github.brainage04.brainagelib.help;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import io.github.brainage04.brainagelib.BrainageLib;
 import io.github.brainage04.brainagelib.storage.JsonFile;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -56,8 +59,7 @@ public final class FirstJoinHelpState {
     private static synchronized void load(final MinecraftServer server) {
         clear();
         file = stateFile(server);
-        if (!(file.load() instanceof JsonFile.ILoadResult.Loaded<SavedState>(SavedState state))
-                || state.notifiedPlayers == null) {
+        if (!(file.load() instanceof JsonFile.ILoadResult.Loaded<SavedState>(SavedState state))) {
             return;
         }
         for (String value : state.notifiedPlayers) {
@@ -98,17 +100,36 @@ public final class FirstJoinHelpState {
                         server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME),
                         GSON,
                         SavedState.class)
-                .decoder(
-                        document -> {
-                            final SavedState state = GSON.fromJson(document, SavedState.class);
-                            if (state.schemaVersion != SCHEMA_VERSION) {
-                                throw new JsonParseException(
-                                        "Unsupported schemaVersion " + state.schemaVersion);
-                            }
-                            return state;
-                        })
+                .decoder(FirstJoinHelpState::decode)
                 .description("first-join help state")
                 .build();
+    }
+
+    private static SavedState decode(final JsonElement document) {
+        if (!(document instanceof JsonObject object)) {
+            throw new JsonParseException("Expected a JSON object");
+        }
+        final JsonElement version = object.get("schemaVersion");
+        if (version == null
+                || !version.isJsonPrimitive()
+                || !version.getAsJsonPrimitive().isNumber()) {
+            throw new JsonParseException("Unsupported schemaVersion " + version);
+        }
+        final int schemaVersion;
+        try {
+            schemaVersion =
+                    new BigDecimal(version.getAsJsonPrimitive().getAsString()).intValueExact();
+        } catch (NumberFormatException | ArithmeticException exception) {
+            throw new JsonParseException("Unsupported schemaVersion " + version, exception);
+        }
+        if (schemaVersion != SCHEMA_VERSION) {
+            throw new JsonParseException("Unsupported schemaVersion " + version);
+        }
+        final SavedState state = GSON.fromJson(document, SavedState.class);
+        if (state.notifiedPlayers == null) {
+            throw new JsonParseException("Missing notifiedPlayers");
+        }
+        return state;
     }
 
     private record SavedState(int schemaVersion, List<String> notifiedPlayers) {}

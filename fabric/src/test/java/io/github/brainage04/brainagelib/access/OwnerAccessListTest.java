@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,6 +120,22 @@ class OwnerAccessListTest {
 
         assertEquals(
                 Map.of(OWNER, Set.of(GUEST)), this.list.snapshot(), "Loading replaces every entry");
+    }
+
+    @Test
+    void nullGuestsAreIgnoredByGrantLoadAndPredicates() {
+        assertFalse(this.list.allows(OWNER, null));
+        assertEquals(1, this.list.grant(OWNER, Arrays.asList(GUEST, null)));
+        assertEquals(Set.of(GUEST), this.list.guests(OWNER));
+        assertFalse(this.list.allows(OWNER, null));
+        assertEquals(Map.of(OWNER, Set.of(GUEST)), this.list.snapshot());
+
+        final Map<UUID, List<UUID>> saved = new HashMap<>();
+        saved.put(OWNER, Arrays.asList(null, OWNER, OTHER));
+        saved.put(GUEST, null);
+        saved.put(null, List.of(GUEST));
+        this.list.load(saved);
+        assertEquals(Map.of(OWNER, Set.of(OTHER)), this.list.snapshot());
     }
 
     @Test

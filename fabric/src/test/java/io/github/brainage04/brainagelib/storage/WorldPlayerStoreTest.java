@@ -3,11 +3,13 @@ package io.github.brainage04.brainagelib.storage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -94,8 +96,34 @@ class WorldPlayerStoreTest {
     }
 
     @Test
+    void fractionalAndOutOfRangeSchemaVersionsAreInvalidAndKept() throws IOException {
+        final Path path = this.directory.resolve("players.json");
+        for (String version : List.of("1.5", "4294967297")) {
+            final String document = "{\"schemaVersion\": " + version + ", \"players\": {}}";
+            Files.writeString(path, document);
+            final WorldPlayerStore<Preference> store = store();
+            assertTrue(store.load(path).failed(), document);
+            store.put(FIRST, new Preference("Alex", false));
+            assertEquals(JsonFile.EnumSaveResult.KEPT_ORIGINAL, store.close());
+            assertEquals(document, Files.readString(path));
+        }
+    }
+
+    @Test
     void saveWithoutAWorldFails() {
         assertEquals(JsonFile.EnumSaveResult.FAILED, store().save());
+    }
+
+    @Test
+    void aNullPlayerCannotPoisonTheNextSave() throws IOException {
+        final Path path = this.directory.resolve("players.json");
+        final WorldPlayerStore<Preference> store = store();
+        store.load(path);
+        store.put(FIRST, new Preference("Alex", false));
+        assertThrows(NullPointerException.class, () -> store.getOrCreate(null));
+        assertEquals(JsonFile.EnumSaveResult.SAVED, store.close());
+        store.load(path);
+        assertEquals(new Preference("Alex", false), store.get(FIRST));
     }
 
     @Test
