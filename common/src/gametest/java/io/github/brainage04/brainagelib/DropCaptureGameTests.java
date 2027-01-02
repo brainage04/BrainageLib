@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagelib;
 
+import io.github.brainage04.brainagelib.drops.DropCapture;
 import io.github.brainage04.brainagelib.drops.DropPolicies;
 import io.github.brainage04.brainagelib.drops.IDropPolicy;
 import io.github.brainage04.brainagelib.drops.LeafOwners;
@@ -17,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -133,6 +135,64 @@ public final class DropCaptureGameTests {
             check(
                     itemsNear(helper.getLevel(), block, Items.DIRT) == 1,
                     "The dirt must stay in the world");
+        }
+        helper.succeed();
+    }
+
+    public static void creativeOverflowKeepsOnlyTheUninsertedItems(final GameTestHelper helper) {
+        try (GameTestPlayer fixture = player(helper, "DcOverflow", FIRST_POS)) {
+            fixture.gameMode(GameType.CREATIVE);
+            final ServerPlayer player = fixture.player();
+            final TestPolicy policy = new TestPolicy(Set.of(player.getUUID()), true);
+            final var inventory = player.getInventory();
+            for (int slot = 0; slot < inventory.getNonEquipmentItems().size(); slot++) {
+                inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+            }
+            inventory.setItem(1, new ItemStack(Items.EMERALD, 60));
+            final int before = player.getStats().getValue(Stats.ITEM_PICKED_UP, Items.EMERALD);
+            DropPolicies.register(DropPolicies.DEFAULT_PRIORITY, policy);
+            DropCapture.begin(player);
+            try {
+                final ServerLevel level = helper.getLevel();
+                final Vec3 at = Vec3.atCenterOf(helper.absolutePos(FAR_POS));
+                for (int count : List.of(2, 6, 3)) {
+                    final ItemEntity drop =
+                            new ItemEntity(
+                                    level,
+                                    at.x(),
+                                    at.y(),
+                                    at.z(),
+                                    new ItemStack(Items.EMERALD, count));
+                    level.addFreshEntity(drop);
+                }
+                final ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
+                tool.setDamageValue(17);
+                final ItemEntity damaged = new ItemEntity(level, at.x(), at.y(), at.z(), tool);
+                level.addFreshEntity(damaged);
+
+                checkCount(player, Items.EMERALD, 64, "the four free spaces");
+                check(
+                        player.getStats().getValue(Stats.ITEM_PICKED_UP, Items.EMERALD)
+                                == before + 4,
+                        "Only emeralds actually inserted should count as picked up");
+                check(
+                        itemsNear(level, player.blockPosition(), Items.EMERALD) == 7,
+                        "Partial and full overflow must remain at the player's feet exactly once");
+                check(
+                        itemsNear(level, helper.absolutePos(FAR_POS), Items.EMERALD) == 0,
+                        "The source must not also keep a copy");
+                check(
+                        level.getEntity(damaged.getUUID()) == damaged
+                                && damaged.position().equals(player.position())
+                                && damaged.getDeltaMovement().equals(Vec3.ZERO)
+                                && damaged.getItem().is(Items.DIAMOND_PICKAXE)
+                                && damaged.getItem().getDamageValue() == 17,
+                        "A full inventory must leave the original damaged tool at the player's feet");
+            } finally {
+                DropCapture.end();
+                DropPolicies.unregister(policy);
+                discardItems(helper.getLevel(), helper.getBounds());
+            }
         }
         helper.succeed();
     }
@@ -285,7 +345,7 @@ public final class DropCaptureGameTests {
         clickExplodes(
                 helper,
                 "DcBed",
-                32,
+                1,
                 (end, foot) -> {
                     final BlockState bed =
                             Blocks.BED
@@ -892,13 +952,16 @@ public final class DropCaptureGameTests {
     private static void clickExplodes(
             final GameTestHelper helper,
             final String name,
-            final int roomOffset,
+            final int roomIndex,
             final java.util.function.BiConsumer<ServerLevel, BlockPos> place) {
         final ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
         check(end != null, "The test server must have an End");
         final BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        final ChunkPos room =
-                new ChunkPos((origin.getX() + 20_000) >> 4, (origin.getZ() + roomOffset) >> 4);
+        // Test origins differ. Adding a fixed block offset could put both fixtures in one End
+        // chunk, where clearing the second room spilled the first chest before either click.
+        // Give anchors even chunk rows and beds odd ones regardless of the test layout.
+        final int roomZ = ((origin.getZ() >> 4) & ~1) + roomIndex;
+        final ChunkPos room = new ChunkPos((origin.getX() + 20_000) >> 4, roomZ);
         final BlockPos foot = new BlockPos(room.getMinBlockX() + 8, 64, room.getMinBlockZ() + 8);
         final BlockPos chest = foot.west(2);
         final GameTestPlayer fixture = player(helper, name, FIRST_POS);
