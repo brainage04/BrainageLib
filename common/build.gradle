@@ -27,7 +27,7 @@ def testSupportExpansion = [
 
 tasks.named('processTestSupportResources', ProcessResources) {
 	inputs.properties(testSupportExpansion)
-	filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+	filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/mods.toml']) {
 		expand(testSupportExpansion)
 	}
 }
